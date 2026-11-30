@@ -1,0 +1,26 @@
+# RBAC matrix
+
+Enforced by `backend/test/role-matrix.test.js` (issue #60). One row per guard type, five actors:
+Student (in an allocated batch), Faculty (assigned), Other (faculty with no assignment), Admin, Anonymous.
+`400` on a write route means the actor passed the guard and stopped at body validation (the test sends an empty body, so nothing is mutated).
+
+| Route | Student | Faculty | Other | Admin | Anon |
+|---|---|---|---|---|---|
+| GET /subjects/:id/topics, GET /lessons/:id, GET /activities/:id, GET /submissions/:id | 200 | 200 | 403 | 200 | 401 |
+| GET missing /lessons, /activities, /submissions | 404 | 404 | 404 | 404 | 401 |
+| POST /subjects/:id/topics | 403 | 400 | 403 | 400 | 401 |
+| PATCH /lessons/:id | 403 | 200 | 403 | 200 | 401 |
+| POST /topics/:id/activities, PATCH /activities/:id (D1: admin read-only) | 403 | 400 | 403 | 403 | 401 |
+| PATCH /submissions/:id/grade | 403 | 400 | 403 | 403 | 401 |
+| GET /activities/:id/submissions, GET /submissions/:id/results | 403 | 200 | 403 | 200 | 401 |
+| GET /activities/:id/submissions/mine, POST /ai/sessions | 200/201 | 403 | 403 | 403 | 401 |
+| GET /users | 403 | 403 | 403 | 200 | 401 |
+| POST /assignments | 403 | 403 | 403 | 400 | 401 |
+
+## Gaps against the issue
+
+The issue asks that "missing and not-yours both 404". Today only `GET /submissions/:id` does that for students. An existing-but-not-yours subject, lesson, activity or submission returns 403 for unassigned faculty and non-allocated students, so those routes reveal that the id exists. Not fixed here; tracked in a separate issue.
+
+Fixed in this PR: `GET /activities/:id/submissions` returned 200 with an empty list to unassigned faculty; it now returns 403.
+
+Not covered: `/practice/execute/*`, topics list/patch, resources, draft/events, quiz/test-case PUT routes (same guards as the rows above).

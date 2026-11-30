@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { query, queryOne } from '../db.js';
 import { HttpError, badRequest, forbidden } from '../http.js';
 import { idParam } from '../validate.js';
-import { assertCanGradeSubmission, assertCanReadSubmission, loadActivity } from './access.js';
+import { assertCanGradeSubmission, assertCanReadActivity, assertCanReadSubmission, loadActivity } from './access.js';
 import { resultFaculty, submissionFaculty } from './project.js';
 
 /*
@@ -32,6 +32,7 @@ reviewRouter.get('/activities/:id/submissions', async (req, res) => {
   const { RoleName: role, UserId: userId } = req.user;
   if (role === 'Student') throw forbidden('Students cannot list submissions');
   const activity = await loadActivity(idParam(req.params.id));
+  await assertCanReadActivity(req.user, activity); // unassigned faculty must not probe activities (was 200 + empty list)
   const { status, studentId } = req.query;
   if (status !== undefined && !STATUSES.includes(status)) throw badRequest(`status must be one of ${STATUSES.join(', ')}`);
   const limit = intQuery(req.query.limit, 'limit', { min: 1, max: MAX_LIMIT, fallback: 50 });
