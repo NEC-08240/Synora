@@ -3,7 +3,7 @@
  * (containerised gcc/g++ with its own CPU/memory/time limits); nothing is compiled or run here.
  */
 import { config } from '../config.js';
-import { HttpError } from '../http.js';
+import { HttpError, serviceUnavailable } from '../http.js';
 
 const LANGUAGES = { c: { language: 'c', file: 'main.c' }, cpp: { language: 'c++', file: 'main.cpp' } };
 const MAX_OUTPUT = 64 * 1024;
@@ -12,7 +12,7 @@ export const isCodeRunnerAvailable = () => Boolean(config.practice.executorUrl);
 
 /** @returns {Promise<{stdout,stderr,exitCode,timedOut,compileError,durationMs}>} */
 export async function runCode({ language, source, stdin = '' }, { executorUrl = config.practice.executorUrl } = {}) {
-  if (!executorUrl) throw new HttpError(503, 'The code runner is not configured on this server');
+  if (!executorUrl) throw serviceUnavailable('The code runner is not configured on this server');
   const lang = LANGUAGES[language];
   const { runTimeoutMs, compileTimeoutMs } = config.practice;
   const started = Date.now();
@@ -33,7 +33,7 @@ export async function runCode({ language, source, stdin = '' }, { executorUrl = 
       signal: AbortSignal.timeout(runTimeoutMs + compileTimeoutMs + 5000),
     });
   } catch {
-    throw new HttpError(503, 'The code runner is unreachable');
+    throw serviceUnavailable('The code runner is unreachable');
   }
   if (!res.ok) throw new HttpError(502, `The code runner rejected the request (${res.status})`);
   const data = await res.json();

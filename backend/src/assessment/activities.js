@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import sql from 'mssql';
 import { getPool, query, queryOne } from '../db.js';
-import { badRequest, conflict, HttpError, notFound } from '../http.js';
+import { badRequest, conflict, notFound, serviceUnavailable } from '../http.js';
 import { idParam, validate } from '../validate.js';
 import { config } from '../config.js';
 import { findForbiddenStatement, isSqlSandboxAvailable, runSql } from '../practice/sql.js';
@@ -202,7 +202,7 @@ async function assertPublishable(activity) {
     }
     case 'SQL': {
       if (!details.sqlSpec) fail('set the SQL spec');
-      if (!isSqlSandboxAvailable()) throw new HttpError(503, 'SQL sandbox unavailable; cannot validate the setup script');
+      if (!isSqlSandboxAvailable()) throw serviceUnavailable('SQL sandbox unavailable; cannot validate the setup script');
       const out = await runSql({ sql: 'SELECT 1 AS ok', setupScript: details.sqlSpec.SetupScript });
       if (out.error) fail('the setup script does not run in the sandbox');
       break;

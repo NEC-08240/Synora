@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import sql from 'mssql';
 import { getPool, isUniqueViolation, query, queryOne } from '../db.js';
-import { HttpError, badRequest, conflict } from '../http.js';
+import { HttpError, badRequest, conflict, notFound, serviceUnavailable } from '../http.js';
 import { idParam, validate } from '../validate.js';
 import { assertCanReadActivity, assertCanReadSubmission, assertStudent, loadActivity } from './access.js';
 import { loadGradable, runGrading } from './grader.js';
@@ -96,12 +96,12 @@ async function gradeOrFail(activity, payload) {
     out = await runGrading(await loadGradable(activity), payload);
   } catch (err) {
     console.error('Grading failed:', err?.message);
-    throw err instanceof HttpError ? err : new HttpError(503, 'Grading is temporarily unavailable');
+    throw err instanceof HttpError ? err : serviceUnavailable('Grading is temporarily unavailable');
   }
   const raw = Number(out?.score);
   if (!Number.isFinite(raw)) {
     console.error('Grading failed: non-numeric score');
-    throw new HttpError(503, 'Grading is temporarily unavailable');
+    throw serviceUnavailable('Grading is temporarily unavailable');
   }
   const score = Math.round(Math.min(Math.max(raw, 0), Number(activity.MaxScore)) * 100) / 100;
   return { ...out, score };
@@ -191,12 +191,12 @@ submissionsRouter.get('/activities/:id/submissions/mine', async (req, res) => {
 
 submissionsRouter.get('/submissions/:id', async (req, res) => {
   const row = await queryOne(`${SUBMISSION_SELECT} WHERE s.SubmissionId = @id`, { id: idParam(req.params.id) });
-  if (!row) throw new HttpError(404, 'Submission not found');
+  if (!row) throw notFound('Submission not found');
   try {
     await assertCanReadSubmission(req.user, row);
   } catch (err) {
     // students must not be able to tell "not yours" from "does not exist"
-    if (req.user.RoleName === 'Student' && err.status === 403) throw new HttpError(404, 'Submission not found');
+    if (req.user.RoleName === 'Student' && err.status === 403) throw notFound('Submission not found');
     throw err;
   }
   res.json(req.user.RoleName === 'Student' ? studentRow(row) : submissionFaculty(row));
