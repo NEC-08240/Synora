@@ -1,6 +1,6 @@
 /**
  * Idempotent development seed: reference data (Roles, Subjects), one demo batch,
- * one demo user per role, faculty allocations and a small published lesson tree.
+ * one demo user per role, faculty allocations and a small published lesson tree and one Published activity of each type.
  * Run: ALLOW_SEED=1 SEED_PASSWORD=<12+ chars> node --env-file=.env scripts/seed.js
  * (uses DB_NAME from the env file). Demo passwords are development-only; see README "Demo accounts".
  */
@@ -53,11 +53,85 @@ const TOPICS = {
   ],
 };
 
+// One Published activity of each type. [subject, topic index (0-based), type, title, instructions, maxScore, extras]
+// Coding language is implied by the subject (C vs C++); the schema has no language column.
+export const DEMO_ACTIVITIES = [
+  {
+    subject: 'C Programming', topic: 0, type: 'Quiz', title: 'Demo Quiz: C basics', maxScore: 10,
+    instructions: 'Answer the questions on C fundamentals.',
+    questions: [
+      ['Which function is the entry point of a C program?', 5, ['main', 'start', 'run'], 0],
+      ['Which header declares printf?', 5, ['<stdio.h>', '<stdlib.h>', '<string.h>'], 0],
+    ],
+  },
+  {
+    subject: 'C Programming', topic: 0, type: 'Coding', title: 'Demo Coding (C): Sum of two numbers', maxScore: 20,
+    instructions: 'Read two integers and print their sum.',
+    starterCode: '#include <stdio.h>\n\nint main(void) {\n    return 0;\n}\n',
+    testCases: [['2 3', '5'], ['-4 10', '6']],
+  },
+  {
+    subject: 'C++ Programming', topic: 0, type: 'Coding', title: 'Demo Coding (C++): Sum of two numbers', maxScore: 20,
+    instructions: 'Read two integers with cin and print their sum.',
+    starterCode: '#include <iostream>\n\nint main() {\n    return 0;\n}\n',
+    testCases: [['2 3', '5'], ['-4 10', '6']],
+  },
+  {
+    subject: 'DBMS/SQL', topic: 1, type: 'SQL', title: 'Demo SQL: Students above 80', maxScore: 20,
+    instructions: 'Return the names of students scoring above 80, ordered by name.',
+    sqlSpec: {
+      setup: "CREATE TABLE Students (Name TEXT, Score INT); INSERT INTO Students VALUES ('Asha', 91), ('Ben', 72), ('Cara', 85);",
+      expected: [{ Name: 'Asha' }, { Name: 'Cara' }],
+    },
+  },
+  {
+    subject: 'C Programming', topic: 2, type: 'Assignment', title: 'Demo Assignment: Array report', maxScore: 50,
+    instructions: 'Write a short report with code on array traversal and pointer arithmetic, and upload it.',
+  },
+];
+
 async function ensure(selectSql, insertSql, params) {
   const existing = await queryOne(selectSql, params);
   if (existing) return existing.Id;
   const row = await queryOne(insertSql, params);
   return row.Id;
+}
+
+async function seedActivity(a, topicId, by) {
+  const activityId = await ensure(
+    `SELECT ActivityId AS Id FROM dbo.Activities WHERE TopicId = @topicId AND Title = @title`,
+    `INSERT INTO dbo.Activities (TopicId, Title, Instructions, ActivityType, IsGraded, MaxScore, StarterCode, Status, CreatedBy)
+     OUTPUT INSERTED.ActivityId AS Id VALUES (@topicId, @title, @instructions, @type, 1, @maxScore, @starterCode, N'Published', @by)`,
+    { topicId, title: a.title, instructions: a.instructions, type: a.type, maxScore: a.maxScore, starterCode: a.starterCode ?? null, by },
+  );
+  for (const [i, [text, points, options, correct]] of (a.questions ?? []).entries()) {
+    const questionId = await ensure(
+      `SELECT QuestionId AS Id FROM dbo.QuizQuestions WHERE ActivityId = @activityId AND OrderIndex = @orderIndex`,
+      `INSERT INTO dbo.QuizQuestions (ActivityId, QuestionText, Points, OrderIndex) OUTPUT INSERTED.QuestionId AS Id VALUES (@activityId, @text, @points, @orderIndex)`,
+      { activityId, text, points, orderIndex: i + 1 },
+    );
+    for (const [j, optionText] of options.entries()) {
+      await ensure(
+        `SELECT OptionId AS Id FROM dbo.QuizOptions WHERE QuestionId = @questionId AND OrderIndex = @orderIndex`,
+        `INSERT INTO dbo.QuizOptions (QuestionId, OptionText, IsCorrect, OrderIndex) OUTPUT INSERTED.OptionId AS Id VALUES (@questionId, @optionText, @isCorrect, @orderIndex)`,
+        { questionId, optionText, isCorrect: j === correct ? 1 : 0, orderIndex: j + 1 },
+      );
+    }
+  }
+  for (const [i, [inputData, expectedOutput]] of (a.testCases ?? []).entries()) {
+    await ensure(
+      `SELECT TestCaseId AS Id FROM dbo.TestCases WHERE ActivityId = @activityId AND OrderIndex = @orderIndex`,
+      `INSERT INTO dbo.TestCases (ActivityId, InputData, ExpectedOutput, OrderIndex) OUTPUT INSERTED.TestCaseId AS Id VALUES (@activityId, @inputData, @expectedOutput, @orderIndex)`,
+      { activityId, inputData, expectedOutput, orderIndex: i + 1 },
+    );
+  }
+  if (a.sqlSpec) {
+    await ensure(
+      `SELECT ActivityId AS Id FROM dbo.SqlTaskSpecs WHERE ActivityId = @activityId`,
+      `INSERT INTO dbo.SqlTaskSpecs (ActivityId, SetupScript, ExpectedResult) OUTPUT INSERTED.ActivityId AS Id VALUES (@activityId, @setup, @expected)`,
+      { activityId, setup: a.sqlSpec.setup, expected: JSON.stringify(a.sqlSpec.expected) },
+    );
+  }
 }
 
 async function main() {
@@ -108,6 +182,7 @@ async function main() {
     );
   }
 
+  const topicIds = {};
   for (const [subjectTitle, topics] of Object.entries(TOPICS)) {
     const subjectId = subjectIds[subjectTitle];
     for (const [tIndex, [topicTitle, lessons]] of topics.entries()) {
@@ -117,6 +192,7 @@ async function main() {
          VALUES (@subjectId, @title, @orderIndex, N'Published', @by)`,
         { subjectId, title: topicTitle, orderIndex: tIndex + 1, by: userIds.Faculty },
       );
+      topicIds[`${subjectTitle}|${tIndex}`] = topicId;
       for (const [lIndex, [lessonTitle, objective]] of lessons.entries()) {
         await ensure(
           `SELECT LessonId AS Id FROM dbo.Lessons WHERE TopicId = @topicId AND OrderIndex = @orderIndex`,
@@ -133,6 +209,8 @@ async function main() {
       }
     }
   }
+
+  for (const a of DEMO_ACTIVITIES) await seedActivity(a, topicIds[`${a.subject}|${a.topic}`], userIds.Faculty);
 
   const counts = await queryOne(
     `SELECT (SELECT COUNT(*) FROM dbo.Users) AS Users, (SELECT COUNT(*) FROM dbo.Topics) AS Topics, (SELECT COUNT(*) FROM dbo.Lessons) AS Lessons`,
