@@ -1,6 +1,8 @@
 import { queryOne } from '../db.js';
 import { forbidden, notFound } from '../http.js';
-import { assertAssignedToSubject, assertCanReadSubject } from '../routes/content.js';
+import { assertAssignedToSubject } from '../auth/access.js';
+import { ROLE } from '../auth/roles.js';
+import { assertCanReadSubject } from '../routes/content.js';
 
 /*
  * Access rules for assessment (spec section 3). This is the ONE place the authoring rule (decision D1) lives:
@@ -23,7 +25,7 @@ export async function loadActivity(activityId) {
 }
 
 export function assertStudent(user) {
-  if (user.RoleName !== 'Student') throw forbidden('Students only');
+  if (user.RoleName !== ROLE.STUDENT) throw forbidden('Students only');
 }
 
 /**
@@ -32,20 +34,20 @@ export function assertStudent(user) {
  * Same 403 wording for every denial so existence of unpublished content is not revealed beyond the 403.
  */
 export async function assertCanReadActivity(user, activity) {
-  if (user.RoleName !== 'Student') return assertAssignedToSubject(user, activity.SubjectId);
+  if (user.RoleName !== ROLE.STUDENT) return assertAssignedToSubject(user, activity.SubjectId);
   if (activity.Status !== 'Published' || activity.TopicStatus !== 'Published') throw forbidden('Activity is not available');
   await assertCanReadSubject(user, activity.SubjectId); // same batch-allocation rule content.js applies (req.user.BatchId is loaded by requireAuth)
 }
 
 /** D1 (decided): Faculty assigned to the subject in at least one batch. Administrator is read-only. */
 export async function assertCanAuthorActivity(user, subjectId) {
-  if (user.RoleName !== 'Faculty') throw forbidden('Only faculty can author activities');
+  if (user.RoleName !== ROLE.FACULTY) throw forbidden('Only faculty can author activities');
   await assertAssignedToSubject(user, subjectId);
 }
 
 /** Grading scope is batch-level: faculty assigned to the STUDENT's batch for the activity's subject. */
 export async function assertCanGradeSubmission(user, submission) {
-  if (user.RoleName !== 'Faculty') throw forbidden('Only faculty can grade submissions');
+  if (user.RoleName !== ROLE.FACULTY) throw forbidden('Only faculty can grade submissions');
   const row = await queryOne(
     `SELECT 1 AS ok
        FROM dbo.Users s
@@ -61,8 +63,8 @@ export async function assertCanGradeSubmission(user, submission) {
 
 /** Own submissions for students, batch faculty for faculty, any for Administrator (read-only). */
 export async function assertCanReadSubmission(user, submission) {
-  if (user.RoleName === 'Administrator') return;
-  if (user.RoleName === 'Student') {
+  if (user.RoleName === ROLE.ADMIN) return;
+  if (user.RoleName === ROLE.STUDENT) {
     if (submission.StudentId !== user.UserId) throw forbidden('Not your submission');
     return;
   }
