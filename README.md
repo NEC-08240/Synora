@@ -31,6 +31,18 @@ Learn → Interact → Practice → Assess → Analyse → Recommend
 4. Faculty & Course Management
 5. Learning Analytics & Rule-Based Recommendations
 
+## Module Status
+
+Status as of 2026-11-30, checked against the repository (routes, pages, tests). Weekly progress is in [docs/process/weekly-log.md](docs/process/weekly-log.md).
+
+| # | Module | Status | Evidence |
+|---|---|---|---|
+| 1 | Interactive Learning & Conversational AI | Done (text tutor); voice Not started | `backend/src/ai/relay.js`, `backend/src/ai/sessions.js`, `frontend/src/components/TutorPanel.jsx`, `frontend/src/pages/Workspace.jsx`, `backend/test/ai.test.js`, `backend/test/ai-sessions.test.js` |
+| 2 | Practical Learning & Simulation | In progress (SQL sandbox Done; C/C++ live execution not yet verified) | `backend/src/practice/sql.js`, `backend/src/practice/code.js`, `backend/src/practice/routes.js`, `frontend/src/components/PracticePanel.jsx`, `backend/test/sandbox.test.js`, `backend/test/practice.test.js` |
+| 3 | Assessment & Assignment | In progress (backend Done; screens Not started) | `backend/src/assessment/activities.js`, `backend/src/assessment/submissions.js`, `backend/src/assessment/review.js`, `backend/src/assessment/grader.js`, `backend/test/assessment-e2e.test.js` |
+| 4 | Faculty & Course Management | In progress (APIs Done; authoring screens Not started) | `backend/src/routes/content.js`, `backend/src/routes/batches.js`, `backend/src/routes/assignments.js`, `frontend/src/pages/Manage.jsx` (read-only subject list) |
+| 5 | Learning Analytics & Rule-Based Recommendations | Not started | `database/schema.sql` (D5 `dbo.Recommendations` table only; no backend route or frontend page) |
+
 ## Technology Stack
 
 ### Frontend
