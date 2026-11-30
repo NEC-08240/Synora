@@ -3,6 +3,8 @@ import { query, queryOne } from '../db.js';
 import { badRequest, forbidden, notFound } from '../http.js';
 import { idParam, validate } from '../validate.js';
 import { requireRole } from '../auth/middleware.js';
+import { assertAssignedToSubject } from '../auth/access.js';
+import { ROLE } from '../auth/roles.js';
 
 /**
  * Course content: Subjects -> Topics -> Lessons (+ LessonResources).
@@ -40,7 +42,7 @@ const resourceDto = (r) => ({
 
 /* ------------------------------ access helpers ------------------------------ */
 
-const isStudent = (user) => user.RoleName === 'Student';
+const isStudent = (user) => user.RoleName === ROLE.STUDENT;
 
 /** Students only see Published rows; faculty/admin see every status. */
 const statusFilter = (user, alias) => (isStudent(user) ? `AND ${alias}.Status = N'Published'` : '');
@@ -55,16 +57,6 @@ async function assertCanReadSubject(user, subjectId) {
   if (!row) throw forbidden('Subject is not allocated to your batch');
 }
 
-/** 403 unless faculty is assigned to the subject in at least one batch (read access). Admin always passes. */
-async function assertAssignedToSubject(user, subjectId) {
-  if (user.RoleName === 'Administrator') return;
-  const row = await queryOne(
-    `SELECT 1 AS ok FROM dbo.FacultyAssignments WHERE SubjectId = @subjectId AND FacultyId = @facultyId`,
-    { subjectId, facultyId: user.UserId },
-  );
-  if (!row) throw forbidden('You are not assigned to this subject');
-}
-
 /**
  * Authoring edits content that every batch taking the subject sees (topics belong to the subject, not a batch),
  * so faculty must be assigned in EVERY batch that has an assignment for it. Another faculty teaching any batch
@@ -72,7 +64,7 @@ async function assertAssignedToSubject(user, subjectId) {
  */
 async function assertCanAuthorSubject(user, subjectId) {
   await assertAssignedToSubject(user, subjectId);
-  if (user.RoleName === 'Administrator') return;
+  if (user.RoleName === ROLE.ADMIN) return;
   const other = await queryOne(
     `SELECT 1 AS ok FROM dbo.FacultyAssignments WHERE SubjectId = @subjectId AND FacultyId <> @facultyId`,
     { subjectId, facultyId: user.UserId },
@@ -100,7 +92,7 @@ async function loadLesson(lessonId) {
 contentRouter.get('/subjects', async (req, res) => {
   const scope = isStudent(req.user)
     ? `WHERE s.Status = N'Active' AND EXISTS (SELECT 1 FROM dbo.FacultyAssignments fa WHERE fa.SubjectId = s.SubjectId AND fa.BatchId = @batchId)`
-    : req.user.RoleName === 'Faculty'
+    : req.user.RoleName === ROLE.FACULTY
       ? `WHERE EXISTS (SELECT 1 FROM dbo.FacultyAssignments fa WHERE fa.SubjectId = s.SubjectId AND fa.FacultyId = @me)`
       : '';
   const rows = await query(
@@ -133,7 +125,7 @@ contentRouter.get('/subjects/:id/topics', async (req, res) => {
   res.json({ topics: rows.map(topicDto) });
 });
 
-contentRouter.post('/subjects/:id/topics', requireRole('Faculty', 'Administrator'), async (req, res) => {
+contentRouter.post('/subjects/:id/topics', requireRole(ROLE.FACULTY, ROLE.ADMIN), async (req, res) => {
   const subjectId = idParam(req.params.id, 'subject id');
   await assertCanAuthorSubject(req.user, subjectId);
   const body = validate(req.body, {
@@ -149,7 +141,7 @@ contentRouter.post('/subjects/:id/topics', requireRole('Faculty', 'Administrator
   res.status(201).json({ topic: topicDto({ ...(await loadTopic(inserted.TopicId)), LessonCount: 0 }) });
 });
 
-contentRouter.patch('/topics/:id', requireRole('Faculty', 'Administrator'), async (req, res) => {
+contentRouter.patch('/topics/:id', requireRole(ROLE.FACULTY, ROLE.ADMIN), async (req, res) => {
   const topicId = idParam(req.params.id, 'topic id');
   const topic = await loadTopic(topicId);
   await assertCanAuthorSubject(req.user, topic.SubjectId);
@@ -196,7 +188,7 @@ contentRouter.get('/lessons/:id', async (req, res) => {
   res.json({ lesson: { ...lessonDto(lesson), contentBody: lesson.ContentBody, resources: resources.map(resourceDto) } });
 });
 
-contentRouter.post('/topics/:id/lessons', requireRole('Faculty', 'Administrator'), async (req, res) => {
+contentRouter.post('/topics/:id/lessons', requireRole(ROLE.FACULTY, ROLE.ADMIN), async (req, res) => {
   const topicId = idParam(req.params.id, 'topic id');
   const topic = await loadTopic(topicId);
   await assertCanAuthorSubject(req.user, topic.SubjectId);
@@ -223,7 +215,7 @@ contentRouter.post('/topics/:id/lessons', requireRole('Faculty', 'Administrator'
   res.status(201).json({ lesson: { ...lessonDto(lesson), contentBody: lesson.ContentBody, resources: [] } });
 });
 
-contentRouter.patch('/lessons/:id', requireRole('Faculty', 'Administrator'), async (req, res) => {
+contentRouter.patch('/lessons/:id', requireRole(ROLE.FACULTY, ROLE.ADMIN), async (req, res) => {
   const lessonId = idParam(req.params.id, 'lesson id');
   const existing = await loadLesson(lessonId);
   await assertCanAuthorSubject(req.user, existing.SubjectId);
@@ -252,7 +244,7 @@ contentRouter.patch('/lessons/:id', requireRole('Faculty', 'Administrator'), asy
   res.json({ lesson: { ...lessonDto(lesson), contentBody: lesson.ContentBody, resources: resources.map(resourceDto) } });
 });
 
-contentRouter.post('/lessons/:id/resources', requireRole('Faculty', 'Administrator'), async (req, res) => {
+contentRouter.post('/lessons/:id/resources', requireRole(ROLE.FACULTY, ROLE.ADMIN), async (req, res) => {
   const lessonId = idParam(req.params.id, 'lesson id');
   const lesson = await loadLesson(lessonId);
   await assertCanAuthorSubject(req.user, lesson.SubjectId);
@@ -273,4 +265,4 @@ contentRouter.post('/lessons/:id/resources', requireRole('Faculty', 'Administrat
 });
 
 // Shared with the assessment module so it applies the same scope rules (it adds its own Admin handling).
-export { isStudent, assertCanReadSubject, assertAssignedToSubject, assertCanAuthorSubject };
+export { isStudent, assertCanReadSubject, assertCanAuthorSubject };

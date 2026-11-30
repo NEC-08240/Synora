@@ -5,11 +5,12 @@ import { badRequest, notFound } from '../http.js';
 import { idParam, validate } from '../validate.js';
 import { requireRole } from '../auth/middleware.js';
 import { publicUser } from '../auth/routes.js';
+import { ROLE } from '../auth/roles.js';
 
 export const usersRouter = Router();
-usersRouter.use(requireRole('Administrator'));
+usersRouter.use(requireRole(ROLE.ADMIN));
 
-const ROLES = ['Student', 'Faculty', 'Administrator'];
+const ROLES = [ROLE.STUDENT, ROLE.FACULTY, ROLE.ADMIN];
 const STATUSES = ['Active', 'Suspended', 'Archived'];
 const BCRYPT_ROUNDS = 10;
 const MIN_PASSWORD = 8;
@@ -42,7 +43,7 @@ usersRouter.post('/', async (req, res) => {
   checkPassword(body.password);
   if (!body.email.includes('@')) throw badRequest('Validation failed', { email: 'must be an email address' });
   // Locked decision: only students belong to a batch (Users.BatchId nullable; enforced by backend).
-  if (body.role !== 'Student' && body.batchId) {
+  if (body.role !== ROLE.STUDENT && body.batchId) {
     throw badRequest('Validation failed', { batchId: 'only students can belong to a batch' });
   }
 
@@ -68,7 +69,7 @@ usersRouter.patch('/:id', async (req, res) => {
   checkPassword(body.password);
   const existing = await queryOne(`${SELECT_USER} WHERE u.UserId = @id`, { id });
   if (!existing) throw notFound('User not found');
-  if (body.batchId && existing.RoleName !== 'Student') {
+  if (body.batchId && existing.RoleName !== ROLE.STUDENT) {
     throw badRequest('Validation failed', { batchId: 'only students can belong to a batch' });
   }
   const hash = body.password ? await bcrypt.hash(body.password, BCRYPT_ROUNDS) : null;
