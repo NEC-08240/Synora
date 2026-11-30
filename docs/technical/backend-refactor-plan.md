@@ -13,6 +13,5 @@ Do not touch `backend/scripts/seed.js`, `backend/test/role-matrix.test.js`, `bac
 | 6 | Split `practice/sql.js` (435 lines): limits/forbidden-statement scan vs. runner. | `practice/sql.js` | Medium | sandbox tests (need sandbox DB) |
 | 7 | Split `assessment/activities.js` (337 lines): validation vs. handlers. | `assessment/activities.js` | Medium | activities tests |
 | 8 | Dead-code sweep (unused exports/imports) with oxlint after 1-7. | various | Low | full suite |
-| 9 | Tutor provider seam: move Gemini-specific code in `backend/src/ai/relay.js` behind a small provider interface (send student message -> streamed text deltas + turn-complete) selected by `TUTOR_PROVIDER=gemini\|cipher` env, default `gemini`; client protocol unchanged. Needed because the owner's CIPHER project may become a fallback if Gemini credit runs out. **Blocked until the CIPHER interface is known.** | `ai/relay.js`, `config.js` | Medium | relay tests |
 
 Notes: no function >50 lines surfaced as risky in routes; parameterised SQL is used everywhere reviewed; `routes/users.js` PATCH is the longest handler (~30 lines).
