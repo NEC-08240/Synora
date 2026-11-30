@@ -39,3 +39,15 @@ Deploy and server details are not in this repo on purpose. Ask the owner. Histor
 3. Read `README.md`, `CONTRIBUTING.md`, and `backend/README.md` as relevant; find the code with grep before editing.
 4. Make the smallest change that meets the criteria, run the relevant checks, commit, push, open the PR with `Closes #<n>`.
 5. Report the PR URL and anything you could not verify.
+
+## Starting a session
+1. Pick work: `gh issue list --state open --label week-1` (then `week-2` ... `week-5`). Take the lowest week with open issues, lowest number first, skipping issues whose open PR already exists (`gh pr list`). Phase view and gaps: `docs/process/codex-handoff.md`. One issue per PR. Issues without a week label (e.g. #91) are bugs or chores; ask the owner for priority.
+2. Run locally (details: root `README.md` "Running locally", `backend/README.md`): `cd backend && cp .env.example .env` (fill `DB_*`, `JWT_SECRET`, `SEED_PASSWORD`), `npm ci`, `ALLOW_SEED=1 npm run seed` (disposable DB only), `npm run dev` (port 4000). Then `cd frontend && npm ci && npm run dev` (port 5173). Demo accounts are listed in `backend/README.md`.
+3. Tests: `cd frontend && npm run lint && npm test && npm run build`; `cd backend && npm test`. Backend tests need SQL Server, a scratch DB named `SynoraT_<anything>` (e.g. `SynoraT_Local`) built from `database/schema.sql`, and an untracked `.env.test` (`DB_NAME=SynoraT_Local`, `PORT=0`, `SEED_PASSWORD`, `ALLOW_SEED=1`). Run `npm run seed:test` first. Never point tests at `SynoraV1*`; the guard refuses it.
+
+## Before you finish
+- [ ] Relevant tests, lint and build pass locally (CI runs the same).
+- [ ] PR body has `Closes #<n>`; one issue, bounded scope, conventional commit title.
+- [ ] No secrets, passwords, tokens, server IPs, hostnames or key paths in code, docs, issues or PR text; `.env*` untracked.
+- [ ] Docs updated if behaviour or the API changed (`docs/technical/api-spec.md`).
+- [ ] Not merged; report the PR URL and anything unverified.
