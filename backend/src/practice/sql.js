@@ -7,7 +7,7 @@
  */
 import sql from 'mssql';
 import { config } from '../config.js';
-import { HttpError, tooManyRequests } from '../http.js';
+import { serviceUnavailable, tooManyRequests } from '../http.js';
 
 const CONNECT_TIMEOUT_MS = 5000;
 // Mutable only so tests can shrink the bounds; production uses these values.
@@ -30,7 +30,7 @@ const SHIPPED_OBJECTS = new Set();
  */
 async function openRunConnection(run) {
   const cfg = config.practice.sandboxDb;
-  if (!cfg) throw new HttpError(503, 'The SQL sandbox is not configured on this server');
+  if (!cfg) throw serviceUnavailable('The SQL sandbox is not configured on this server');
   const pool = new sql.ConnectionPool({
     ...cfg,
     connectionTimeout: CONNECT_TIMEOUT_MS,
@@ -242,7 +242,7 @@ const waiting = [];
 /** Runs `job` in a slot; at most sandboxQueueMax requests wait (each at most limits.queueWaitMs), the rest get 429. */
 async function runQueued(job) {
   const { sandboxConcurrency, sandboxQueueMax } = config.practice;
-  if (stalledCloses > limits.maxStalledCloses) throw new HttpError(503, 'The SQL sandbox is recovering. Try again shortly.');
+  if (stalledCloses > limits.maxStalledCloses) throw serviceUnavailable('The SQL sandbox is recovering. Try again shortly.');
   if (running < sandboxConcurrency) {
     running += 1;
   } else if (waiting.length < sandboxQueueMax) {

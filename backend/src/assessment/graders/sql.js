@@ -1,4 +1,4 @@
-import { HttpError, badRequest } from '../../http.js';
+import { HttpError, badRequest, serviceUnavailable } from '../../http.js';
 
 const MAX_SQL_CHARS = 64 * 1024;
 
@@ -43,7 +43,7 @@ export async function grade(activity, payload, { runSql = async (r) => (await im
   } catch (err) {
     if (err instanceof HttpError) throw err;
     console.error('sql grader sandbox failure:', err.message);
-    throw new HttpError(503, 'SQL sandbox unavailable');
+    throw serviceUnavailable('SQL sandbox unavailable');
   }
   const passed = !out.error && !out.truncated && resultsMatch(expected, out);
   return { score: passed ? Number(activity.MaxScore) : 0, passed: passed ? 1 : 0, total: 1, results: [{ passed }] };
