@@ -112,3 +112,8 @@ The frontend needs no `.env`. Backend tests need a scratch `.env.test` (setup in
 Checks: `npm test` in `backend/` and `frontend/`, and `npm run smoke` in `frontend/` with both servers running.
 
 Project status and demo script: `docs/archive/project-history/november-report.md`.
+
+## Architecture and decisions
+
+- Architecture (components, request and websocket flows, RBAC, deployment shape, planned telemetry and rules engine): [docs/technical/architecture.md](docs/technical/architecture.md)
+- Architecture Decision Records: [docs/adr/](docs/adr/README.md)
