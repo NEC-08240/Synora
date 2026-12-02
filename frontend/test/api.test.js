@@ -73,3 +73,17 @@ test('error boundary state can recover (reset) after a crash; expiry message is 
   assert.equal(boundaryState.ok.failed, false);
   assert.match(SESSION_EXPIRED_MESSAGE, /session has expired/i);
 });
+
+import { loadActivities } from '../src/assessment.js';
+
+test('loadActivities calls the topic activities endpoint and unwraps the list', async () => {
+  let url;
+  globalThis.fetch = async (u) => { url = u; return { ok: true, status: 200, text: async () => '{"activities":[{"activityId":1,"title":"Pointers quiz"}]}' }; };
+  assert.deepEqual(await loadActivities(7), [{ activityId: 1, title: 'Pointers quiz' }]);
+  assert.equal(url, '/api/v1/topics/7/activities');
+});
+
+test('loadActivities rejects with the server message on an error', async () => {
+  respond(404, '{"error":"Topic not found"}');
+  await assert.rejects(loadActivities(9), (e) => e.status === 404 && e.message === 'Topic not found');
+});
