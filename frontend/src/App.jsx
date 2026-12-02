@@ -4,6 +4,7 @@ import Login from './pages/Login.jsx';
 import Hub from './pages/Hub.jsx';
 import Workspace from './pages/Workspace.jsx';
 import Activities from './pages/Activities.jsx';
+import Quiz from './pages/Quiz.jsx';
 import Manage from './pages/Manage.jsx';
 import ErrorBoundary from './components/ErrorBoundary.jsx';
 
@@ -23,6 +24,7 @@ export default function App() {
         <Route path="/learn" element={<RequireRole roles={['Student']}><Hub /></RequireRole>} />
         <Route path="/learn/lessons/:lessonId" element={<RequireRole roles={['Student']}><Workspace /></RequireRole>} />
         <Route path="/learn/topics/:topicId/activities" element={<RequireRole roles={['Student']}><Activities /></RequireRole>} />
+        <Route path="/learn/activities/:activityId" element={<RequireRole roles={['Student']}><Quiz /></RequireRole>} />
         <Route path="/manage" element={<RequireRole roles={['Faculty', 'Administrator']}><Manage /></RequireRole>} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

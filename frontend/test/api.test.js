@@ -87,3 +87,20 @@ test('loadActivities rejects with the server message on an error', async () => {
   respond(404, '{"error":"Topic not found"}');
   await assert.rejects(loadActivities(9), (e) => e.status === 404 && e.message === 'Topic not found');
 });
+
+import { toAnswers, submitQuiz } from '../src/assessment.js';
+
+test('toAnswers flattens selections to {questionId, optionId} rows with numeric ids', () => {
+  assert.deepEqual(toAnswers({ 5: [11], 6: [20, 21] }), [
+    { questionId: 5, optionId: 11 }, { questionId: 6, optionId: 20 }, { questionId: 6, optionId: 21 },
+  ]);
+});
+
+test('submitQuiz POSTs selected option ids to /activities/:id/submissions', async () => {
+  let call;
+  globalThis.fetch = async (u, init) => { call = { u, init }; return { ok: true, status: 201, text: async () => '{"score":1}' }; };
+  await submitQuiz(4, { 5: [11] });
+  assert.equal(call.u, '/api/v1/activities/4/submissions');
+  assert.equal(call.init.method, 'POST');
+  assert.deepEqual(JSON.parse(call.init.body), { answers: [{ questionId: 5, optionId: 11 }] });
+});
