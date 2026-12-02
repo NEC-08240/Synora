@@ -89,6 +89,7 @@ function SubjectCard({ subject }) {
                     <Link to={`/learn/lessons/${l.lessonId}`} className="text-sm text-muted hover:text-primary">› {l.title}</Link>
                   </li>
                 ))}
+                <li><Link to={`/learn/topics/${t.topicId}/activities`} className="text-sm text-muted hover:text-primary">› Assessments</Link></li>
                 {t.lessonsFailed && <li role="alert" className="alert">Could not load lessons for this topic.</li>}
                 {!t.lessonsFailed && t.lessons.length === 0 && <li className="text-xs text-muted">No published lessons yet.</li>}
               </ul>
