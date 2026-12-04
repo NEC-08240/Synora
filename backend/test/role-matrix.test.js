@@ -57,6 +57,7 @@ const MATRIX = [
   ['GET', () => `/activities/${MISSING}`, [404, 404, 404, 404, 401]],
   ['POST', (i) => `/topics/${i.topicId}/activities`, [403, 400, 403, 403, 401]],
   ['PATCH', (i) => `/activities/${i.activityId}`, [403, 400, 403, 403, 401]],
+  ['GET', () => '/grading-queue', [403, 200, 200, 200, 401]],
   // review
   ['GET', (i) => `/activities/${i.activityId}/submissions`, [403, 200, 403, 200, 401]],
   ['PATCH', (i) => `/submissions/${i.submissionId}/grade`, [403, 400, 403, 403, 401]],
