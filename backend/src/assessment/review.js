@@ -14,7 +14,7 @@ export const reviewRouter = Router();
 
 const MAX_LIMIT = 100;
 const MAX_FEEDBACK_CHARS = 8000;
-const STATUSES = ['Submitted', 'Graded'];
+const STATUSES = ['Submitted', 'Graded', 'pending']; // pending = Submitted (only manual-graded Assignments stay Submitted)
 
 const intQuery = (raw, name, { min, max, fallback }) => {
   if (raw === undefined) return fallback;
@@ -51,9 +51,39 @@ reviewRouter.get('/activities/:id/submissions', async (req, res) => {
                WHERE fa.FacultyId = @facultyId AND fa.BatchId = u.BatchId AND fa.SubjectId = @subjectId))
       ORDER BY s.SubmittedAt DESC, s.SubmissionId DESC
      OFFSET @offset ROWS FETCH NEXT @limit ROWS ONLY`,
-    { activityId: activity.ActivityId, status: status ?? null, studentId: student, role, facultyId: userId, subjectId: activity.SubjectId, offset, limit },
+    { activityId: activity.ActivityId, status: status === 'pending' ? 'Submitted' : (status ?? null), studentId: student, role, facultyId: userId, subjectId: activity.SubjectId, offset, limit },
   );
   res.json(rows.map(submissionFaculty));
+});
+
+// Grading queue: ungraded submissions across the faculty's assigned batch+subject pairs (Admin: all). Oldest first.
+reviewRouter.get('/grading-queue', async (req, res) => {
+  const { RoleName: role, UserId: userId } = req.user;
+  if (role === 'Student') throw forbidden('Students cannot view the grading queue');
+  const limit = intQuery(req.query.limit, 'limit', { min: 1, max: MAX_LIMIT, fallback: 50 });
+  const offset = intQuery(req.query.offset, 'offset', { min: 0, max: 1_000_000, fallback: 0 });
+  const rows = await query(
+    `SELECT s.*, a.Title AS ActivityTitle, a.ActivityType, a.MaxScore, t.SubjectId, u.Name AS StudentName
+       FROM dbo.Submissions s
+       JOIN dbo.Users u ON u.UserId = s.StudentId
+       JOIN dbo.Activities a ON a.ActivityId = s.ActivityId
+       JOIN dbo.Topics t ON t.TopicId = a.TopicId
+      WHERE s.Status = 'Submitted'
+        AND (@role = 'Administrator' OR EXISTS (
+              SELECT 1 FROM dbo.FacultyAssignments fa
+               WHERE fa.FacultyId = @facultyId AND fa.BatchId = u.BatchId AND fa.SubjectId = t.SubjectId))
+      ORDER BY s.SubmittedAt ASC, s.SubmissionId ASC
+     OFFSET @offset ROWS FETCH NEXT @limit ROWS ONLY`,
+    { role, facultyId: userId, offset, limit },
+  );
+  res.json(rows.map((r) => ({
+    ...submissionFaculty(r),
+    activityTitle: r.ActivityTitle,
+    activityType: r.ActivityType,
+    maxScore: r.MaxScore === null ? null : Number(r.MaxScore),
+    subjectId: r.SubjectId,
+    studentName: r.StudentName,
+  })));
 });
 
 reviewRouter.patch('/submissions/:id/grade', async (req, res) => {

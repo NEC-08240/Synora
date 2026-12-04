@@ -228,8 +228,13 @@ Mounted under `requireAuth` with `/api/v1`. Per-route role rules are below. Scop
 
 ### GET /api/v1/activities/:id/submissions (review.js)
 - Roles: Fac (assigned), Admin. Students get 403 `Students cannot list submissions`.
-- Query: `status` (`Submitted|Graded`), `limit` int 1..100 default 50, `offset` int 0..1000000 default 0, `studentId` int.
+- Query: `status` (`Submitted|Graded|pending`; `pending` is an alias of `Submitted`, i.e. ungraded manual-grade items), `limit` int 1..100 default 50, `offset` int 0..1000000 default 0, `studentId` int.
 - Response 200: array of faculty submission rows.
+
+### GET /api/v1/grading-queue (review.js)
+- Roles: Fac (only submissions whose student batch + activity subject the faculty is assigned to), Admin (all). Students 403 `Students cannot view the grading queue`. Faculty with no assignments get `[]`.
+- Query: `limit` int 1..100 default 50, `offset` int 0..1000000 default 0. Returns only `Status = Submitted`, oldest first (`SubmittedAt`, `SubmissionId`).
+- Response 200: array of faculty submission rows plus `activityTitle`, `activityType`, `maxScore` (number or null), `subjectId`, `studentName`. Row base fields: `submissionId, activityId, attemptNo, status, score, feedback, submittedContent, submittedAt, gradedAt, studentId, gradedBy`.
 
 ### PATCH /api/v1/submissions/:id/grade
 - Roles: Fac (assigned). Admin 403 `Only faculty can grade submissions`.
@@ -308,7 +313,7 @@ Mounted at `/api/v1` next to the assessment router. Rule semantics: [ADR 0006](.
 | `backend/src/assessment/index.js` (assessmentRouter) | `/api/v1` | composes the three files below |
 | `backend/src/assessment/activities.js` (activitiesRouter) | via assessmentRouter | 8 routes |
 | `backend/src/assessment/submissions.js` (submissionsRouter) | via assessmentRouter | 6 routes |
-| `backend/src/assessment/review.js` (reviewRouter) | via assessmentRouter | 3 routes |
+| `backend/src/assessment/review.js` (reviewRouter) | via assessmentRouter | 4 routes |
 | `backend/src/analytics/routes.js` (analyticsRouter) | `/api/v1` | 3 routes |
 | `backend/src/ai/sessions.js` (aiRouter) | `/api/v1/ai` | POST /sessions |
 | `backend/src/practice/routes.js` (executeRouter) | `/api/v1/execute` | status, code, sql |
@@ -317,7 +322,7 @@ Shared middleware used by these routes but not routers: `backend/src/auth/middle
 
 ## Endpoint count
 
-46 method and path pairs (counting `POST /api/v1/activities/:id/submissions` once).
+47 method and path pairs (counting `POST /api/v1/activities/:id/submissions` once).
 
 ## UNVERIFIED items
 

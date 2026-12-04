@@ -8,6 +8,7 @@ import process from 'node:process';
 import { pathToFileURL } from 'node:url';
 import bcrypt from 'bcryptjs';
 import { query, queryOne, closePool } from '../src/db.js';
+import { C_COURSE, renderLessonBody } from '../content/c-course.js';
 
 const MIN_SEED_PASSWORD_LENGTH = 12;
 
@@ -38,11 +39,8 @@ const USERS = [
   ['Student', 'Arjun Menon', 'student@synora.local'],
 ];
 const TOPICS = {
-  'C Programming': [
-    ['Introduction to C', [['Hello, World and the compile cycle', 'Understand how a C program is written, compiled and run.'], ['Variables and data types', 'Declare variables and choose the right primitive type.']]],
-    ['Control Flow', [['if / else and switch', 'Branch program execution on conditions.'], ['Loops: for, while, do-while', 'Repeat work with the three loop forms.']]],
-    ['Pointers and Arrays', [['Arrays and indexing', 'Store sequences of values.'], ['Pointer basics', 'Hold and dereference addresses.']]],
-  ],
+  // Authored course content lives in content/c-course.js; lessons are [title, objectives, body] below.
+  'C Programming': C_COURSE.map((t) => [t.topic, t.lessons.map((l) => [l.title, l.objectives.join('; '), renderLessonBody(l)])]),
   'C++ Programming': [
     ['From C to C++', [['Namespaces, iostream and references', 'See what C++ adds on top of C.']]],
     ['Classes and Objects', [['Defining a class', 'Group data and behaviour.'], ['Constructors and destructors', 'Control object lifetime.']]],
@@ -193,7 +191,7 @@ async function main() {
         { subjectId, title: topicTitle, orderIndex: tIndex + 1, by: userIds.Faculty },
       );
       topicIds[`${subjectTitle}|${tIndex}`] = topicId;
-      for (const [lIndex, [lessonTitle, objective]] of lessons.entries()) {
+      for (const [lIndex, [lessonTitle, objective, authoredBody]] of lessons.entries()) {
         await ensure(
           `SELECT LessonId AS Id FROM dbo.Lessons WHERE TopicId = @topicId AND OrderIndex = @orderIndex`,
           `INSERT INTO dbo.Lessons (TopicId, Title, ContentBody, Objectives, OrderIndex, Status) OUTPUT INSERTED.LessonId AS Id
@@ -201,7 +199,7 @@ async function main() {
           {
             topicId,
             title: lessonTitle,
-            body: `# ${lessonTitle}\n\n${objective}\n\nThis lesson body is seed content. Faculty replace it from the Authoring Studio (SCR-05).`,
+            body: authoredBody ?? `# ${lessonTitle}\n\n${objective}\n\nThis lesson body is seed content. Faculty replace it from the Authoring Studio (SCR-05).`,
             objective,
             orderIndex: lIndex + 1,
           },
