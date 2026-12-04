@@ -23,7 +23,8 @@ export default function Hub() {
   return (
     <Shell title="Learning Hub">
       <h1 className="text-3xl font-semibold">Welcome back{firstName ? `, ${firstName}` : ''}!</h1>
-      <p className="mb-8 text-muted">Pick a subject to continue learning.</p>
+      <p className="mb-2 text-muted">Pick a subject to continue learning.</p>
+      <p className="mb-8"><Link to="/learn/progress" className="text-primary hover:underline">My progress and recommendations</Link></p>
       {error && <p role="alert" className="alert">{error}</p>}
       {!subjects && !error && <p className="text-muted">Loading subjects…</p>}
       {subjects && subjects.length === 0 && <p className="text-muted">No subjects are allocated to your batch yet.</p>}
