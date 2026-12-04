@@ -1,0 +1,21 @@
+import { api } from './api.js';
+
+// Plain-language labels for Module 5 rule codes (docs/adr/0006-module5-rule-definitions.md).
+const RULE_LABELS = {
+  LOW_SCORE: 'Revisit this topic',
+  INACTIVE: 'Time to get back to learning',
+  FOCUS_LOSS: 'Stay focused on this activity',
+};
+export const ruleLabel = (code) => RULE_LABELS[code] ?? 'Suggestion';
+
+/** Where a recommendation links to: the activity when given, else the topic's activities. */
+export const recommendationLink = (r) => (r.activityId != null ? `/learn/activities/${r.activityId}` : `/learn/topics/${r.topicId}/activities`);
+
+/** Bar width 0..100 from a nullable percent; text is always shown beside the bar. */
+export const clampPct = (v) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(100, Math.max(0, v)) : 0);
+export const pctText = (v, none = 'No submissions yet') => (typeof v === 'number' ? `${v.toFixed(1)}%` : none);
+
+export const loadMyProgress = () => api('GET', '/progress/me');
+export const loadMyRecommendations = () => api('GET', '/recommendations/me');
+export const loadBatches = async () => (await api('GET', '/batches')).batches;
+export const loadBatchTopics = (batchId) => api('GET', `/analytics/batches/${encodeURIComponent(batchId)}/topics`);

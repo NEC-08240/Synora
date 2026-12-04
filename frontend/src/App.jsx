@@ -5,6 +5,8 @@ import Hub from './pages/Hub.jsx';
 import Workspace from './pages/Workspace.jsx';
 import Activities from './pages/Activities.jsx';
 import Quiz from './pages/Quiz.jsx';
+import Progress from './pages/Progress.jsx';
+import Analytics from './pages/Analytics.jsx';
 import Manage from './pages/Manage.jsx';
 import { GradingQueue, ActivitySubmissions, GradeSubmission } from './pages/Grading.jsx';
 import { SubjectTopics, TopicActivities, ActivityEditor } from './pages/Authoring.jsx';
@@ -27,7 +29,9 @@ export default function App() {
         <Route path="/learn/lessons/:lessonId" element={<RequireRole roles={['Student']}><Workspace /></RequireRole>} />
         <Route path="/learn/topics/:topicId/activities" element={<RequireRole roles={['Student']}><Activities /></RequireRole>} />
         <Route path="/learn/activities/:activityId" element={<RequireRole roles={['Student']}><Quiz /></RequireRole>} />
+        <Route path="/learn/progress" element={<RequireRole roles={['Student']}><Progress /></RequireRole>} />
         <Route path="/manage" element={<RequireRole roles={['Faculty', 'Administrator']}><Manage /></RequireRole>} />
+        <Route path="/manage/analytics" element={<RequireRole roles={['Faculty', 'Administrator']}><Analytics /></RequireRole>} />
         <Route path="/manage/grading" element={<RequireRole roles={['Faculty', 'Administrator']}><GradingQueue /></RequireRole>} />
         <Route path="/manage/activities/:activityId/submissions" element={<RequireRole roles={['Faculty', 'Administrator']}><ActivitySubmissions /></RequireRole>} />
         <Route path="/manage/submissions/:submissionId" element={<RequireRole roles={['Faculty', 'Administrator']}><GradeSubmission /></RequireRole>} />
