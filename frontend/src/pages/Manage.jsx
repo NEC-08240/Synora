@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { api } from '../api.js';
 import Shell, { card } from '../components/Shell.jsx';
 
@@ -16,6 +17,7 @@ export default function Manage() {
   return (
     <Shell title="Manage">
       <h1 className="mb-6 text-2xl font-semibold">Subjects</h1>
+      <p className="mb-4"><Link to="/manage/grading" className="text-primary hover:underline">Grading queue</Link></p>
       {error && <p role="alert" className="alert">{error}</p>}
       {!subjects && !error && <p className="text-muted">Loading subjects…</p>}
       {subjects?.length === 0 && <p className="text-muted">No subjects yet.</p>}

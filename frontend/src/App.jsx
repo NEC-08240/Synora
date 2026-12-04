@@ -6,6 +6,7 @@ import Workspace from './pages/Workspace.jsx';
 import Activities from './pages/Activities.jsx';
 import Quiz from './pages/Quiz.jsx';
 import Manage from './pages/Manage.jsx';
+import { GradingQueue, ActivitySubmissions, GradeSubmission } from './pages/Grading.jsx';
 import ErrorBoundary from './components/ErrorBoundary.jsx';
 
 function Root() {
@@ -26,6 +27,9 @@ export default function App() {
         <Route path="/learn/topics/:topicId/activities" element={<RequireRole roles={['Student']}><Activities /></RequireRole>} />
         <Route path="/learn/activities/:activityId" element={<RequireRole roles={['Student']}><Quiz /></RequireRole>} />
         <Route path="/manage" element={<RequireRole roles={['Faculty', 'Administrator']}><Manage /></RequireRole>} />
+        <Route path="/manage/grading" element={<RequireRole roles={['Faculty', 'Administrator']}><GradingQueue /></RequireRole>} />
+        <Route path="/manage/activities/:activityId/submissions" element={<RequireRole roles={['Faculty', 'Administrator']}><ActivitySubmissions /></RequireRole>} />
+        <Route path="/manage/submissions/:submissionId" element={<RequireRole roles={['Faculty', 'Administrator']}><GradeSubmission /></RequireRole>} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </ErrorBoundary>
