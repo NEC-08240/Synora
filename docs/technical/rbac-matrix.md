@@ -14,6 +14,8 @@ Student (in an allocated batch), Faculty (assigned), Other (faculty with no assi
 | PATCH /submissions/:id/grade | 403 | 400 | 403 | 403 | 401 |
 | GET /activities/:id/submissions, GET /submissions/:id/results | 403 | 200 | 403 | 200 | 401 |
 | GET /activities/:id/submissions/mine, POST /ai/sessions | 200/201 | 403 | 403 | 403 | 401 |
+| GET /progress/me, GET /recommendations/me | 200 | 403 | 403 | 403 | 401 |
+| GET /analytics/batches/:id/topics (Other = unassigned faculty, 404) | 403 | 200 | 404 | 200 | 401 |
 | GET /users | 403 | 403 | 403 | 200 | 401 |
 | POST /assignments | 403 | 403 | 403 | 400 | 401 |
 

@@ -126,6 +126,8 @@ export async function cleanupFixtures() {
     `DELETE FROM dbo.Submissions WHERE ActivityId IN (${acts})`,
     `DELETE FROM dbo.PracticeDrafts WHERE ActivityId IN (${acts})`,
     `DELETE FROM dbo.LearningActivity WHERE ActivityId IN (${acts})`,
+    `DELETE FROM dbo.Recommendations WHERE TopicId IN (${ids})`,
+    `DELETE FROM dbo.StudentProgress WHERE TopicId IN (${ids})`,
     `DELETE FROM dbo.Activities WHERE TopicId IN (${ids})`,
     `DELETE FROM dbo.Topics WHERE TopicId IN (${ids})`,
   ]) await query(sql);

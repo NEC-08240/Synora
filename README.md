@@ -41,7 +41,7 @@ Status as of 2026-11-30, checked against the repository (routes, pages, tests). 
 | 2 | Practical Learning & Simulation | In progress (SQL sandbox Done; C/C++ live execution not yet verified) | `backend/src/practice/sql.js`, `backend/src/practice/code.js`, `backend/src/practice/routes.js`, `frontend/src/components/PracticePanel.jsx`, `backend/test/sandbox.test.js`, `backend/test/practice.test.js` |
 | 3 | Assessment & Assignment | In progress (backend Done; screens Not started) | `backend/src/assessment/activities.js`, `backend/src/assessment/submissions.js`, `backend/src/assessment/review.js`, `backend/src/assessment/grader.js`, `backend/test/assessment-e2e.test.js` |
 | 4 | Faculty & Course Management | In progress (APIs Done; authoring screens Not started) | `backend/src/routes/content.js`, `backend/src/routes/batches.js`, `backend/src/routes/assignments.js`, `frontend/src/pages/Manage.jsx` (read-only subject list) |
-| 5 | Learning Analytics & Rule-Based Recommendations | Not started | `database/schema.sql` (D5 `dbo.Recommendations` table only; no backend route or frontend page) |
+| 5 | Learning Analytics & Rule-Based Recommendations | In progress | Backend done (`backend/src/analytics/`: progress, R1-R3 recommendations, batch topic summary); Hub and Manage views not started |
 
 ## Technology Stack
 

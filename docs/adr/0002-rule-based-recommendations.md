@@ -6,7 +6,7 @@ Module 5 (Learning Analytics and Rule-Based Recommendations) must suggest the ne
 
 ## Decision
 
-PLANNED. Recommendations come from explicit, named rules evaluated on the backend:
+Recommendations come from explicit, named rules evaluated on the backend:
 
 - R1: low score in a topic (issue #74).
 - R2 and R3: inactivity and focus loss, from `LearningActivity` (issue #75).
@@ -24,4 +24,4 @@ No model training, no feature store, no external service.
 
 ## Status
 
-PLANNED. Not built. Nothing in the repository writes `StudentProgress` or `Recommendations` yet. Revisit only if the rules are shown to fail on real data.
+ACCEPTED. Backend built; rule definitions are in [ADR 0006](0006-module5-rule-definitions.md). Hub display (#78) not built yet. Revisit only if the rules are shown to fail on real data.

@@ -4,6 +4,7 @@ import { HttpError, badRequest, forbidden } from '../http.js';
 import { idParam } from '../validate.js';
 import { assertCanGradeSubmission, assertCanReadActivity, assertCanReadSubmission, loadActivity } from './access.js';
 import { resultFaculty, submissionFaculty } from './project.js';
+import { refreshAfterGrade } from '../analytics/service.js';
 
 /*
  * Faculty review (spec endpoints 15-17). Declares ONLY method+path pairs (no router.use): this router is mounted ahead of contentRouter on /api/v1.
@@ -74,6 +75,7 @@ reviewRouter.patch('/submissions/:id/grade', async (req, res) => {
       WHERE SubmissionId = @id`,
     { id, score, feedback: feedback ?? null, by: req.user.UserId },
   );
+  await refreshAfterGrade(row.StudentId);
   res.json(submissionFaculty(row));
 });
 

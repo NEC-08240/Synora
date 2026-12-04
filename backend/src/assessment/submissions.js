@@ -5,6 +5,7 @@ import { HttpError, badRequest, conflict, notFound, serviceUnavailable } from '.
 import { idParam, validate } from '../validate.js';
 import { assertCanReadActivity, assertCanReadSubmission, assertStudent, loadActivity } from './access.js';
 import { loadGradable, runGrading } from './grader.js';
+import { refreshAfterGrade } from '../analytics/service.js';
 import { resultStudent, submissionFaculty, submissionStudent } from './project.js';
 
 /*
@@ -174,6 +175,7 @@ submissionsRouter.post('/activities/:id/submissions', async (req, res) => {
   const graded = GRADED_TYPES.includes(activity.ActivityType) ? await gradeOrFail(activity, payload) : null;
   const content = answers ? JSON.stringify(answers) : Object.values(payload)[0];
   const submissionId = await writeAttempt(req, activity, content, graded, answers);
+  if (graded) await refreshAfterGrade(req.user.UserId);
   const row = await queryOne(`${SUBMISSION_SELECT} WHERE s.SubmissionId = @id`, { id: submissionId });
   const body = studentRow(row);
   if (graded && graded.total > 0) Object.assign(body, resultStudent({ passed: graded.passed, total: graded.total, compileError: graded.compileError, timedOut: graded.timedOut }));

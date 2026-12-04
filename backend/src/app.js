@@ -10,6 +10,7 @@ import { batchesRouter } from './routes/batches.js';
 import { assignmentsRouter } from './routes/assignments.js';
 import { contentRouter } from './routes/content.js';
 import { assessmentRouter } from './assessment/index.js';
+import { analyticsRouter } from './analytics/routes.js';
 import { aiRouter } from './ai/sessions.js';
 import { executeRouter } from './practice/routes.js';
 import { rateLimit, userOrIpKey } from './rateLimit.js';
@@ -46,7 +47,7 @@ export function createApp() {
   app.use('/api/v1/ai', requireAuth, aiSessionLimit, aiRouter);
   app.use('/api/v1/execute', requireAuth, requireRole('Student', 'Faculty'), executeLimit, executeRouter);
   app.post('/api/v1/activities/:id/submissions', requireAuth, submitLimit);
-  app.use('/api/v1', requireAuth, assessmentRouter, contentRouter);
+  app.use('/api/v1', requireAuth, assessmentRouter, analyticsRouter, contentRouter);
 
   app.use((req, res) => res.status(404).json({ error: 'Route not found' }));
 
