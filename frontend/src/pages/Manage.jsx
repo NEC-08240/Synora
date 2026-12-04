@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { api } from '../api.js';
 import Shell, { card } from '../components/Shell.jsx';
 
-/** Faculty/Admin landing: read-only subject list. Authoring UIs are Phase 5 (December). */
+/** Faculty/Admin landing: subject list linking to activity authoring (SCR-05). */
 export default function Manage() {
   const [subjects, setSubjects] = useState(null);
   const [error, setError] = useState('');
@@ -29,7 +29,6 @@ export default function Manage() {
           </div>
         ))}
       </div>
-      <p className="mt-8 text-sm text-muted">Content authoring and reports are scheduled for December.</p>
     </Shell>
   );
 }

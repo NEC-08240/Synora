@@ -7,6 +7,7 @@ import Activities from './pages/Activities.jsx';
 import Quiz from './pages/Quiz.jsx';
 import Manage from './pages/Manage.jsx';
 import { GradingQueue, ActivitySubmissions, GradeSubmission } from './pages/Grading.jsx';
+import { SubjectTopics, TopicActivities, ActivityEditor } from './pages/Authoring.jsx';
 import ErrorBoundary from './components/ErrorBoundary.jsx';
 
 function Root() {
@@ -30,6 +31,10 @@ export default function App() {
         <Route path="/manage/grading" element={<RequireRole roles={['Faculty', 'Administrator']}><GradingQueue /></RequireRole>} />
         <Route path="/manage/activities/:activityId/submissions" element={<RequireRole roles={['Faculty', 'Administrator']}><ActivitySubmissions /></RequireRole>} />
         <Route path="/manage/submissions/:submissionId" element={<RequireRole roles={['Faculty', 'Administrator']}><GradeSubmission /></RequireRole>} />
+        <Route path="/manage/subjects/:subjectId" element={<RequireRole roles={['Faculty', 'Administrator']}><SubjectTopics /></RequireRole>} />
+        <Route path="/manage/topics/:topicId/activities" element={<RequireRole roles={['Faculty', 'Administrator']}><TopicActivities /></RequireRole>} />
+        <Route path="/manage/topics/:topicId/activities/new" element={<RequireRole roles={['Faculty', 'Administrator']}><ActivityEditor /></RequireRole>} />
+        <Route path="/manage/activities/:activityId/edit" element={<RequireRole roles={['Faculty', 'Administrator']}><ActivityEditor /></RequireRole>} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </ErrorBoundary>
