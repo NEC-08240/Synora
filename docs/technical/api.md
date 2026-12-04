@@ -201,8 +201,8 @@ Mounted under `requireAuth` with `/api/v1`. Per-route role rules are below. Scop
 
 ### POST /api/v1/activities/:id/submissions
 - Roles: Student only. Mounted behind `submitLimit` (`app.js` line 48).
-- Body by type: Quiz `{ "answers": [ { questionId int, optionId int } ] }` (every question answered once). Coding `{ "source": string }`. SQL `{ "sql": string }`. Assignment `{ "content": string }`, max 1 MB. Practice is not graded.
-- Grading: Quiz, Coding, SQL are graded by `runGrading`. Grader failure returns 503 `Grading is temporarily unavailable`. Practice and Assignment are stored as `Submitted`.
+- Body by type: Quiz `{ "answers": [ { questionId int, optionId int } ] }` (every question answered once). Coding `{ "source": string }`. SQL `{ "sql": string }`. Assignment `{ "content": string }`, non-blank, max 1 MB (bodies over 1 MB: 413 `Request body too large`). Wrong-type fields (for example `source` on an Assignment) give 400. Practice is not graded (400).
+- Grading: Quiz, Coding, SQL are graded by `runGrading`. Grader failure returns 503 `Grading is temporarily unavailable`. Assignment is stored `Submitted` with `score` null until faculty grade it (PATCH /submissions/:id/grade); repeat submits create attempts 2, 3, ... (no attempt cap). Practice is rejected with 400.
 - Concurrency: a deadlock is retried twice. Errors: 409 `Another attempt was recorded at the same time, please retry`. 409 `Another attempt is in progress, please retry`.
 - Response 201: student projection: `submissionId`, `activityId`, `attemptNo`, `status`, `score`, `feedback`, `submittedContent`, `submittedAt`, `gradedAt`. Plus `passed` and `total` when `total > 0`, and `compileError` and `timedOut` for graded types.
 
@@ -268,7 +268,7 @@ Mounted under `requireAuth` + `aiSessionLimit`.
 
 ## Not mounted / not implemented
 
-- `POST /api/v1/activities/:id/submissions` is mounted (see above). Issue #62 concerns a separate feature, not verified here.
+- `POST /api/v1/activities/:id/submissions` is mounted (see above); Assignment text submission (#62) is covered by `backend/test/submissions.test.js`.
 - No other routes exist in the mounted routers beyond those listed.
 
 ## Checklist: mounted router files

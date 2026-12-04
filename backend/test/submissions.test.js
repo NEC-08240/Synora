@@ -190,6 +190,21 @@ test('assignment: stored Submitted with NULL score, no grader; practice and non-
   assert.equal((await api('POST', `${base(2_000_000_000)}/submissions`, { cookie: student, body: { content: 'x' } })).status, 404);
 });
 
+test('assignment: wrong-type fields, blank and oversize text rejected; repeat attempts stay Submitted (#62)', async () => {
+  const a = await createActivityFixture({ type: 'Assignment' });
+  const url = `${base(a.activityId)}/submissions`;
+  for (const body of [{ source: 'x' }, { sql: 'x' }, { answers: [] }, { content: 42 }, { content: '   ' }]) {
+    assert.equal((await api('POST', url, { cookie: student, body })).status, 400, JSON.stringify(body).slice(0, 40));
+  }
+  assert.equal((await api('POST', url, { cookie: student, body: { content: 'x'.repeat(1024 * 1024 + 1) } })).status, 413);
+  assert.equal(await count('LearningActivity', a.activityId), 0);
+  const first = await api('POST', url, { cookie: student, body: { content: 'v1' } });
+  const second = await api('POST', url, { cookie: student, body: { content: 'v2' } });
+  assert.deepEqual([first.status, second.status, second.body.attemptNo, second.body.status, second.body.score], [201, 201, 2, 'Submitted', null]);
+  const quiz = await createActivityFixture({ type: 'Quiz' });
+  assert.equal((await api('POST', `${base(quiz.activityId)}/submissions`, { cookie: student, body: { content: 'essay' } })).status, 400);
+});
+
 /* ------------------------------- read back / events ------------------------------- */
 
 test('mine and GET /submissions/:id: own attempts for students, faculty/admin projection by id', async () => {
