@@ -124,6 +124,12 @@ Mounted under `requireAuth` with `/api/v1`. Per-route role rules are below. Scop
 - Side effect: students create a `LearningActivity` row with `EventType` `LessonViewed`.
 - Response 200: `{ "lesson": { ...lessonDto, contentBody, resources: [ {...} ] } }`.
 
+### POST /api/v1/lessons/:id/events
+- Roles: Student only (403 `Requires role: Student` otherwise). Subject-scope check; 404 `Lesson not found` unless lesson and topic are Published.
+- Body: `eventType` enum `LessonViewed` required; anything else is 400 `Validation failed`.
+- Writes `LearningActivity` (`EventType` `LessonViewed`, `LessonId`, caller's `StudentId`). A repeat post for the same student and lesson within 60 s is not stored.
+- Response 201: `{ "recorded": true }`. Response 204 (no body) for a duplicate within 60 s.
+
 ### POST /api/v1/topics/:id/lessons
 - Roles: Fac, Admin. Authoring scope check.
 - Body: `title` string required max 150. `contentBody` string max 200000. `objectives` string max 4000. `orderIndex` int required >= 1. `status` enum `CONTENT_STATUSES`, optional (default `Draft`).

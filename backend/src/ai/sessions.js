@@ -38,6 +38,21 @@ function buildSystemInstruction(user, lesson) {
   return lines.join('\n');
 }
 
+const insertAiQuery = (userId, lessonId) =>
+  query(`INSERT INTO dbo.LearningActivity (StudentId, EventType, LessonId) VALUES (@studentId, N'AIQuery', @lessonId)`, {
+    studentId: userId,
+    lessonId: lessonId ?? null,
+  });
+
+/** Telemetry must never break the tutor: a failed insert is logged and swallowed. */
+export async function recordAiQuery(userId, lessonId, write = insertAiQuery) {
+  try {
+    await write(userId, lessonId);
+  } catch (err) {
+    console.error('AIQuery telemetry insert failed:', err?.message);
+  }
+}
+
 export const aiRouter = Router();
 
 aiRouter.post('/sessions', requireRole('Student'), async (req, res, next) => {
@@ -70,10 +85,7 @@ aiRouter.post('/sessions', requireRole('Student'), async (req, res, next) => {
     sessions.set(sessionId, { userId: req.user.UserId, systemInstruction: buildSystemInstruction(req.user, lesson), expiresAt });
 
     // Only the fact that an AI query happened is recorded, never the content (locked decision).
-    await query(
-      `INSERT INTO dbo.LearningActivity (StudentId, EventType, LessonId) VALUES (@studentId, N'AIQuery', @lessonId)`,
-      { studentId: req.user.UserId, lessonId: body.lessonId ?? null },
-    );
+    await recordAiQuery(req.user.UserId, body.lessonId);
 
     res.status(201).json({
       sessionId,
