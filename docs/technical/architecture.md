@@ -99,17 +99,14 @@ Table `dbo.LearningActivity` (`database/schema.sql`) holds event rows with no co
 - `LessonViewed` acceptance and tests: issue #70 (the backend write exists).
 - Non-punitive use only: tab-switch data is audit-only (locked decision 9).
 
-## 10. Rules engine and recommendations (PLANNED)
+## 10. Rules engine and recommendations
 
-Nothing in this section is implemented. Tables `dbo.StudentProgress` and `dbo.Recommendations` exist in `database/schema.sql`, but no backend code writes to them yet.
+Built (backend only; Hub and Manage views #78, #79 and batch scoping #80 are not). Rule definitions and thresholds: [ADR 0006](../adr/0006-module5-rule-definitions.md).
 
-Planned flow:
-1. `StudentProgress` recompute per student and topic from graded submissions: issue #73.
-2. Rule R1, low score in a topic: issue #74.
-3. Rules R2 and R3, inactivity and focus loss (from `TabSwitch` and `LearningActivity`): issue #75.
-4. Recommendations endpoint that reads `Recommendations`: issue #76.
-5. Recommendations shown on the Hub: issue #78.
-6. Faculty analytics endpoint and view: issues #77, #79 (batch scoping fix #80).
+- `backend/src/analytics/rules.js`: pure functions (`aggregateScorePct`, `evaluateRules`) for progress, R1 `LOW_SCORE`, R2 `INACTIVE`, R3 `FOCUS_LOSS` and dedupe. No database or clock.
+- `backend/src/analytics/service.js`: `refreshStudent` upserts `dbo.StudentProgress` and inserts `dbo.Recommendations`. Runs after every graded submission (auto or faculty grade, best effort) and on `GET /recommendations/me`.
+- `backend/src/analytics/routes.js`: `GET /progress/me`, `GET /recommendations/me`, `GET /analytics/batches/:id/topics`. See [api.md](api.md).
+- Thresholds: `config.analytics` (env `ANALYTICS_*`).
 
 Rule-based, not ML. See [ADR 0002](../adr/0002-rule-based-recommendations.md).
 

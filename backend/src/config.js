@@ -97,6 +97,13 @@ export const config = Object.freeze({
     // Limits how fast a student can probe hidden test cases through repeated submissions.
     submit: parseIntEnv(process.env.RATE_LIMIT_SUBMIT_PER_MIN, 10, 'RATE_LIMIT_SUBMIT_PER_MIN'),
   }),
+  // Module 5 rule thresholds (ADR 0006). Placeholders until the team fixes them (phase-2 plan Q3).
+  analytics: Object.freeze({
+    lowScorePct: parseIntEnv(process.env.ANALYTICS_LOW_SCORE_PCT, 50, 'ANALYTICS_LOW_SCORE_PCT'),
+    inactiveDays: parsePositiveIntEnv(process.env.ANALYTICS_INACTIVE_DAYS, 7, 'ANALYTICS_INACTIVE_DAYS'),
+    tabSwitchLimit: parseIntEnv(process.env.ANALYTICS_TAB_SWITCH_LIMIT, 10, 'ANALYTICS_TAB_SWITCH_LIMIT'),
+    dedupeDays: parsePositiveIntEnv(process.env.ANALYTICS_DEDUPE_DAYS, 7, 'ANALYTICS_DEDUPE_DAYS'),
+  }),
   assessment: Object.freeze({
     // Max auto-grading runs in flight at once (grading can use the sandbox).
     gradeConcurrency: parseIntEnv(process.env.ASSESSMENT_GRADE_CONCURRENCY, 4, 'ASSESSMENT_GRADE_CONCURRENCY'),

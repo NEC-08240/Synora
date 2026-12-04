@@ -35,7 +35,8 @@ before(async () => {
       WHERE t.SubjectId = @s AND l.Status = N'Published' AND t.Status = N'Published'`,
     { s: fx.subjectId },
   );
-  ids = { ...fx, submissionId: sub.SubmissionId, lessonId: lesson.LessonId };
+  const fa = await queryOne('SELECT TOP 1 BatchId FROM dbo.FacultyAssignments WHERE SubjectId = @s', { s: fx.subjectId });
+  ids = { ...fx, submissionId: sub.SubmissionId, lessonId: lesson.LessonId, batchId: fa.BatchId };
 });
 
 after(async () => {
@@ -69,12 +70,16 @@ const MATRIX = [
   // admin-only
   ['GET', () => '/users', [403, 403, 403, 200, 401]],
   ['POST', () => '/assignments', [403, 403, 403, 400, 401]],
+  // analytics (Module 5)
+  ['GET', () => '/progress/me', [200, 403, 403, 403, 401]],
+  ['GET', () => '/recommendations/me', [200, 403, 403, 403, 401]],
+  ['GET', (i) => `/analytics/batches/${i.batchId}/topics`, [403, 200, 404, 200, 401]],
   // student-only AI session
   ['POST', () => '/ai/sessions', [201, 403, 403, 403, 401]],
 ];
 
 for (const [method, pathOf, expected] of MATRIX) {
-  test(`${method} ${pathOf({ subjectId: ':subject', lessonId: ':lesson', activityId: ':activity', topicId: ':topic', submissionId: ':submission' })}`, async () => {
+  test(`${method} ${pathOf({ subjectId: ':subject', lessonId: ':lesson', activityId: ':activity', topicId: ':topic', submissionId: ':submission', batchId: ':batch' })}`, async () => {
     const path = `/api/v1${pathOf(ids)}`;
     const got = {};
     for (const actor of ACTORS) {

@@ -277,6 +277,25 @@ Mounted under `requireAuth` + `aiSessionLimit`.
 - Side effect: records an `AIQuery` `LearningActivity` row.
 - The WebSocket upgrade handler itself (not an HTTP route) is documented in [ai-session-protocol.md](ai-session-protocol.md).
 
+## Analytics (`backend/src/analytics/routes.js`)
+
+Mounted at `/api/v1` next to the assessment router. Rule semantics: [ADR 0006](../adr/0006-module5-rule-definitions.md). No schema change; data comes from `Submissions`, `LearningActivity`, `StudentProgress`, `Recommendations`.
+
+### GET /api/v1/progress/me
+- Roles: Student only (others 403 `Requires role: Student`).
+- Response 200: array ordered by subject then topic order: `[ { "topicId", "topicTitle", "subjectId", "aggregateScorePct" (0..100, 2 dp), "lastUpdatedAt" } ]`. `[]` when nothing is graded. `StudentProgress` is recomputed after each graded submission.
+
+### GET /api/v1/recommendations/me
+- Roles: Student only. Own rows only.
+- Side effect: re-evaluates the rules for the caller first (so inactivity can fire); repeat reads do not duplicate (same rule and topic within 7 days is skipped).
+- Response 200: newest first, at most 20: `[ { "recommendationId", "topicId", "topicTitle", "activityId" (null except FOCUS_LOSS), "ruleCode" ("LOW_SCORE"|"INACTIVE"|"FOCUS_LOSS"), "reason", "createdAt" } ]`. `[]` when none.
+
+### GET /api/v1/analytics/batches/:id/topics
+- Roles: Faculty (assigned to at least one subject in that batch), Administrator. Students 403.
+- Faculty see only topics of subjects they are assigned to in this batch; Administrator sees every subject allocated to the batch.
+- Response 200: `[ { "topicId", "topicTitle", "subjectId", "subjectTitle", "avgScorePct" (mean of students' progress, null if none), "submissionCount" (all attempts by the batch's students) } ]` for Published topics.
+- Errors: 404 `Batch not found` (unknown batch, batch with no allocation, or faculty not assigned in it).
+
 ## Not mounted / not implemented
 
 - `POST /api/v1/activities/:id/submissions` is mounted (see above); Assignment text submission (#62) is covered by `backend/test/submissions.test.js`.
@@ -295,6 +314,7 @@ Mounted under `requireAuth` + `aiSessionLimit`.
 | `backend/src/assessment/activities.js` (activitiesRouter) | via assessmentRouter | 8 routes |
 | `backend/src/assessment/submissions.js` (submissionsRouter) | via assessmentRouter | 6 routes |
 | `backend/src/assessment/review.js` (reviewRouter) | via assessmentRouter | 4 routes |
+| `backend/src/analytics/routes.js` (analyticsRouter) | `/api/v1` | 3 routes |
 | `backend/src/ai/sessions.js` (aiRouter) | `/api/v1/ai` | POST /sessions |
 | `backend/src/practice/routes.js` (executeRouter) | `/api/v1/execute` | status, code, sql |
 
@@ -302,7 +322,7 @@ Shared middleware used by these routes but not routers: `backend/src/auth/middle
 
 ## Endpoint count
 
-44 method and path pairs (counting `POST /api/v1/activities/:id/submissions` once).
+47 method and path pairs (counting `POST /api/v1/activities/:id/submissions` once).
 
 ## UNVERIFIED items
 
