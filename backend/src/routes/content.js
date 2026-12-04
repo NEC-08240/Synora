@@ -188,6 +188,23 @@ contentRouter.get('/lessons/:id', async (req, res) => {
   res.json({ lesson: { ...lessonDto(lesson), contentBody: lesson.ContentBody, resources: resources.map(resourceDto) } });
 });
 
+// shortcut: the 60 s dedupe is check-then-insert, not atomic; two simultaneous posts can both land (harmless for analytics).
+contentRouter.post('/lessons/:id/events', requireRole(ROLE.STUDENT), async (req, res) => {
+  const lessonId = idParam(req.params.id, 'lesson id');
+  validate(req.body, { eventType: { type: 'enum', required: true, values: ['LessonViewed'] } });
+  const lesson = await loadLesson(lessonId);
+  await assertCanReadSubject(req.user, lesson.SubjectId);
+  if (lesson.Status !== 'Published' || lesson.TopicStatus !== 'Published') throw notFound('Lesson not found');
+  const params = { sid: req.user.UserId, lid: lessonId };
+  const recent = await queryOne(
+    `SELECT 1 AS hit FROM dbo.LearningActivity WHERE StudentId = @sid AND LessonId = @lid AND EventType = N'LessonViewed' AND OccurredAt > DATEADD(SECOND, -60, SYSUTCDATETIME())`,
+    params,
+  );
+  if (recent) return res.status(204).end();
+  await query(`INSERT INTO dbo.LearningActivity (StudentId, EventType, LessonId) VALUES (@sid, N'LessonViewed', @lid)`, params);
+  res.status(201).json({ recorded: true });
+});
+
 contentRouter.post('/topics/:id/lessons', requireRole(ROLE.FACULTY, ROLE.ADMIN), async (req, res) => {
   const topicId = idParam(req.params.id, 'topic id');
   const topic = await loadTopic(topicId);
