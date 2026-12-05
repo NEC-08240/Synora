@@ -9,6 +9,7 @@ import { pathToFileURL } from 'node:url';
 import bcrypt from 'bcryptjs';
 import { query, queryOne, closePool } from '../src/db.js';
 import { C_COURSE, renderLessonBody } from '../content/c-course.js';
+import { CPP_COURSE, renderCppLessonBody } from '../content/cpp-course.js';
 
 const MIN_SEED_PASSWORD_LENGTH = 12;
 
@@ -39,12 +40,9 @@ const USERS = [
   ['Student', 'Arjun Menon', 'student@synora.local'],
 ];
 const TOPICS = {
-  // Authored course content lives in content/c-course.js; lessons are [title, objectives, body] below.
+  // Authored course content lives in content/c-course.js and content/cpp-course.js; lessons are [title, objectives, body] below.
   'C Programming': C_COURSE.map((t) => [t.topic, t.lessons.map((l) => [l.title, l.objectives.join('; '), renderLessonBody(l)])]),
-  'C++ Programming': [
-    ['From C to C++', [['Namespaces, iostream and references', 'See what C++ adds on top of C.']]],
-    ['Classes and Objects', [['Defining a class', 'Group data and behaviour.'], ['Constructors and destructors', 'Control object lifetime.']]],
-  ],
+  'C++ Programming': CPP_COURSE.map((t) => [t.topic, t.lessons.map((l) => [l.title, l.objectives.join('; '), renderCppLessonBody(l)])]),
   'DBMS/SQL': [
     ['Relational Model', [['Tables, rows and keys', 'Understand relations, primary keys and foreign keys.']]],
     ['Querying with SELECT', [['SELECT, WHERE and ORDER BY', 'Filter and sort rows.'], ['JOINs', 'Combine rows across tables.']]],
