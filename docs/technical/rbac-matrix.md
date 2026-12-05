@@ -17,6 +17,7 @@ Student (in an allocated batch), Faculty (assigned), Other (faculty with no assi
 | GET /activities/:id/submissions/mine, POST /ai/sessions | 200/201 | 403 | 403 | 403 | 401 |
 | GET /progress/me, GET /recommendations/me | 200 | 403 | 403 | 403 | 401 |
 | GET /analytics/batches/:id/topics (Other = unassigned faculty, 404) | 403 | 200 | 404 | 200 | 401 |
+| POST /lessons/:id/events, POST /activities/:id/events (student only; 400 = passed the guard, empty body) | 400 | 403 | 403 | 403 | 401 |
 | GET /users | 403 | 403 | 403 | 200 | 401 |
 | POST /assignments | 403 | 403 | 403 | 400 | 401 |
 
@@ -26,4 +27,4 @@ The issue asks that "missing and not-yours both 404". Today only `GET /submissio
 
 Fixed in this PR: `GET /activities/:id/submissions` returned 200 with an empty list to unassigned faculty; it now returns 403.
 
-Not covered: `/practice/execute/*`, topics list/patch, resources, draft/events, quiz/test-case PUT routes (same guards as the rows above).
+Not covered: `/practice/execute/*`, topics list/patch, resources, draft, quiz/test-case PUT routes (same guards as the rows above).
