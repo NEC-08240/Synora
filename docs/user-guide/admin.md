@@ -1,0 +1,75 @@
+# Administrator guide
+
+This guide covers the Administrator role in Synora. It describes what the screens do today.
+
+## What an administrator can do
+
+- Create and manage user accounts.
+- Create and archive batches.
+- Assign faculty to a subject and a batch.
+- View batch analytics and the grading queue.
+
+## What an administrator cannot do
+
+Synora enforces these limits on the server:
+
+- Administrators cannot author activities. The API returns "Only faculty can author activities."
+- Administrators cannot grade submissions. The API returns "Only faculty can grade submissions."
+
+The subject links on the Manage page open the authoring screens, but saving changes there fails for an administrator. Use a faculty account for authoring.
+
+## 1. Sign in
+
+1. Open the login page.
+2. Enter your email and password.
+3. Select **Sign in**.
+
+You land on the **Manage** page. It links to **Users**, **Batches**, **Assignments**, **Grading queue** and **Analytics**.
+
+## 2. Manage users
+
+Open **Users** from the Manage page.
+
+### Add a user
+
+1. Under **Add user**, enter the name and email.
+2. Enter a password.
+3. Choose the role: Student, Faculty or Administrator.
+4. For a Student, choose a batch. Leave it empty for other roles.
+5. Select **Create user**.
+
+Each email must be unique. A duplicate email is refused.
+
+### Change a status
+
+Each user has a status: **Active**, **Suspended** or **Archived**. Only an active user can sign in. A user who is not active sees "Account is not active".
+
+Use the status control on the user row to change it. Suspended and Archived users cannot sign in.
+
+## 3. Manage batches
+
+Open **Batches** from the Manage page.
+
+1. Under **Create batch**, enter the batch name and the academic year (up to 20 characters).
+2. Select **Create batch**.
+3. Use the status control on a batch row to set it to **Active** or **Archived**.
+
+## 4. Assign faculty
+
+Open **Assignments** from the Manage page.
+
+1. Under **Assign faculty to a subject and batch**, choose the batch, the subject and the faculty member.
+2. Select **Assign**.
+3. To remove an assignment, select **Remove** on its row.
+
+Faculty see only their own assignments.
+
+## 5. Review analytics and grading
+
+- **Analytics** shows topic results for each batch.
+- **Grading queue** lists submissions waiting for a manual grade. You can open them, but you cannot grade them.
+
+## 6. Routine checks
+
+- Archive a batch at the end of its year instead of deleting data. Synora has no delete screen for batches.
+- Do not put real student data into the demo accounts or the demo database.
