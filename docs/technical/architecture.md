@@ -47,7 +47,7 @@ Student opens an activity, optionally posts `TabSwitch` events, then submits (`a
 
 ## 6. Websocket flow (AI tutor)
 
-1. Student (role `Student` only) calls `POST /api/v1/ai/sessions` with optional `lessonId`. The server checks the lesson is published and visible to the student's batch, stores a single-use session in memory (5 minute TTL, max 5 pending per user), and writes an `AIQuery` row with no content.
+1. Student (role `Student` only) calls `POST /api/v1/ai/sessions` with optional `lessonId`. The server checks the lesson is published and visible to the student's batch, stores a single-use session in memory (5 minute TTL, max 5 pending per user). The relay later writes one content-free `AIQuery` row per forwarded user turn.
 2. Response returns `wsPath` = `/api/v1/ai/ws?session=<uuid>`.
 3. Browser opens the WebSocket on the same host. `relay.js` `upgrade` handler:
    - rejects paths other than `/api/v1/ai/ws` and foreign `Origin` values (403);
@@ -88,14 +88,14 @@ Table `dbo.LearningActivity` (`database/schema.sql`) holds event rows with no co
 | Event | Written by | Status |
 |---|---|---|
 | `LessonViewed` | `GET /lessons/:id` for students (`routes/content.js`) | Built on backend |
-| `AIQuery` | `POST /ai/sessions` (`ai/sessions.js`) | Built on backend |
+| `AIQuery` | each forwarded user turn (`ai/relay.js`) | Built on backend |
 | `ActivitySubmitted` | Submission write (`assessment/submissions.js`) | Built on backend |
 | `TabSwitch` | `POST /activities/:id/events`, one row per 60 s window per student and activity (`submissions.js`) | Backend endpoint built. No frontend caller found in `frontend/src` |
 
 ### PLANNED
 
 - Frontend `TabSwitch` emitter: issue #72. Only the endpoint exists today.
-- `AIQuery` acceptance and tests: issue #71 (the backend write exists).
+- `AIQuery` is per tutor turn (issue #71); tests in `backend/test/ai.test.js`.
 - `LessonViewed` acceptance and tests: issue #70 (the backend write exists).
 - Non-punitive use only: tab-switch data is audit-only (locked decision 9).
 

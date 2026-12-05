@@ -7,10 +7,10 @@ Module 1, Interactive Learning & Conversational AI. Implemented in `backend/src/
 The Gemini Live API is a WebSocket authenticated with an API key. The key must never reach the
 browser, so the browser talks to a Synora WebSocket and the Synora backend holds the only upstream
 connection. The backend also enforces who may talk to the tutor (Students only) and never stores
-what is said (locked decision: AI transcripts are not persisted, only an `AIQuery` event).
+what is said (locked decision: AI transcripts are not persisted, only an `AIQuery` event, one per user turn the relay forwards to Gemini).
 
 ```
-Browser ──(1) POST /api/v1/ai/sessions (cookie)──▶ Express ──INSERT LearningActivity(AIQuery)──▶ SQL Server
+Browser ──(1) POST /api/v1/ai/sessions (cookie)──▶ Express
 Browser ◀─(2) { sessionId, wsPath, available } ───┘
 Browser ──(3) WS /api/v1/ai/ws?session=… (cookie)─▶ relay ──(4) wss://generativelanguage… ?key=GEMINI_API_KEY──▶ Gemini Live
 Browser ◀─(5) { text delta } … { turn_complete } ──┘  ◀── serverContent ────────────────────────────────────────┘

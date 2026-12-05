@@ -84,17 +84,14 @@ test('telemetry CHECK constraints reject events missing required context or with
   await assert.rejects(insert('NotAnEvent', lessonIds[0], null), /CK_LearningActivity_EventType/);
 });
 
-test('AIQuery is written for a student tutor session; a faculty attempt writes nothing', async () => {
+test('opening a tutor session writes no AIQuery (per turn now); a faculty attempt is 403', async () => {
   const lessonId = lessonIds[0];
   const before = await countEvents('AIQuery', lessonId);
   const denied = await api('POST', '/api/v1/ai/sessions', { cookie: faculty, body: { lessonId } });
   assert.equal(denied.status, 403);
   const res = await api('POST', '/api/v1/ai/sessions', { cookie: student, body: { lessonId } });
   assert.equal(res.status, 201);
-  assert.equal(await countEvents('AIQuery', lessonId), before + 1);
-  const row = await latestEvent('AIQuery');
-  assert.equal(row.StudentId, studentId);
-  assert.equal(row.LessonId, lessonId);
+  assert.equal(await countEvents('AIQuery', lessonId), before);
 });
 
 test('recordAiQuery logs a failing insert and never throws', async () => {
