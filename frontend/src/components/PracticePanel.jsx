@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api.js';
 import { btn } from './Shell.jsx';
+import { OUTPUT_LIMIT_NOTICE, runErrorMessage } from '../practiceMessages.js';
 
 const STARTERS = {
   c: '#include <stdio.h>\n\nint main(void) {\n    printf("Hello, Synora!\\n");\n    return 0;\n}\n',
@@ -41,7 +42,7 @@ export default function PracticePanel() {
         ? await api('POST', '/execute/sql', { sql: source })
         : await api('POST', '/execute/code', { language, source, stdin }));
     } catch (e) {
-      setError(e.message);
+      setError(runErrorMessage(e));
     } finally {
       setBusy(false);
     }
@@ -98,6 +99,7 @@ function CodeResult({ r }) {
     <>
       {r.compileError && <p className="mb-1 text-code-error">Compilation failed</p>}
       {r.timedOut && <p className="mb-1 text-code-error">Time limit exceeded</p>}
+      {r.outputLimitExceeded && <p className="mb-1 text-code-error">{OUTPUT_LIMIT_NOTICE}</p>}
       {r.stdout && <pre className="whitespace-pre-wrap">{r.stdout}</pre>}
       {r.stderr && <pre className="whitespace-pre-wrap text-code-error">{r.stderr}</pre>}
       <p className="mt-2 text-code-muted">exit {r.exitCode ?? '–'} · {r.durationMs} ms</p>
