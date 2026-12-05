@@ -41,7 +41,7 @@ Set up by `database/sandbox_setup.sql` (idempotent; run with `sqlcmd -v SANDBOX_
 
 - A separate database and a login with `CHECK_POLICY = ON`, default schema `sbx`. The login is not
   a member of `db_ddladmin`, `db_datareader` or `db_datawriter`.
-- Granted: `CREATE TABLE`, and `SELECT, INSERT, UPDATE, DELETE, ALTER` on schema `sbx` only.
+- Granted: `CREATE TABLE`, and `SELECT, INSERT, UPDATE, DELETE, ALTER, REFERENCES` on schema `sbx` only.
 - Denied: `CREATE PROCEDURE`, `CREATE FUNCTION`, `CREATE TYPE` (database level), `CREATE SEQUENCE`
   and `ALTER` on schema `dbo`. Reads from other databases fail (verified: cross-database SELECT is
   denied; `xp_cmdshell`, `Ole Automation Procedures`, `Ad Hoc Distributed Queries` are off).

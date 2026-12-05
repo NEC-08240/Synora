@@ -99,7 +99,7 @@ export const SQL_COURSE = [
       objectives: ['Aggregate per group with GROUP BY', 'Filter groups with HAVING'],
       theory: ['`GROUP BY col` makes one result row per distinct value; every selected column is either grouped or aggregated.', '`WHERE` filters rows before grouping; `HAVING` filters groups after aggregation.', 'Logical order: FROM, WHERE, GROUP BY, HAVING, SELECT, ORDER BY.'],
       examples: [
-        ex('Per department', 'SELECT DeptId, COUNT(*) AS N, MAX(Score) AS Top FROM Student WHERE DeptId IS NOT NULL GROUP BY DeptId ORDER BY DeptId;', [['DeptId', 'N', 'Top'], [1, 2, 91], [2, 2, 85]]),
+        ex('Per department', 'SELECT DeptId, COUNT(*) AS N, MAX(Score) AS TopScore FROM Student WHERE DeptId IS NOT NULL GROUP BY DeptId ORDER BY DeptId;', [['DeptId', 'N', 'TopScore'], [1, 2, 91], [2, 2, 85]]),
         ex('Groups with two or more rows', 'SELECT CourseId, AVG(Grade) AS AvgGrade FROM Enrol GROUP BY CourseId HAVING COUNT(*) >= 2 ORDER BY CourseId;', [['CourseId', 'AvgGrade'], [1, 80], [2, 74]])],
       practice: pr('For each StudentId in Enrol return how many courses they take, only for students taking 2 or more.', 'SELECT StudentId, COUNT(*) AS Courses FROM Enrol GROUP BY /* TODO */ HAVING /* TODO */;') }] },
 
