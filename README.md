@@ -113,6 +113,8 @@ Checks: `npm test` in `backend/` and `frontend/`, and `npm run smoke` in `fronte
 
 Project status and demo script: `docs/archive/project-history/november-report.md`.
 
+User guides (student, faculty, administrator) and the 10-minute defence demo script: [docs/user-guide/](docs/user-guide/student.md), [docs/demo-script.md](docs/demo-script.md).
+
 ## Architecture and decisions
 
 - Architecture (components, request and websocket flows, RBAC, deployment shape, planned telemetry and rules engine): [docs/technical/architecture.md](docs/technical/architecture.md)
