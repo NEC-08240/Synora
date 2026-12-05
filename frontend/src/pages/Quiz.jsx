@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import Shell, { btn, card } from '../components/Shell.jsx';
-import { loadActivity, submitQuiz } from '../assessment.js';
+import { activityError, loadActivity, resultSummary, submitQuiz } from '../assessment.js';
 
 /** SCR-04 quiz take view. Student projection only: no correct-answer or explanation fields are read or shown. */
 export default function Quiz() {
@@ -20,7 +20,7 @@ function QuizTake({ activityId }) {
     let ignore = false;
     loadActivity(activityId)
       .then((a) => { if (!ignore) setActivity(a); })
-      .catch((e) => { if (!ignore) setError(e.status === 404 ? 'This activity is not available.' : e.message); });
+      .catch((e) => { if (!ignore) setError(activityError(e)); });
     return () => { ignore = true; };
   }, [activityId]);
 
@@ -32,7 +32,7 @@ function QuizTake({ activityId }) {
     e.preventDefault();
     setBusy(true); setError('');
     try { setResult(await submitQuiz(activityId, selected)); }
-    catch (err) { setError(err.message); }
+    catch (err) { setError(activityError(err)); }
     finally { setBusy(false); }
   };
 
@@ -45,7 +45,7 @@ function QuizTake({ activityId }) {
       {activity?.activityType === 'Quiz' && (result ? (
         <section className={card} aria-labelledby="h-done">
           <h1 id="h-done" className="text-2xl font-semibold">Submitted</h1>
-          <p role="status" className="mt-2 text-muted">Your answers were submitted{result.score != null ? `. Score: ${result.score} / ${activity.maxScore}` : '.'}</p>
+          <p role="status" className="mt-2 text-muted">{resultSummary(result, activity.maxScore)}</p>
         </section>
       ) : (
         <form onSubmit={submit} className="space-y-4">
