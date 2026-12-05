@@ -35,7 +35,7 @@ function WorkspaceLesson({ lessonId }) {
       </Shell>
     );
   }
-  if (!lesson) return <Shell title="Workspace"><p className="text-muted">Loading…</p></Shell>;
+  if (!lesson) return <Shell title="Workspace"><p role="status" className="text-muted">Loading…</p></Shell>;
 
   return (
     <Shell title={lesson.title} full>

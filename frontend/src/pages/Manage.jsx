@@ -22,8 +22,8 @@ export default function Manage() {
       <p className="mb-4"><Link to="/manage/grading" className="text-primary hover:underline">Grading queue</Link> · <Link to="/manage/analytics" className="text-primary hover:underline">Analytics</Link>
         {user?.role === 'Administrator' && <> · <Link to="/manage/users" className="text-primary hover:underline">Users</Link> · <Link to="/manage/batches" className="text-primary hover:underline">Batches</Link> · <Link to="/manage/assignments" className="text-primary hover:underline">Assignments</Link></>}</p>
       {error && <p role="alert" className="alert">{error}</p>}
-      {!subjects && !error && <p className="text-muted">Loading subjects…</p>}
-      {subjects?.length === 0 && <p className="text-muted">No subjects yet.</p>}
+      {!subjects && !error && <p role="status" className="text-muted">Loading subjects…</p>}
+      {subjects?.length === 0 && <p role="status" className="text-muted">No subjects yet.</p>}
       <div className="grid gap-4 md:grid-cols-3">
         {subjects?.map((s) => (
           <div key={s.subjectId} className={card}>

@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
-import Shell, { btn, card, input } from '../components/Shell.jsx';
+import Shell, { PageHeader, btn, card, input } from '../components/Shell.jsx';
 import { errorText } from '../authoring.js';
 import { ROLES, createAssignment, createBatch, createUser, deleteAssignment, loadAssignments, loadBatches, loadUsers, setBatchStatus, setUserStatus, toUserBody, validateBatch, validateUser } from '../admin.js';
 import { api } from '../api.js';
@@ -24,8 +23,7 @@ function useLoadAll(loaders) {
 function Page({ title, state, children }) {
   return (
     <Shell title={title}>
-      <h1 className="mb-2 text-2xl font-semibold">{title}</h1>
-      <p className="mb-4"><Link to="/manage" className="text-sm text-primary hover:underline">Back to manage</Link></p>
+      <PageHeader title={title} back={['/manage', 'Back to manage']} />
       {state.error && <p role="alert" className="alert">{state.error}</p>}
       {!state.data && !state.error && <p role="status" className="text-muted">Loading…</p>}
       {state.data && children}
@@ -109,7 +107,7 @@ export function AdminUsers() {
       <Status msg={msg} />
       {users?.length === 0 && <p role="status" className="text-muted">No users yet.</p>}
       {users?.length > 0 && (
-        <section aria-labelledby="h-users" className={`${card} overflow-x-auto`}>
+        <section aria-labelledby="h-users" tabIndex={0} className={`${card} overflow-x-auto`}>
           <h2 id="h-users" className="sr-only">Users</h2>
           <table className="w-full text-left text-sm">
             <thead className="text-muted"><tr>
@@ -176,7 +174,7 @@ export function AdminBatches() {
       <Status msg={msg} />
       {batches?.length === 0 && <p role="status" className="text-muted">No batches yet.</p>}
       {batches?.length > 0 && (
-        <section aria-labelledby="h-batches" className={`${card} overflow-x-auto`}>
+        <section aria-labelledby="h-batches" tabIndex={0} className={`${card} overflow-x-auto`}>
           <h2 id="h-batches" className="sr-only">Batches</h2>
           <table className="w-full text-left text-sm">
             <thead className="text-muted"><tr>
@@ -248,7 +246,7 @@ export function AdminAssignments() {
       <Status msg={msg} />
       {assignments?.length === 0 && <p role="status" className="text-muted">No assignments yet.</p>}
       {assignments?.length > 0 && (
-        <section aria-labelledby="h-asg" className={`${card} overflow-x-auto`}>
+        <section aria-labelledby="h-asg" tabIndex={0} className={`${card} overflow-x-auto`}>
           <h2 id="h-asg" className="sr-only">Assignments</h2>
           <table className="w-full text-left text-sm">
             <thead className="text-muted"><tr>

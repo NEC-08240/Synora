@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
-import Shell, { btn, card, input } from '../components/Shell.jsx';
+import Shell, { PageHeader, btn, card, input } from '../components/Shell.jsx';
 import { useAuth } from '../auth.jsx';
 import { STATUS_FILTERS, loadQueue, loadSubmission, loadSubmissions, saveGrade, validateGrade } from '../grading.js';
 
@@ -20,7 +20,7 @@ function useLoad(load, key) {
 
 function SubmissionTable({ rows, showActivity }) {
   return (
-    <section aria-labelledby="h-sub" className={`${card} overflow-x-auto`}>
+    <section aria-labelledby="h-sub" tabIndex={0} className={`${card} overflow-x-auto`}>
       <h2 id="h-sub" className="sr-only">Submissions</h2>
       <table className="w-full text-left text-sm">
         <thead className="text-muted">
@@ -64,9 +64,7 @@ export function GradingQueue() {
   const { data, error } = useLoad(loadQueue, 'queue');
   return (
     <Shell title="Grading queue">
-      <h1 className="text-2xl font-semibold">Grading queue</h1>
-      <p className="mb-4 text-muted">Submissions waiting for a manual grade, oldest first.</p>
-      <p className="mb-4"><Link to="/manage" className="text-sm text-primary hover:underline">Back to manage</Link></p>
+      <PageHeader title="Grading queue" back={['/manage', 'Back to manage']}>Submissions waiting for a manual grade, oldest first.</PageHeader>
       <ListStates data={data} error={error} empty="Nothing to grade right now." loadingText="Loading the grading queue…" />
       {data?.length > 0 && <SubmissionTable rows={data} showActivity />}
     </Shell>
@@ -80,8 +78,7 @@ export function ActivitySubmissions() {
   const { data, error } = useLoad(() => loadSubmissions(activityId, filter), `${activityId}/${filter}`);
   return (
     <Shell title="Submissions">
-      <h1 className="text-2xl font-semibold">Submissions</h1>
-      <p className="mb-4"><Link to="/manage/grading" className="text-sm text-primary hover:underline">Back to the grading queue</Link></p>
+      <PageHeader title="Submissions" back={['/manage/grading', 'Back to the grading queue']} />
       <div className="mb-4 max-w-xs">
         <label htmlFor="status-filter" className="mb-1 block text-sm font-medium">Status</label>
         <select id="status-filter" className={input} value={filter} onChange={(e) => setFilter(e.target.value)}>
@@ -101,8 +98,7 @@ export function GradeSubmission() {
   const { data: fetched, error } = useLoad(() => (passed ? Promise.resolve(passed) : loadSubmission(submissionId)), `${submissionId}/${passed ? 'p' : 'f'}`);
   return (
     <Shell title="Grade">
-      <h1 className="text-2xl font-semibold">Submission {submissionId}</h1>
-      <p className="mb-4"><Link to="/manage/grading" className="text-sm text-primary hover:underline">Back to the grading queue</Link></p>
+      <PageHeader title={`Submission ${submissionId}`} back={['/manage/grading', 'Back to the grading queue']} />
       {error && <p role="alert" className="alert">{error}</p>}
       {!fetched && !error && <p role="status" className="text-muted">Loading submission…</p>}
       {fetched && <GradeForm key={fetched.submissionId} row={fetched} />}
