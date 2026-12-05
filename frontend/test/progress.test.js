@@ -39,3 +39,17 @@ test('loaders hit the documented endpoints', async () => {
   await loadBatchTopics(7);
   assert.equal(calls[0], '/api/v1/analytics/batches/7/topics');
 });
+
+test('overallPct averages graded topics and ignores null/invalid scores', async () => {
+  const { overallPct } = await import('../src/progress.js');
+  assert.equal(overallPct([{ aggregateScorePct: 50 }, { aggregateScorePct: 100 }, { aggregateScorePct: null }]), 75);
+  assert.equal(overallPct([{ aggregateScorePct: null }]), null);
+  assert.equal(overallPct([]), null);
+  assert.equal(overallPct(null), null);
+});
+
+test('topRecommendations caps at 3 and tolerates non-arrays', async () => {
+  const { topRecommendations } = await import('../src/progress.js');
+  assert.equal(topRecommendations([1, 2, 3, 4, 5]).length, 3);
+  assert.deepEqual(topRecommendations(undefined), []);
+});

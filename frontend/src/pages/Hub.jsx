@@ -2,7 +2,9 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api.js';
 import Shell, { card } from '../components/Shell.jsx';
+import Bar from '../components/Bar.jsx';
 import { useAuth } from '../auth.jsx';
+import { loadMyProgress, loadMyRecommendations, overallPct, pctText, recommendationLink, ruleLabel, topRecommendations } from '../progress.js';
 
 /** SCR-02 Student Learning Hub: allocated subjects, expand to topics and lessons. */
 export default function Hub() {
@@ -25,6 +27,7 @@ export default function Hub() {
       <h1 className="text-3xl font-semibold">Welcome back{firstName ? `, ${firstName}` : ''}!</h1>
       <p className="mb-2 text-muted">Pick a subject to continue learning.</p>
       <p className="mb-8"><Link to="/learn/progress" className="text-primary hover:underline">My progress and recommendations</Link></p>
+      <HubSummary />
       {error && <p role="alert" className="alert">{error}</p>}
       {!subjects && !error && <p className="text-muted">Loading subjects…</p>}
       {subjects && subjects.length === 0 && <p className="text-muted">No subjects are allocated to your batch yet.</p>}
@@ -32,6 +35,50 @@ export default function Hub() {
         {subjects?.map((s) => <SubjectCard key={s.subjectId} subject={s} />)}
       </div>
     </Shell>
+  );
+}
+
+/** Overall progress bar and up to 3 recommendations; each part is hidden if its request fails, so the Hub never blocks. */
+function HubSummary() {
+  const [progress, setProgress] = useState(null);
+  const [recs, setRecs] = useState(null);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    let ignore = false;
+    loadMyProgress().then((d) => { if (!ignore) setProgress(d); }).catch(() => { if (!ignore) setFailed(true); });
+    loadMyRecommendations().then((d) => { if (!ignore) setRecs(topRecommendations(d)); }).catch(() => { if (!ignore) setFailed(true); });
+    return () => { ignore = true; };
+  }, []);
+
+  const overall = overallPct(progress);
+  const cards = recs ?? [];
+  return (
+    <section aria-labelledby="h-summary" className="mb-8">
+      <h2 id="h-summary" className="sr-only">Your progress and recommendations</h2>
+      {overall !== null && (
+        <div className={`${card} mb-4`}>
+          <div className="mb-1 flex justify-between gap-4 text-sm"><span className="font-medium">Overall progress</span><span>{pctText(overall)}</span></div>
+          <Bar value={overall} label={`Overall progress: ${pctText(overall)}`} />
+        </div>
+      )}
+      {progress && overall === null && <p className="text-sm text-muted">No graded work yet. Complete an assessment to see your progress.</p>}
+      {cards.length > 0 && (
+        <ul className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(16rem,1fr))]">
+          {cards.map((r) => (
+            <li key={r.recommendationId} className={card}>
+              <p className="font-semibold">{ruleLabel(r.ruleCode)}: {r.topicTitle}</p>
+              <p className="text-sm text-muted">{r.reason}</p>
+              <Link to={recommendationLink(r)} className="mt-2 inline-block text-sm text-primary hover:underline">
+                {r.activityId != null ? 'Open activity' : 'Go to topic activities'}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+      {recs && cards.length === 0 && <p className="text-sm text-muted">No recommendations right now. Keep going!</p>}
+      {failed && <p className="mt-2 text-xs text-muted">Some progress details are unavailable right now.</p>}
+    </section>
   );
 }
 
