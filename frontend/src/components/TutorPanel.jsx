@@ -88,7 +88,7 @@ export default function TutorPanel({ lessonId }) {
       if (!isCurrent()) return;
       if (!session.available) {
         stopTimer();
-        setNotice('The AI tutor is not configured on this server yet.');
+        setNotice('The AI tutor is not switched on yet. Ask your faculty, or carry on with the lesson.');
         setState('closed');
         return;
       }
@@ -109,7 +109,7 @@ export default function TutorPanel({ lessonId }) {
         setState('closed');
         markLastDone();
       };
-      ws.onerror = () => setNotice('Connection to the tutor was lost.');
+      ws.onerror = () => setNotice('The tutor connection dropped. Reconnect and ask again.');
     } catch (e) {
       if (!isCurrent()) return;
       stopTimer();

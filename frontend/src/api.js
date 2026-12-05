@@ -1,7 +1,7 @@
 // Thin fetch wrapper: same-origin /api/v1, cookie auth, JSON in/out, throws on non-2xx.
 export class ApiError extends Error {
   constructor(status, body) {
-    super(body?.error ?? `Request failed (${status})`);
+    super(body?.error ?? `The server could not finish that (error ${status}). Try again in a moment.`);
     this.status = status;
     this.details = body?.details;
   }
@@ -17,15 +17,20 @@ export function setUnauthorizedHandler(handler) {
 }
 
 export async function api(method, path, body) {
-  const res = await fetch(`/api/v1${path}`, {
-    method,
-    headers: body ? { 'Content-Type': 'application/json' } : undefined,
-    body: body ? JSON.stringify(body) : undefined,
-    credentials: 'same-origin',
-  });
+  let res;
+  try {
+    res = await fetch(`/api/v1${path}`, {
+      method,
+      headers: body ? { 'Content-Type': 'application/json' } : undefined,
+      body: body ? JSON.stringify(body) : undefined,
+      credentials: 'same-origin',
+    });
+  } catch {
+    throw new ApiError(0, { error: 'Could not reach Synora. Check your internet connection and try again.' });
+  }
   const text = await res.text();
   let data = null;
-  try { data = text ? JSON.parse(text) : null; } catch { if (res.ok) throw new ApiError(res.status, { error: 'Invalid server response' }); }
+  try { data = text ? JSON.parse(text) : null; } catch { if (res.ok) throw new ApiError(res.status, { error: 'The server sent a reply we could not read. Reload the page and try again.' }); }
   if (!res.ok) {
     if (res.status === 401 && !QUIET_401_PATHS.has(path)) unauthorizedHandler?.();
     throw new ApiError(res.status, data);

@@ -17,7 +17,7 @@ function ActivityList({ topicId }) {
     let ignore = false;
     loadActivities(topicId)
       .then((a) => { if (!ignore) setActivities(a); })
-      .catch((e) => { if (!ignore) setError(e.status === 404 ? 'This topic is not available.' : e.message); });
+      .catch((e) => { if (!ignore) setError(e.status === 404 ? 'This topic is not available. Go back to the hub and pick another.' : e.message); });
     return () => { ignore = true; };
   }, [topicId]);
 
@@ -26,7 +26,7 @@ function ActivityList({ topicId }) {
       <PageHeader title="Assessments" back={['/learn', 'Back to the hub']}>Your quizzes and coding tasks for this topic.</PageHeader>
       {error && <p role="alert" className="alert">{error}</p>}
       {!activities && !error && <p role="status" className="text-muted">Loading activities…</p>}
-      {activities?.length === 0 && <p className="text-muted">No activities are published for this topic yet.</p>}
+      {activities?.length === 0 && <p className="text-muted">No assessments are open for this topic yet. Try the lessons first, or check back soon.</p>}
       {activities?.length > 0 && (
         <section aria-labelledby="h-act" tabIndex={0} className={`${card} overflow-x-auto`}>
           <h2 id="h-act" className="sr-only">Activities</h2>

@@ -23,7 +23,7 @@ function WorkspaceLesson({ lessonId }) {
     let ignore = false;
     api('GET', `/lessons/${lessonId}`)
       .then((d) => { if (!ignore) setLesson(d.lesson); })
-      .catch((e) => { if (!ignore) setError(e.status === 404 ? 'This lesson is not available.' : e.message); });
+      .catch((e) => { if (!ignore) setError(e.status === 404 ? 'This lesson is not available. Go back to the hub and pick another.' : e.message); });
     return () => { ignore = true; };
   }, [lessonId]);
 
@@ -67,7 +67,7 @@ function WorkspaceLesson({ lessonId }) {
             )}
             {tab === 'Resources' && (
               <ul className="space-y-2 text-sm">
-                {lesson.resources.length === 0 && <li className="text-muted">No resources for this lesson.</li>}
+                {lesson.resources.length === 0 && <li className="text-muted">No extra resources for this lesson.</li>}
                 {lesson.resources.map((r) => (
                   <li key={r.resourceId}>
                     <span className="mr-2 text-xs text-muted">{r.resourceType}</span>

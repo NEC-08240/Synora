@@ -27,10 +27,10 @@ export default function Hub() {
       <h1 className="text-3xl font-semibold">Welcome back{firstName ? `, ${firstName}` : ''}!</h1>
       <p className="mb-2 text-muted">Pick a subject to continue learning.</p>
       <p className="mb-8"><Link to="/learn/progress" className="text-primary hover:underline">My progress and recommendations</Link></p>
-      <HubSummary />
+      <HubSummary subjects={subjects} />
       {error && <p role="alert" className="alert">{error}</p>}
-      {!subjects && !error && <p role="status" className="text-muted">Loading subjects…</p>}
-      {subjects && subjects.length === 0 && <p className="text-muted">No subjects are allocated to your batch yet.</p>}
+      {!subjects && !error && <p role="status" className="text-muted">Loading your subjects…</p>}
+      {subjects && subjects.length === 0 && <p className="text-muted">No subjects are assigned to your batch yet. Ask your faculty or administrator to add them, then reload.</p>}
       <div className="grid items-start gap-4 [grid-template-columns:repeat(auto-fit,minmax(16rem,1fr))]">
         {subjects?.map((s) => <SubjectCard key={s.subjectId} subject={s} />)}
       </div>
@@ -39,7 +39,7 @@ export default function Hub() {
 }
 
 /** Overall progress bar and up to 3 recommendations; each part is hidden if its request fails, so the Hub never blocks. */
-function HubSummary() {
+function HubSummary({ subjects }) {
   const [progress, setProgress] = useState(null);
   const [recs, setRecs] = useState(null);
   const [failed, setFailed] = useState(false);
@@ -62,7 +62,8 @@ function HubSummary() {
           <Bar value={overall} label={`Overall progress: ${pctText(overall)}`} />
         </div>
       )}
-      {progress && overall === null && <p className="text-sm text-muted">No graded work yet. Complete an assessment to see your progress.</p>}
+      {progress && overall === null && <StartHere subject={subjects?.[0]} />}
+      {progress && overall === null && <p className="text-sm text-muted">No graded work yet. Finish an assessment and your progress will show here.</p>}
       {cards.length > 0 && (
         <ul className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(16rem,1fr))]">
           {cards.map((r) => (
@@ -76,9 +77,35 @@ function HubSummary() {
           ))}
         </ul>
       )}
-      {recs && cards.length === 0 && <p className="text-sm text-muted">No recommendations right now. Keep going!</p>}
-      {failed && <p className="mt-2 text-xs text-muted">Some progress details are unavailable right now.</p>}
+      {recs && cards.length === 0 && <p className="text-sm text-muted">No recommendations yet. They appear after you finish an assessment.</p>}
+      {failed && <p className="mt-2 text-xs text-muted">Your progress could not be loaded. Reload the page to try again.</p>}
     </section>
+  );
+}
+
+/** New student call to action: link to the first lesson of the first subject (first topic that has one). */
+function StartHere({ subject }) {
+  const [lesson, setLesson] = useState(null);
+  const subjectId = subject?.subjectId;
+  useEffect(() => {
+    if (subjectId == null) return undefined;
+    let ignore = false;
+    (async () => {
+      const { topics } = await api('GET', `/subjects/${subjectId}/topics`);
+      for (const t of topics) {
+        const { lessons } = await api('GET', `/topics/${t.topicId}/lessons`);
+        if (lessons.length) { if (!ignore) setLesson(lessons[0]); return; }
+      }
+    })().catch(() => {}); // optional shortcut: the subject cards below still work
+    return () => { ignore = true; };
+  }, [subjectId]);
+  if (!lesson) return null;
+  return (
+    <div className={`${card} mb-4`}>
+      <p className="font-semibold">New here?</p>
+      <p className="text-sm text-muted">Begin with the first lesson of {subject.title}.</p>
+      <Link to={`/learn/lessons/${lesson.lessonId}`} className="mt-2 inline-block text-primary hover:underline">Start here: {lesson.title}</Link>
+    </div>
   );
 }
 
@@ -127,7 +154,7 @@ function SubjectCard({ subject }) {
       {open && (
         <ul className="mt-4 space-y-3 border-t border-border pt-4">
           {error && <li role="alert" className="alert">{error}</li>}
-          {!topics && !error && <li className="text-sm text-muted">Loading…</li>}
+          {!topics && !error && <li className="text-sm text-muted">Loading topics…</li>}
           {topics?.map((t) => (
             <li key={t.topicId}>
               <p className="text-sm font-semibold">{t.title}</p>
@@ -138,8 +165,8 @@ function SubjectCard({ subject }) {
                   </li>
                 ))}
                 <li><Link to={`/learn/topics/${t.topicId}/activities`} className="text-sm text-muted hover:text-primary">› Assessments</Link></li>
-                {t.lessonsFailed && <li role="alert" className="alert">Could not load lessons for this topic.</li>}
-                {!t.lessonsFailed && t.lessons.length === 0 && <li className="text-xs text-muted">No published lessons yet.</li>}
+                {t.lessonsFailed && <li role="alert" className="alert">Could not load the lessons for this topic. Close and reopen the subject to retry.</li>}
+                {!t.lessonsFailed && t.lessons.length === 0 && <li className="text-xs text-muted">No lessons here yet. Check back soon.</li>}
               </ul>
             </li>
           ))}
