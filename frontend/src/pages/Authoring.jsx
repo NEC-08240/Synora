@@ -332,7 +332,7 @@ export function ActivityEditor() {
           {data?.activityType === 'Quiz' && <QuizEditor activity={data} onSaved={merge} />}
           {data?.activityType === 'Coding' && <TestCaseEditor activity={data} />}
           {data?.activityType === 'SQL' && <SqlSpecEditor activity={data} />}
-          {data && <p className="mt-6 text-sm text-muted">Publish or archive from the <Link className="text-primary hover:underline" to={back}>activity list</Link>.</p>}
+          {data && <p className="mt-6 text-sm text-muted">Publish or archive from the <Link className="text-primary underline" to={back}>activity list</Link>.</p>}
         </>
       )}
     </Shell>
