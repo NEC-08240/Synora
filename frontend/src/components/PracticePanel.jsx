@@ -121,7 +121,7 @@ function SqlResult({ r }) {
           ))}
         </tbody>
       </table>
-      <p className="mt-2 text-muted">{r.rowCount} row(s){r.truncated ? ' (truncated)' : ''}</p>
+      <p className="mt-2 text-code-muted">{r.rowCount} row(s){r.truncated ? ' (truncated)' : ''}</p>
     </>
   );
 }

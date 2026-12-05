@@ -54,7 +54,8 @@ function WorkspaceLesson({ lessonId }) {
               </button>
             ))}
           </div>
-          <div role="tabpanel" className="min-h-0 flex-1 overflow-auto p-5">
+          {/* Scrollable region must be keyboard reachable (axe scrollable-region-focusable). */}
+          <div role="tabpanel" tabIndex={0} aria-label={tab} className="min-h-0 flex-1 overflow-auto p-5">
             {tab === 'Theory' && (
               <>
                 <h1 className="mb-3 text-xl font-semibold">{lesson.title}</h1>
