@@ -10,3 +10,14 @@ export const toAnswers = (selected) =>
   Object.entries(selected).flatMap(([q, opts]) => [...opts].map((o) => ({ questionId: Number(q), optionId: o })));
 
 export const submitQuiz = (id, selected) => api('POST', `/activities/${encodeURIComponent(id)}/submissions`, { answers: toAnswers(selected) });
+
+/** SCR-04 result line: score and passed/total counts only, never answers. */
+export const resultSummary = (result, maxScore) => {
+  const parts = [];
+  if (result?.score != null) parts.push(`Score: ${result.score} / ${maxScore}`);
+  if (result?.total != null) parts.push(`Passed: ${result.passed} / ${result.total}`);
+  return parts.length ? `Your answers were submitted. ${parts.join('. ')}` : 'Your answers were submitted.';
+};
+
+/** Calm text for a missing activity (404); other errors keep their own message. */
+export const activityError = (e) => (e.status === 404 ? 'This activity is not available.' : e.message);
