@@ -274,7 +274,7 @@ Mounted under `requireAuth` + `aiSessionLimit`.
 - Body: `lessonId` int >= 1, optional. If given, the lesson must be Published and allocated to the student's batch.
 - Response 201: `{ "sessionId", "wsPath", "expiresAt", "available", "context" }`. `wsPath` is `<WS_PATH>?session=<sessionId>`. `available` is `Boolean(config.ai.apiKey)`. `context` is `{ lessonId, lessonTitle }` or `null`.
 - Errors: 404 `Lesson not found`. 429 `Too many pending AI sessions, try again shortly` (max 5 pending per user, 1000 total).
-- Side effect: records an `AIQuery` `LearningActivity` row.
+- No `LearningActivity` row is written here. The relay writes one `AIQuery` row per forwarded user turn (no content, lesson context from the session).
 - The WebSocket upgrade handler itself (not an HTTP route) is documented in [ai-session-protocol.md](ai-session-protocol.md).
 
 ## Analytics (`backend/src/analytics/routes.js`)

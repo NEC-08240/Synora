@@ -11,7 +11,7 @@ import { notFound, tooManyRequests } from '../http.js';
 import { requireRole } from '../auth/middleware.js';
 import { validate } from '../validate.js';
 
-const sessions = new Map(); // sessionId -> { userId, systemInstruction, expiresAt }
+const sessions = new Map(); // sessionId -> { userId, lessonId, systemInstruction, expiresAt }
 
 export const WS_PATH = '/api/v1/ai/ws';
 
@@ -82,10 +82,7 @@ aiRouter.post('/sessions', requireRole('Student'), async (req, res, next) => {
 
     const sessionId = randomUUID();
     const expiresAt = Date.now() + config.ai.sessionTtlSeconds * 1000;
-    sessions.set(sessionId, { userId: req.user.UserId, systemInstruction: buildSystemInstruction(req.user, lesson), expiresAt });
-
-    // Only the fact that an AI query happened is recorded, never the content (locked decision).
-    await recordAiQuery(req.user.UserId, body.lessonId);
+    sessions.set(sessionId, { userId: req.user.UserId, lessonId: body.lessonId, systemInstruction: buildSystemInstruction(req.user, lesson), expiresAt });
 
     res.status(201).json({
       sessionId,

@@ -12,7 +12,7 @@
 import { WebSocketServer } from 'ws';
 import { config } from '../config.js';
 import { COOKIE_NAME, userFromToken } from '../auth/middleware.js';
-import { WS_PATH, takeSession } from './sessions.js';
+import { WS_PATH, takeSession, recordAiQuery } from './sessions.js';
 
 const GEMINI_WS = 'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent';
 const MAX_USER_TEXT = 4000;
@@ -131,6 +131,8 @@ export function bridge(client, session, { upstreamUrl = GEMINI_WS, apiKey = conf
     upstream.send(JSON.stringify({
       clientContent: { turns: [{ role: 'user', parts: [{ text: msg.text }] }], turnComplete: true },
     }));
+    // One AIQuery per tutor turn; only the fact is recorded, never the content (locked decision).
+    recordAiQuery(session.userId, session.lessonId);
   });
 
   client.on('close', () => {

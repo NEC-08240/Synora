@@ -32,7 +32,7 @@ function connect(url, cookie, onOpen) {
   });
 }
 
-test('only students can open AI sessions, and an AIQuery event is recorded without content', async () => {
+test('only students can open AI sessions; opening one records no AIQuery (that is per turn)', async () => {
   const me = (await api('GET', '/api/v1/auth/me', { cookie: student })).body.user;
   const before = (await queryOne(`SELECT COUNT(*) AS n FROM dbo.LearningActivity WHERE StudentId = @id AND EventType = N'AIQuery'`, { id: me.userId })).n;
 
@@ -50,7 +50,7 @@ test('only students can open AI sessions, and an AIQuery event is recorded witho
   assert.equal((await api('POST', '/api/v1/ai/sessions', { cookie: student, body: { lessonId: 999999 } })).status, 404);
 
   const after = (await queryOne(`SELECT COUNT(*) AS n FROM dbo.LearningActivity WHERE StudentId = @id AND EventType = N'AIQuery'`, { id: me.userId })).n;
-  assert.equal(after, before + 1);
+  assert.equal(after, before, 'session start writes nothing; AIQuery is recorded per tutor turn');
 });
 
 test('relay rejects unauthenticated, foreign and reused sessions', async () => {
@@ -345,6 +345,35 @@ test('a client that resets the socket during the auth lookup neither crashes the
     open.push(await openLive(relay.url()), await openLive(relay.url()));
   } finally {
     open.forEach((ws) => ws.terminate());
+    await relay.stop();
+  }
+});
+
+test('each relayed user turn records one AIQuery with the session lesson; rejected frames record none', T, async () => {
+  const me = (await api('GET', '/api/v1/auth/me', { cookie: student })).body.user;
+  const topics = (await api('GET', '/api/v1/subjects/1/topics', { cookie: student })).body.topics;
+  const lessonId = (await api('GET', `/api/v1/topics/${topics[0].topicId}/lessons`, { cookie: student })).body.lessons[0].lessonId;
+  const count = async () => (await queryOne(
+    `SELECT COUNT(*) AS n FROM dbo.LearningActivity WHERE StudentId = @id AND EventType = N'AIQuery' AND LessonId = @lid`,
+    { id: me.userId, lid: lessonId },
+  )).n;
+  const before = await count();
+  const relay = await startRelay((ws) => ws.send(frame({ turnComplete: true }).toString()));
+  try {
+    const { body } = await api('POST', '/api/v1/ai/sessions', { cookie: student, body: { lessonId } });
+    const ws = await openPath(relay.url(), body.wsPath);
+    const turns = () => new Promise((r) => ws.once('message', r));
+    for (const text of ['one', 'two']) {
+      const done = turns();
+      ws.send(JSON.stringify({ type: 'user_text', text }));
+      await done;
+    }
+    ws.send(JSON.stringify({ type: 'user_text', text: '   ' })); // rejected, not a turn
+    ws.send('not json');
+    ws.close();
+    await closed(ws);
+    assert.equal(await count(), before + 2);
+  } finally {
     await relay.stop();
   }
 });

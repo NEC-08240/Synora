@@ -69,7 +69,7 @@ Base URL: `/api/v1`. All request and response bodies are JSON. Implemented in `b
 
 | Method | Path | Roles | Response |
 |---|---|---|---|
-| POST | `/ai/sessions` | Student | `201 { sessionId, wsPath, expiresAt, context }` – authorizes a relayed Gemini Live session. Records a `LearningActivity` `AIQuery` event. Transcripts are never persisted. |
+| POST | `/ai/sessions` | Student | `201 { sessionId, wsPath, expiresAt, context }` – authorizes a relayed Gemini Live session. The relay records one `AIQuery` event per user turn, not per session. Transcripts are never persisted. |
 
 ## Practical execution (see `practice-execution.md`)
 
