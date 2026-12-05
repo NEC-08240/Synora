@@ -86,10 +86,19 @@ test('API helpers hit the documented endpoints', async () => {
   assert.deepEqual([calls[0].init.method, calls[0].url], ['PATCH', '/api/v1/activities/4']);
   calls = reply(200, { activity: {} }); await setStatus(4, 'Archived');
   assert.deepEqual([calls[0].url, JSON.parse(calls[0].init.body)], ['/api/v1/activities/4/status', { status: 'Archived' }]);
-  calls = reply(200, { questions: [] }); await saveQuestions(4, [q()]);
-  assert.deepEqual([calls[0].init.method, calls[0].url, Array.isArray(JSON.parse(calls[0].init.body))], ['PUT', '/api/v1/activities/4/questions', true]);
+  calls = reply(200, { questions: [] }); await saveQuestions(4, toQuestionsBody([q()]));
+  assert.deepEqual([calls[0].init.method, calls[0].url, JSON.parse(calls[0].init.body)], ['PUT', '/api/v1/activities/4/questions', { questions: toQuestionsBody([q()]) }]);
   calls = reply(200, { testCases: [] }); await saveTestCases(4, [{ expectedOutput: '1' }]);
   assert.deepEqual(JSON.parse(calls[0].init.body), { testCases: [{ expectedOutput: '1' }] });
   calls = reply(200, { sqlSpec: {} }); await saveSqlSpec(4, { setupScript: 's' });
   assert.equal(calls[0].url, '/api/v1/activities/4/sql-spec');
+});
+
+test('saveQuestions wraps the array as { questions } (backend reads body.questions)', async () => {
+  const calls = reply(200, { questions: [] });
+  await saveQuestions(4, toQuestionsBody([q()]));
+  const body = JSON.parse(calls[0].init.body);
+  assert.equal(Array.isArray(body), false);
+  assert.equal(body.questions.length, 1);
+  assert.equal(body.questions[0].options.length, 2);
 });
