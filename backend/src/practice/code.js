@@ -7,6 +7,11 @@ import { HttpError, serviceUnavailable } from '../http.js';
 
 const LANGUAGES = { c: { language: 'c', file: 'main.c' }, cpp: { language: 'c++', file: 'main.cpp' } };
 const MAX_OUTPUT = 64 * 1024;
+const KEEPER_RE = /Sandbox keeper/i;
+const OUTPUT_LIMIT_MESSAGE = 'Your program printed too much output and was stopped. Check for an endless loop.';
+// Hide container internals (/piston/..., /usr/bin/ld, /tmp/cc*.o, /tmp/<id>/ work dirs); keep the file name and message.
+const PATH_RE = /(?:\/piston|\/usr\/(?:local\/)?(?:bin|lib(?:64|exec)?)|\/lib(?:64)?|\/tmp|\/opt|\/nix)(?:\/[^\s:'"()]*)*/g;
+export const scrubPaths = (s) => s.replace(PATH_RE, (m) => (m.endsWith('/') ? '' : m.split('/').pop()));
 
 export const isCodeRunnerAvailable = () => Boolean(config.practice.executorUrl);
 
@@ -40,11 +45,14 @@ export async function runCode({ language, source, stdin = '' }, { executorUrl = 
 
   const compileError = Boolean(data.compile && data.compile.code !== 0);
   const stage = compileError ? data.compile : data.run ?? {};
+  // Piston aborts a run that exceeds its output cap: "Sandbox keeper ... signal 6" (SIGABRT), which is not a timeout.
+  const outputLimitExceeded = !compileError && (KEEPER_RE.test(stage.stderr ?? '') || (stage.signal === 'SIGABRT' && (stage.stdout ?? '').length >= MAX_OUTPUT));
   return {
     stdout: clip(stage.stdout ?? ''),
-    stderr: clip(stage.stderr ?? ''),
+    stderr: outputLimitExceeded ? OUTPUT_LIMIT_MESSAGE : clip(scrubPaths(stage.stderr ?? '')),
     exitCode: stage.code ?? null,
-    timedOut: stage.signal === 'SIGKILL' || stage.status === 'TO',
+    timedOut: !outputLimitExceeded && (stage.signal === 'SIGKILL' || stage.status === 'TO'),
+    outputLimitExceeded,
     compileError,
     durationMs: Date.now() - started,
   };
