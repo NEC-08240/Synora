@@ -29,7 +29,7 @@ export default function Hub() {
       <p className="mb-8"><Link to="/learn/progress" className="text-primary hover:underline">My progress and recommendations</Link></p>
       <HubSummary />
       {error && <p role="alert" className="alert">{error}</p>}
-      {!subjects && !error && <p className="text-muted">Loading subjects…</p>}
+      {!subjects && !error && <p role="status" className="text-muted">Loading subjects…</p>}
       {subjects && subjects.length === 0 && <p className="text-muted">No subjects are allocated to your batch yet.</p>}
       <div className="grid items-start gap-4 [grid-template-columns:repeat(auto-fit,minmax(16rem,1fr))]">
         {subjects?.map((s) => <SubjectCard key={s.subjectId} subject={s} />)}

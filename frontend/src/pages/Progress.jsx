@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import Shell, { card } from '../components/Shell.jsx';
+import Shell, { PageHeader, card } from '../components/Shell.jsx';
 import Bar from '../components/Bar.jsx';
 import { loadMyProgress, loadMyRecommendations, pctText, recommendationLink, ruleLabel } from '../progress.js';
 
@@ -34,8 +34,7 @@ export default function Progress() {
   const recs = useOnce(loadMyRecommendations);
   return (
     <Shell title="My progress">
-      <h1 className="mb-1 text-2xl font-semibold">My progress</h1>
-      <p className="mb-6"><Link to="/learn" className="text-primary hover:underline">Back to Learning Hub</Link></p>
+      <PageHeader title="My progress" back={['/learn', 'Back to the hub']} />
       <Section id="h-topics" title="Topic scores" state={progress} empty="No graded work yet. Complete an assessment to see your progress.">
         {(rows) => (
           <ul className={`${card} space-y-4`}>

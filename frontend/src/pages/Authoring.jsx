@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import Shell, { btn, card, input } from '../components/Shell.jsx';
+import Shell, { PageHeader, btn, card, input } from '../components/Shell.jsx';
 import { useAuth } from '../auth.jsx';
 import {
   ACTIVITY_TYPES, canArchive, canPublish, createActivity, emptyOption, emptyQuestion, errorText, expectedResultText, fromQuestions,
@@ -36,18 +36,13 @@ function Status({ status, error }) {
   );
 }
 
-function Back({ to, children }) {
-  return <p className="mb-4"><Link to={to} className="text-sm text-primary hover:underline">{children}</Link></p>;
-}
-
 /** /manage/subjects/:subjectId : topics of one subject, each linking to its activities. */
 export function SubjectTopics() {
   const { subjectId } = useParams();
   const { data, error } = useLoad(() => loadTopics(subjectId), subjectId);
   return (
     <Shell title="Topics">
-      <h1 className="mb-2 text-2xl font-semibold">Topics</h1>
-      <Back to="/manage">Back to manage</Back>
+      <PageHeader title="Topics" back={['/manage', 'Back to manage']} />
       {error && <p role="alert" className="alert">{error}</p>}
       {!data && !error && <p role="status" className="text-muted">Loading topics…</p>}
       {data?.length === 0 && <p role="status" className="text-muted">This subject has no topics yet.</p>}
@@ -86,14 +81,13 @@ export function TopicActivities() {
 
   return (
     <Shell title="Activities">
-      <h1 className="mb-2 text-2xl font-semibold">Activities</h1>
-      <Back to="/manage">Back to manage</Back>
+      <PageHeader title="Activities" back={['/manage', 'Back to manage']} />
       {faculty && <p className="mb-4"><Link to={`/manage/topics/${topicId}/activities/new`} className={`${btn} inline-block`}>New activity</Link></p>}
       {error && <p role="alert" className="alert">{error}</p>}
       {!data && !error && <p role="status" className="text-muted">Loading activities…</p>}
       {data?.length === 0 && <p role="status" className="text-muted">No activities in this topic yet.</p>}
       {data?.length > 0 && (
-        <section aria-labelledby="h-act" className={`${card} overflow-x-auto`}>
+        <section aria-labelledby="h-act" tabIndex={0} className={`${card} overflow-x-auto`}>
           <h2 id="h-act" className="sr-only">Activities</h2>
           <table className="w-full text-left text-sm">
             <thead className="text-muted"><tr>
@@ -328,8 +322,7 @@ export function ActivityEditor() {
   const creating = !activityId;
   return (
     <Shell title={creating ? 'New activity' : 'Edit activity'}>
-      <h1 className="mb-2 text-2xl font-semibold">{creating ? 'New activity' : 'Edit activity'}</h1>
-      <Back to={back}>Back to activities</Back>
+      <PageHeader title={creating ? 'New activity' : 'Edit activity'} back={[back, 'Back to activities']} />
       {error && <p role="alert" className="alert">{error}</p>}
       {!creating && !data && !error && <p role="status" className="text-muted">Loading activity…</p>}
       {(creating || data) && (
