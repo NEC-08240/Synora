@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import Shell, { card } from '../components/Shell.jsx';
+import Shell, { PageHeader, card } from '../components/Shell.jsx';
 import { loadActivities } from '../assessment.js';
 
 /** SCR-04 Assessments: published activities of one topic (docs/design/mockups/scr-04-assessment.html). */
@@ -23,14 +23,12 @@ function ActivityList({ topicId }) {
 
   return (
     <Shell title="Assessments">
-      <h1 className="text-3xl font-semibold">Assessments</h1>
-      <p className="mb-6 text-muted">Your quizzes and coding tasks for this topic.</p>
-      <p className="mb-4"><Link to="/learn" className="text-sm text-primary hover:underline">Back to the hub</Link></p>
+      <PageHeader title="Assessments" back={['/learn', 'Back to the hub']}>Your quizzes and coding tasks for this topic.</PageHeader>
       {error && <p role="alert" className="alert">{error}</p>}
       {!activities && !error && <p role="status" className="text-muted">Loading activities…</p>}
       {activities?.length === 0 && <p className="text-muted">No activities are published for this topic yet.</p>}
       {activities?.length > 0 && (
-        <section aria-labelledby="h-act" className={`${card} overflow-x-auto`}>
+        <section aria-labelledby="h-act" tabIndex={0} className={`${card} overflow-x-auto`}>
           <h2 id="h-act" className="sr-only">Activities</h2>
           <table className="w-full text-left text-sm">
             <thead className="text-muted">

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
-import { btn, input } from '../components/Shell.jsx';
+import { btn, input, usePageTitle } from '../components/Shell.jsx';
 import { homeFor, useAuth } from '../auth.jsx';
 import { SESSION_EXPIRED_MESSAGE } from '../uiState.js';
 
@@ -21,6 +21,7 @@ export default function Login() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
+  usePageTitle('Sign in');
   if (user) return <Navigate to={homeFor(user.role)} replace />;
 
   const submit = async (e) => {

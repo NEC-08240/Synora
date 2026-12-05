@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
-import Shell, { card, input } from '../components/Shell.jsx';
+import Shell, { PageHeader, card, input } from '../components/Shell.jsx';
 import Bar from '../components/Bar.jsx';
 import { loadBatchTopics, loadBatches, pctText } from '../progress.js';
 
@@ -26,8 +25,7 @@ export default function Analytics() {
 
   return (
     <Shell title="Analytics">
-      <h1 className="mb-1 text-2xl font-semibold">Batch analytics</h1>
-      <p className="mb-6"><Link to="/manage" className="text-primary hover:underline">Back to Manage</Link></p>
+      <PageHeader title="Batch analytics" back={['/manage', 'Back to manage']} />
       {batches.error && <p role="alert" className="alert">{batches.error}</p>}
       {!batches.data && !batches.error && <p role="status" className="text-muted">Loading batches…</p>}
       {batches.data?.length === 0 && <p role="status" className="text-muted">No batches yet.</p>}
@@ -44,7 +42,7 @@ export default function Analytics() {
       {batchId && !topics.data && !topics.error && <p role="status" className="text-muted">Loading analytics…</p>}
       {topics.data?.length === 0 && <p role="status" className="text-muted">No published topics for this batch yet.</p>}
       {batchId && topics.data?.length > 0 && (
-        <section aria-labelledby="h-an" className={`${card} overflow-x-auto`}>
+        <section aria-labelledby="h-an" tabIndex={0} className={`${card} overflow-x-auto`}>
           <h2 id="h-an" className="sr-only">Topic results</h2>
           <table className="w-full text-left text-sm">
             <thead className="text-muted">
