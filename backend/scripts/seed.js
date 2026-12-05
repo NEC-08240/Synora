@@ -9,6 +9,7 @@ import { pathToFileURL } from 'node:url';
 import bcrypt from 'bcryptjs';
 import { query, queryOne, closePool } from '../src/db.js';
 import { C_COURSE, renderLessonBody } from '../content/c-course.js';
+import { SQL_COURSE, renderLessonBody as renderSqlLessonBody } from '../content/sql-course.js';
 
 const MIN_SEED_PASSWORD_LENGTH = 12;
 
@@ -45,10 +46,7 @@ const TOPICS = {
     ['From C to C++', [['Namespaces, iostream and references', 'See what C++ adds on top of C.']]],
     ['Classes and Objects', [['Defining a class', 'Group data and behaviour.'], ['Constructors and destructors', 'Control object lifetime.']]],
   ],
-  'DBMS/SQL': [
-    ['Relational Model', [['Tables, rows and keys', 'Understand relations, primary keys and foreign keys.']]],
-    ['Querying with SELECT', [['SELECT, WHERE and ORDER BY', 'Filter and sort rows.'], ['JOINs', 'Combine rows across tables.']]],
-  ],
+  'DBMS/SQL': SQL_COURSE.map((t) => [t.topic, t.lessons.map((l) => [l.title, l.objectives.join('; '), renderSqlLessonBody(l)])]),
 };
 
 // One Published activity of each type. [subject, topic index (0-based), type, title, instructions, maxScore, extras]
