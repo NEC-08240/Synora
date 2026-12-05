@@ -16,7 +16,7 @@ export const loadActivityForEdit = async (activityId) => (await api('GET', `/act
 export const createActivity = async (topicId, body) => (await api('POST', `/topics/${id(topicId)}/activities`, body)).activity;
 export const updateActivity = async (activityId, body) => (await api('PATCH', `/activities/${id(activityId)}`, body)).activity;
 export const setStatus = async (activityId, status) => (await api('POST', `/activities/${id(activityId)}/status`, { status })).activity;
-export const saveQuestions = async (activityId, questions) => (await api('PUT', `/activities/${id(activityId)}/questions`, questions)).questions;
+export const saveQuestions = async (activityId, questions) => (await api('PUT', `/activities/${id(activityId)}/questions`, { questions })).questions;
 export const saveTestCases = async (activityId, testCases) => (await api('PUT', `/activities/${id(activityId)}/test-cases`, { testCases })).testCases;
 export const saveSqlSpec = async (activityId, body) => (await api('PUT', `/activities/${id(activityId)}/sql-spec`, body)).sqlSpec;
 

@@ -27,7 +27,7 @@ export default function Manage() {
       <div className="grid gap-4 md:grid-cols-3">
         {subjects?.map((s) => (
           <div key={s.subjectId} className={card}>
-            <h2 className="font-semibold">{s.title}</h2>
+            <h2 className="font-semibold"><Link to={`/manage/subjects/${s.subjectId}`} className="text-primary hover:underline">{s.title}</Link></h2>
             <p className="text-sm text-muted">{s.status} · {s.topicCount} topics</p>
           </div>
         ))}

@@ -179,7 +179,7 @@ Mounted under `requireAuth` with `/api/v1`. Per-route role rules are below. Scop
 
 ### PUT /api/v1/activities/:id/questions
 - Roles: Fac assigned to subject. Quiz activities only.
-- Body: array of questions. Each has `questionText` string required max 2000, `explanation` string max 2000, `points`, and `options` (2..MAX_OPTIONS). Each option has `optionText` string required max 1000 and `isCorrect` bool required. Exactly one option is correct per question.
+- Body: `{ "questions": [...] }`, a non-empty array of questions. Each has `questionText` string required max 2000, `explanation` string max 2000, `points`, and `options` (2..MAX_OPTIONS). Each option has `optionText` string required max 1000 and `isCorrect` bool required. Exactly one option is correct per question.
 - Response 200: `{ "questions": [...] }`.
 - Errors: 400 `Validation failed`.
 
