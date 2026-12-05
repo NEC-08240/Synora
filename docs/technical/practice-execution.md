@@ -8,7 +8,7 @@ How Synora runs student C, C++ and SQL. No compiler or SQL engine is built in-ho
 | Method | Path | Body | Response |
 |---|---|---|---|
 | GET | `/api/v1/execute/status` | – | `{ code: bool, sql: bool }` which runners are configured |
-| POST | `/api/v1/execute/code` | `{ language: "c"\|"cpp", source (≤64 KB), stdin? (≤16 KB) }` | `{ stdout, stderr, exitCode, timedOut, compileError, durationMs }` |
+| POST | `/api/v1/execute/code` | `{ language: "c"\|"cpp", source (≤64 KB), stdin? (≤16 KB) }` | `{ stdout, stderr, exitCode, timedOut, outputLimitExceeded, compileError, durationMs }` |
 | POST | `/api/v1/execute/sql` | `{ sql (≤16 KB), setupScript? (≤64 KB) }` | `{ columns, rows (≤200), rowCount, truncated, error }` |
 
 Runner not configured → `503`. Runner unreachable → `503`. Runner rejects the request → `502`.
@@ -23,6 +23,13 @@ they are the student's feedback, not a server fault. A full sandbox queue return
   call shortly after.
 - Output is clipped at 64 KB per stream. A non-zero compile step sets `compileError: true`
   and returns the compiler's stderr.
+- A run that hits Piston's output cap (endless printing; Piston reports "Sandbox keeper ... signal 6") returns
+  `outputLimitExceeded: true`, `timedOut: false` and a friendly `stderr`; Piston's own text is never passed on.
+  Container paths (`/piston/...`, `/usr/bin/ld`, `/tmp/cc*.o`) are stripped from stderr and compiler output.
+- Concurrency: Piston executes jobs one at a time by default, so looping programs queue every other user. Synora
+  allows at most 2 in-flight `/execute/code` runs per user (`MAX_CODE_IN_FLIGHT_PER_USER`, `429` beyond that), on
+  top of the per-user rate limit. This is per process. Raising Piston's own job concurrency
+  (`PISTON_MAX_CONCURRENT_JOBS`) is a deployment setting, not changed here.
 - Local setup (Docker):
   ```bash
   docker run -d --name piston -p 2000:2000 -v piston_packages:/piston/packages --privileged ghcr.io/engineer-man/piston
