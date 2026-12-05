@@ -19,3 +19,10 @@ export const loadMyProgress = () => api('GET', '/progress/me');
 export const loadMyRecommendations = () => api('GET', '/recommendations/me');
 export const loadBatches = async () => (await api('GET', '/batches')).batches;
 export const loadBatchTopics = (batchId) => api('GET', `/analytics/batches/${encodeURIComponent(batchId)}/topics`);
+
+/** Mean of the topic scores that exist; null when nothing is graded yet. */
+export const overallPct = (rows) => {
+  const scores = (rows ?? []).map((r) => r.aggregateScorePct).filter((v) => typeof v === 'number' && Number.isFinite(v));
+  return scores.length ? scores.reduce((a, b) => a + b, 0) / scores.length : null;
+};
+export const topRecommendations = (rows, n = 3) => (Array.isArray(rows) ? rows.slice(0, n) : []);
