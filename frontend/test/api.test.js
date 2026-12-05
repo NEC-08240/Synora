@@ -104,3 +104,8 @@ test('submitQuiz POSTs selected option ids to /activities/:id/submissions', asyn
   assert.equal(call.init.method, 'POST');
   assert.deepEqual(JSON.parse(call.init.body), { answers: [{ questionId: 5, optionId: 11 }] });
 });
+
+test('a network failure becomes a plain-language ApiError', async () => {
+  globalThis.fetch = async () => { throw new TypeError('Failed to fetch'); };
+  await assert.rejects(api('GET', '/subjects'), (e) => e instanceof ApiError && e.status === 0 && /check your internet/i.test(e.message));
+});

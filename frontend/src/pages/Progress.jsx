@@ -35,7 +35,7 @@ export default function Progress() {
   return (
     <Shell title="My progress">
       <PageHeader title="My progress" back={['/learn', 'Back to the hub']} />
-      <Section id="h-topics" title="Topic scores" state={progress} empty="No graded work yet. Complete an assessment to see your progress.">
+      <Section id="h-topics" title="Topic scores" state={progress} empty="No graded work yet. Finish an assessment and your progress will show here.">
         {(rows) => (
           <ul className={`${card} space-y-4`}>
             {rows.map((r) => (
@@ -50,7 +50,7 @@ export default function Progress() {
           </ul>
         )}
       </Section>
-      <Section id="h-recs" title="Recommendations" state={recs} empty="No recommendations right now. Keep going!">
+      <Section id="h-recs" title="Recommendations" state={recs} empty="No recommendations yet. They appear after you finish an assessment.">
         {(rows) => (
           <ul className="space-y-3">
             {rows.map((r) => (

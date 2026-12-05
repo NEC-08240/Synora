@@ -41,7 +41,7 @@ function QuizTake({ activityId }) {
       <p className="mb-4"><Link to={activity ? `/learn/topics/${activity.topicId}/activities` : '/learn'} className="text-sm text-primary hover:underline">Back to assessments</Link></p>
       {error && <p role="alert" className="alert">{error}</p>}
       {!activity && !error && <p role="status" className="text-muted">Loading quiz…</p>}
-      {activity && activity.activityType !== 'Quiz' && <p className="text-muted">This activity is not a quiz.</p>}
+      {activity && activity.activityType !== 'Quiz' && <p className="text-muted">This activity is not a quiz. Go back and open it from the topic's assessments.</p>}
       {activity?.activityType === 'Quiz' && (result ? (
         <section className={card} aria-labelledby="h-done">
           <h1 id="h-done" className="text-2xl font-semibold">Submitted</h1>
