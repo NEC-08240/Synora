@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api.js';
+import { useAuth } from '../auth.jsx';
 import Shell, { card } from '../components/Shell.jsx';
 
 /** Faculty/Admin landing: subject list linking to activity authoring (SCR-05). */
 export default function Manage() {
+  const { user } = useAuth();
   const [subjects, setSubjects] = useState(null);
   const [error, setError] = useState('');
   useEffect(() => {
@@ -17,7 +19,8 @@ export default function Manage() {
   return (
     <Shell title="Manage">
       <h1 className="mb-6 text-2xl font-semibold">Subjects</h1>
-      <p className="mb-4"><Link to="/manage/grading" className="text-primary hover:underline">Grading queue</Link> · <Link to="/manage/analytics" className="text-primary hover:underline">Analytics</Link></p>
+      <p className="mb-4"><Link to="/manage/grading" className="text-primary hover:underline">Grading queue</Link> · <Link to="/manage/analytics" className="text-primary hover:underline">Analytics</Link>
+        {user?.role === 'Administrator' && <> · <Link to="/manage/users" className="text-primary hover:underline">Users</Link> · <Link to="/manage/batches" className="text-primary hover:underline">Batches</Link> · <Link to="/manage/assignments" className="text-primary hover:underline">Assignments</Link></>}</p>
       {error && <p role="alert" className="alert">{error}</p>}
       {!subjects && !error && <p className="text-muted">Loading subjects…</p>}
       {subjects?.length === 0 && <p className="text-muted">No subjects yet.</p>}
