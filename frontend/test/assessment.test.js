@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { resultSummary, activityError, submitQuiz } from '../src/assessment.js';
+import { resultSummary, activityError, submitQuiz, submitCode } from '../src/assessment.js';
 
 test('resultSummary shows score and passed/total only', () => {
   assert.equal(resultSummary({ score: 2, passed: 2, total: 3, submittedContent: '[1]' }, 3), 'Your answers were submitted. Score: 2 / 3. Passed: 2 / 3');
@@ -18,4 +18,12 @@ test('submitQuiz POSTs one row per chosen option', async () => {
   await submitQuiz(7, { 1: [10], 2: [20] });
   assert.equal(call.url, '/api/v1/activities/7/submissions');
   assert.deepEqual(JSON.parse(call.init.body), { answers: [{ questionId: 1, optionId: 10 }, { questionId: 2, optionId: 20 }] });
+});
+
+test('submitCode sends source for Coding and sql for SQL', async () => {
+  const bodies = [];
+  globalThis.fetch = async (url, init) => { bodies.push([url, JSON.parse(init.body)]); return { ok: true, status: 201, text: async () => '{}' }; };
+  await submitCode({ activityId: 5, activityType: 'Coding' }, 'int main(){}');
+  await submitCode({ activityId: 6, activityType: 'SQL' }, 'SELECT 1');
+  assert.deepEqual(bodies, [['/api/v1/activities/5/submissions', { source: 'int main(){}' }], ['/api/v1/activities/6/submissions', { sql: 'SELECT 1' }]]);
 });
