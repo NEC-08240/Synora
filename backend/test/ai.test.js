@@ -110,6 +110,7 @@ test('relay streams text from a Gemini-shaped upstream and validates client fram
   assert.equal(seen.apiKeyHeader, 'test-key', 'key is sent to upstream in a header, never to the client');
   assert.equal(seen.setup.generationConfig.responseModalities[0], 'AUDIO');
   assert.deepEqual(seen.setup.outputAudioTranscription, {});
+  assert.deepEqual(seen.setup.inputAudioTranscription, {}, 'student speech is transcribed for the live transcript');
   assert.match(seen.setup.systemInstruction.parts[0].text, /Arjun Menon/);
   // The client's bad frame races the upstream 'ready'; check the streamed sequence without it.
   assert.deepEqual(messages.filter((m) => m.type !== 'error'), [
@@ -140,7 +141,7 @@ async function until(fn, what) {
 }
 
 /** Fake Gemini upstream + relay; `onMessage(ws, msg)` handles non-setup frames. Setup always gets setupComplete. */
-async function startRelay(onMessage) {
+async function startRelay(onMessage, options = {}) {
   const fake = new WebSocketServer({ port: 0 });
   const relayServer = http.createServer((req, res) => res.end());
   const stop = async () => {
@@ -156,7 +157,7 @@ async function startRelay(onMessage) {
         onMessage?.(ws, msg);
       });
     });
-    attachAiRelay(relayServer, { upstreamUrl: `ws://127.0.0.1:${fake.address().port}`, apiKey: 'test-key' });
+    attachAiRelay(relayServer, { upstreamUrl: `ws://127.0.0.1:${fake.address().port}`, apiKey: 'test-key', ...options });
     await new Promise((r) => relayServer.listen(0, r));
   } catch (err) {
     await stop();
@@ -215,10 +216,14 @@ test('upstream frames are relayed in order even when an earlier Blob decodes slo
   }
 });
 
-test('audio parts are dropped and only the output transcription reaches the client', T, async () => {
+test('reply audio, input transcript and interruption reach the client in upstream order', T, async () => {
   const relay = await startRelay((ws) => {
-    ws.send(frame({ modelTurn: { parts: [{ inlineData: { mimeType: 'audio/pcm', data: 'AAAA' } }] } }).toString());
-    ws.send(frame({ outputTranscription: { text: 'Hi' }, turnComplete: true }).toString());
+    ws.send(frame({ inputTranscription: { text: 'what is' } }).toString());
+    ws.send(frame({ modelTurn: { parts: [{ inlineData: { mimeType: 'audio/pcm;rate=24000', data: 'AAAA' } }, { text: 'thought' }] } }).toString());
+    ws.send(frame({ modelTurn: { parts: [{ inlineData: { mimeType: 'image/png', data: 'BBBB' } }] } }).toString()); // not audio: dropped
+    ws.send(frame({ outputTranscription: { text: 'Hi' } }).toString());
+    ws.send(frame({ interrupted: true }).toString());
+    ws.send(frame({ turnComplete: true }).toString());
   });
   try {
     const wsPath = await mint();
@@ -229,7 +234,69 @@ test('audio parts are dropped and only the output transcription reaches the clie
         if (type === 'turn_complete') ws.close(); // the relay keeps the socket open after a turn, so close it to end connect()
       });
     });
-    assert.deepEqual(messages.filter((m) => m.type !== 'ready' && m.type !== 'error'), [{ type: 'text', delta: 'Hi' }, { type: 'turn_complete' }]);
+    assert.deepEqual(messages.filter((m) => m.type !== 'ready' && m.type !== 'error'), [
+      { type: 'input_text', delta: 'what is' },
+      { type: 'audio', data: 'AAAA' },
+      { type: 'text', delta: 'Hi' },
+      { type: 'interrupted' },
+      { type: 'turn_complete' },
+    ]);
+  } finally {
+    await relay.stop();
+  }
+});
+
+const pcm = (bytes) => Buffer.alloc(bytes, 1).toString('base64');
+const nextMessage = (ws) => new Promise((r) => ws.once('message', (d) => r(JSON.parse(d.toString()))));
+
+test('mic audio is forwarded as realtimeInput, bypasses the text rate limit, and bad audio frames are rejected', T, async () => {
+  const upstreamSeen = [];
+  const relay = await startRelay((ws, msg) => {
+    upstreamSeen.push(msg);
+    if (msg.clientContent) ws.send(frame({ turnComplete: true }).toString());
+  });
+  try {
+    const ws = await openLive(relay.url());
+    const errors = [];
+    ws.on('message', (d) => { const m = JSON.parse(d.toString()); if (m.type === 'error') errors.push(m.code); });
+    for (let i = 0; i < 40; i += 1) ws.send(JSON.stringify({ type: 'audio', data: pcm(3200) })); // more than MAX_MESSAGES_PER_MIN
+    ws.send(JSON.stringify({ type: 'audio', data: pcm(3) })); // odd length
+    ws.send(JSON.stringify({ type: 'audio', data: pcm(8194) })); // over the frame limit (still under maxPayload)
+    ws.send(JSON.stringify({ type: 'audio', data: 42 }));
+    ws.send(JSON.stringify({ type: 'audio_end' }));
+    const done = until(() => upstreamSeen.some((m) => m.clientContent), 'text turn after audio');
+    ws.send(JSON.stringify({ type: 'user_text', text: 'still typing' }));
+    await done;
+    await until(() => errors.length >= 3, 'bad audio errors');
+
+    const audio = upstreamSeen.filter((m) => m.realtimeInput?.audio);
+    assert.equal(audio.length, 40);
+    assert.equal(audio[0].realtimeInput.audio.mimeType, 'audio/pcm;rate=16000');
+    assert.equal(audio[0].realtimeInput.audio.data, pcm(3200));
+    assert.ok(upstreamSeen.some((m) => m.realtimeInput?.audioStreamEnd === true), 'audio_end becomes audioStreamEnd');
+    assert.deepEqual(errors, ['bad_message', 'bad_message', 'bad_message'], 'no rate_limited for valid audio');
+    assert.equal(ws.readyState, ws.OPEN, 'bad audio is non-fatal');
+    ws.close();
+    await closed(ws);
+  } finally {
+    await relay.stop();
+  }
+});
+
+test('the per-session audio cap reports audio_limit once, ends the stream, and stops forwarding audio', T, async () => {
+  const upstreamSeen = [];
+  const relay = await startRelay((ws, msg) => upstreamSeen.push(msg), { maxAudioSeconds: 1 });
+  try {
+    const ws = await openLive(relay.url());
+    const errors = [];
+    ws.on('message', (d) => { const m = JSON.parse(d.toString()); if (m.type === 'error') errors.push(m.code); });
+    for (let i = 0; i < 6; i += 1) ws.send(JSON.stringify({ type: 'audio', data: pcm(8000) })); // 6 x 0.25 s against a 1 s cap
+    await until(() => errors.length && upstreamSeen.some((m) => m.realtimeInput?.audioStreamEnd), 'audio_limit');
+    ws.send(JSON.stringify({ type: 'user_text', text: 'typed' }));
+    await until(() => upstreamSeen.some((m) => m.clientContent), 'text still works');
+    assert.deepEqual(errors, ['audio_limit']);
+    assert.equal(upstreamSeen.filter((m) => m.realtimeInput?.audio).length, 4, 'exactly 1 s of audio forwarded');
+    ws.terminate();
   } finally {
     await relay.stop();
   }
@@ -372,6 +439,31 @@ test('each relayed user turn records one AIQuery with the session lesson; reject
     ws.send('not json');
     ws.close();
     await closed(ws);
+    assert.equal(await count(), before + 2);
+  } finally {
+    await relay.stop();
+  }
+});
+
+test('a spoken turn records one AIQuery however many audio frames it has', T, async () => {
+  const me = (await api('GET', '/api/v1/auth/me', { cookie: student })).body.user;
+  const count = async () => (await queryOne(`SELECT COUNT(*) AS n FROM dbo.LearningActivity WHERE StudentId = @id AND EventType = N'AIQuery'`, { id: me.userId })).n;
+  const before = await count();
+  const relay = await startRelay((ws, msg) => {
+    if (msg.realtimeInput?.audioStreamEnd) ws.send(frame({ turnComplete: true }).toString());
+  });
+  try {
+    const ws = await openLive(relay.url());
+    for (let turn = 0; turn < 2; turn += 1) {
+      for (let i = 0; i < 5; i += 1) ws.send(JSON.stringify({ type: 'audio', data: pcm(3200) }));
+      const done = nextMessage(ws);
+      ws.send(JSON.stringify({ type: 'audio_end' }));
+      assert.equal((await done).type, 'turn_complete');
+    }
+    ws.close();
+    await closed(ws);
+    await until(async () => (await count()) >= before + 2, 'AIQuery rows');
+    await new Promise((r) => setTimeout(r, 200)); // a per-frame bug would keep inserting
     assert.equal(await count(), before + 2);
   } finally {
     await relay.stop();
