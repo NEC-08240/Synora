@@ -30,7 +30,7 @@ function Card({ id, title, children, action }) {
   return (
     <section aria-labelledby={id} className={card}>
       <div className="mb-3 flex items-baseline justify-between gap-3">
-        <h2 id={id} className="text-lg font-semibold">{title}</h2>
+        <h2 id={id} className="text-base">{title}</h2>
         {action}
       </div>
       {children}
@@ -43,12 +43,12 @@ function ToGrade({ queue }) {
   if (queue.length === 0) return <p role="status" className="text-muted">Nothing waiting. All caught up.</p>;
   return (
     <>
-      <p className="text-4xl font-semibold tabular-nums">{queue.length}<span className="ml-2 text-base font-normal text-muted">{queue.length === 1 ? 'submission waiting' : 'submissions waiting'}</span></p>
+      <p className="font-display text-5xl font-semibold tracking-tight tabular-nums">{queue.length}<span className="ml-2 text-base font-normal text-muted">{queue.length === 1 ? 'submission waiting' : 'submissions waiting'}</span></p>
       <ul className="mt-3 divide-y divide-border">
         {queue.slice(0, QUEUE_PREVIEW).map((q) => (
           <li key={q.submissionId} className="py-2 text-sm">
             <Link to={`/manage/submissions/${q.submissionId}`} className="font-medium text-primary hover:underline">{q.studentName}</Link>
-            <span className="text-muted"> Â· {q.activityTitle}</span>
+            <span className="text-muted"> · {q.activityTitle}</span>
           </li>
         ))}
       </ul>
@@ -79,7 +79,7 @@ function Attention({ rows }) {
             {weak.slice(0, 5).map((t) => (
               <li key={`${t.batchName}-${t.topicId}`} className="py-2 text-sm">
                 <span className="font-medium">{t.topicTitle}</span>
-                <span className="text-muted"> Â· {t.batchName} Â· </span>
+                <span className="text-muted"> · {t.batchName} · </span>
                 <span className="font-medium tabular-nums">{pctText(t.avgScorePct)}</span>
               </li>
             ))}
@@ -102,7 +102,7 @@ function Batches({ rows }) {
         return (
           <li key={batch.batchId} className="flex flex-wrap items-baseline justify-between gap-x-4 py-2 text-sm">
             <span className="font-medium">{batch.name}</span>
-            <span className="text-muted">{batch.studentCount ?? 0} students Â· {subjects.size} {subjects.size === 1 ? "subject" : "subjects"} Â· avg {pctText(avg, 'none yet')}</span>
+            <span className="text-muted">{batch.studentCount ?? 0} students · {subjects.size} {subjects.size === 1 ? "subject" : "subjects"} · avg {pctText(avg, 'none yet')}</span>
           </li>
         );
       })}
@@ -145,14 +145,14 @@ export default function Manage() {
           </ul>
         </Card>
       </div>
-      <h2 className="mb-3 text-lg font-semibold">Subjects</h2>
+      <h2 className="mb-3 text-base">Subjects</h2>
       {error && <p role="alert" className="alert">{error}</p>}
       {!subjects && !error && <Skeleton rows={1} className="h-40" />}
       {subjects?.length === 0 && <p role="status" className="text-muted">No subjects yet.</p>}
       {subjects?.length > 0 && (
         <div className={`${card.replace('p-5', '')} overflow-x-auto`}>
           <table className="w-full text-left text-sm">
-            <thead className="bg-sunken text-muted">
+            <thead className="border-b border-border">
               <tr>
                 <th scope="col" className="px-5 py-3">Subject</th>
                 <th scope="col" className="px-5 py-3">Status</th>

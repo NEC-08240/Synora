@@ -73,7 +73,7 @@ export default function PracticePanel({ task = null, lesson = null }) {
           id="practice-language"
           value={language}
           onChange={(e) => { setLanguage(e.target.value); setResult(null); setError(''); }}
-          className="rounded border border-input-border bg-surface px-2 py-1 text-sm"
+          className="rounded-lg border border-input-border bg-surface px-2 py-1 text-sm"
         >
           {Object.keys(LABELS).filter((k) => !task || (taskSql ? k === 'sql' : k !== 'sql')).map((k) => <option key={k} value={k}>{LABELS[k]}</option>)}
         </select>

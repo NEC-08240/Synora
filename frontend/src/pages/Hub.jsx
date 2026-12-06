@@ -6,16 +6,19 @@ import Bar from '../components/Bar.jsx';
 import Orb from '../components/Orb.jsx';
 import { lastLessonKey, parseLessonId } from '../uiState.js';
 import { useAuth } from '../auth.jsx';
-import { loadMyProgress, loadMyRecommendations, overallPct, pctText, recommendationLink, ruleLabel, topRecommendations } from '../progress.js';
+import { loadMyProgress, loadMyRecommendations, overallPct, pctText, recommendationLink, ruleLabel, subjectProgress, topRecommendations } from '../progress.js';
 
 /** SCR-02 Student Learning Hub: allocated subjects, expand to topics and lessons. */
 export default function Hub() {
   const { user } = useAuth();
   const [subjects, setSubjects] = useState(null);
   const [error, setError] = useState('');
+  const [progress, setProgress] = useState(null);
+  const [progressFailed, setProgressFailed] = useState(false);
 
   useEffect(() => {
     let ignore = false;
+    loadMyProgress().then((d) => { if (!ignore) setProgress(d); }).catch(() => { if (!ignore) setProgressFailed(true); });
     api('GET', '/subjects')
       .then((d) => { if (!ignore) setSubjects(d.subjects); })
       .catch((e) => { if (!ignore) setError(e.message); });
@@ -27,30 +30,32 @@ export default function Hub() {
 
   return (
     <Shell title="Learning Hub">
-      <h1 className="text-3xl font-semibold">Welcome back{firstName ? `, ${firstName}` : ''}</h1>
-      <p className="mb-6 mt-1 text-muted">Pick up where you left off, or open a subject below.</p>
-      <TalkToSynora userId={user?.userId} firstLesson={firstLesson} />
-      <HubSummary subjects={subjects} firstLesson={firstLesson} />
-      <h2 className="mb-3 text-lg font-semibold">Your subjects</h2>
+      <div className="mb-10 grid gap-4 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
+        <TalkToSynora userId={user?.userId} firstLesson={firstLesson} firstName={firstName} />
+        <ProgressCard progress={progress} failed={progressFailed} />
+      </div>
+      <HubSummary subjects={subjects} firstLesson={firstLesson} progress={progress} />
+      <div className="mb-4 mt-12 flex items-baseline justify-between gap-3">
+        <h2 className="text-xl">Your courses</h2>
+        {subjects?.length > 0 && <p className="text-sm text-muted">{subjects.length} {subjects.length === 1 ? 'course' : 'courses'}</p>}
+      </div>
       {error && <p role="alert" className="alert">{error}</p>}
-      {!subjects && !error && <Skeleton className="h-36" />}
+      {!subjects && !error && <Skeleton className="h-44" />}
       {subjects && subjects.length === 0 && <p className="text-muted">No subjects are assigned to your batch yet. Ask your faculty or administrator to add them, then reload.</p>}
-      <div className="grid items-start gap-4 [grid-template-columns:repeat(auto-fit,minmax(16rem,1fr))]">
-        {subjects?.map((s) => <SubjectCard key={s.subjectId} subject={s} />)}
+      <div className="grid items-start gap-4 [grid-template-columns:repeat(auto-fill,minmax(17rem,1fr))]">
+        {subjects?.map((s, i) => <SubjectCard key={s.subjectId} subject={s} tone={i % TONES.length} progress={progress} />)}
       </div>
     </Shell>
   );
 }
 
-/** Overall progress bar and up to 3 recommendations; each part is hidden if its request fails, so the Hub never blocks. */
-function HubSummary({ subjects, firstLesson }) {
-  const [progress, setProgress] = useState(null);
+/** Next steps: first lesson for new students and up to 3 recommendations; hidden parts never block the Hub. */
+function HubSummary({ subjects, firstLesson, progress }) {
   const [recs, setRecs] = useState(null);
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     let ignore = false;
-    loadMyProgress().then((d) => { if (!ignore) setProgress(d); }).catch(() => { if (!ignore) setFailed(true); });
     loadMyRecommendations().then((d) => { if (!ignore) setRecs(topRecommendations(d)); }).catch(() => { if (!ignore) setFailed(true); });
     return () => { ignore = true; };
   }, []);
@@ -58,37 +63,50 @@ function HubSummary({ subjects, firstLesson }) {
   const overall = overallPct(progress);
   const cards = recs ?? [];
   return (
-    <section aria-labelledby="h-summary" className="mb-8">
-      <h2 id="h-summary" className="sr-only">Your progress and recommendations</h2>
-      {overall !== null && (
-        <div className={`${card} mb-4 flex flex-wrap items-center gap-6`}>
-          <Ring value={overall} />
-          <div className="min-w-0 flex-1">
-            <p className="font-semibold">Overall progress</p>
-            <p className="mb-3 text-sm text-muted">Average score across your graded topics: {pctText(overall)}</p>
-            <Bar value={overall} label={`Overall progress: ${pctText(overall)}`} />
-            <Link to="/learn/progress" className="mt-3 inline-block text-sm font-medium text-primary hover:underline">See progress by topic</Link>
-          </div>
-        </div>
-      )}
+    <section aria-labelledby="h-summary">
+      <h2 id="h-summary" className="mb-4 text-xl">Next steps</h2>
       {progress && overall === null && <StartHere subject={subjects?.[0]} lesson={firstLesson} />}
-      {progress && overall === null && <p className="text-sm text-muted">No graded work yet. Finish an assessment and your progress will show here.</p>}
-      {cards.length > 0 && <h3 className="mb-3 mt-6 font-semibold">Recommended for you</h3>}
+      {progress && overall === null && <p className="mb-3 text-sm text-muted">No graded work yet. Finish an assessment and your progress will show here.</p>}
       {cards.length > 0 && (
-        <ul className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(16rem,1fr))]">
-          {cards.map((r) => (
-            <li key={r.recommendationId} className={card}>
-              <p className="font-semibold">{ruleLabel(r.ruleCode)}: {r.topicTitle}</p>
-              <p className="text-sm text-muted">{r.reason}</p>
-              <Link to={recommendationLink(r)} className="mt-2 inline-block text-sm text-primary hover:underline">
+        <ol className={`${card} divide-y divide-border p-0`}>
+          {cards.map((r, i) => (
+            <li key={r.recommendationId} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-4">
+              <span aria-hidden="true" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary-soft font-mono text-xs font-semibold text-primary">{String(i + 1).padStart(2, '0')}</span>
+              <div className="min-w-0 flex-1 basis-48">
+                <p className="font-semibold">{ruleLabel(r.ruleCode)}: {r.topicTitle}</p>
+                <p className="text-sm text-muted">{r.reason}</p>
+              </div>
+              <Link to={recommendationLink(r)} className="rounded-full bg-sunken px-3.5 py-1.5 text-sm font-medium text-primary hover:bg-primary-soft">
                 {r.activityId != null ? 'Open activity' : 'Go to topic activities'}
               </Link>
             </li>
           ))}
-        </ul>
+        </ol>
       )}
       {recs && cards.length === 0 && <p className="text-sm text-muted">No recommendations yet. They appear after you finish an assessment.</p>}
-      {failed && <p className="mt-2 text-xs text-muted">Your progress could not be loaded. Reload the page to try again.</p>}
+      {failed && <p className="mt-2 text-xs text-muted">Your recommendations could not be loaded. Reload the page to try again.</p>}
+    </section>
+  );
+}
+
+/** Overall score with ring and the count of graded topics; links to the full progress page. */
+function ProgressCard({ progress, failed }) {
+  const overall = overallPct(progress);
+  const graded = (progress ?? []).filter((r) => typeof r.aggregateScorePct === 'number').length;
+  return (
+    <section aria-labelledby="h-progress" className={`${card} rise rise-2 flex flex-col justify-between gap-5 p-6`}>
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <h2 id="h-progress" className="eyebrow">Your progress</h2>
+          <p className="mt-2 font-display text-4xl font-semibold tracking-tight tabular-nums">{overall === null ? '—' : pctText(overall)}</p>
+          <p className="mt-1 text-sm text-muted">{overall === null ? 'No graded topics yet' : `Average across ${graded} graded ${graded === 1 ? 'topic' : 'topics'}`}</p>
+        </div>
+        {overall !== null && <Ring value={overall} />}
+      </div>
+      {overall !== null && <Bar value={overall} label={`Overall progress: ${pctText(overall)}`} />}
+      {!progress && !failed && <div className="skeleton h-2" />}
+      {failed && <p className="text-xs text-muted">Your progress could not be loaded. Reload the page to try again.</p>}
+      <Link to="/learn/progress" className="text-sm font-medium text-primary hover:underline">See progress by topic →</Link>
     </section>
   );
 }
@@ -98,12 +116,12 @@ function Ring({ value }) {
   const c = 2 * Math.PI * 34;
   const v = Math.min(100, Math.max(0, value));
   return (
-    <div className="relative h-20 w-20 shrink-0" aria-hidden="true">
-      <svg viewBox="0 0 80 80" className="h-20 w-20 -rotate-90">
+    <div className="relative h-16 w-16 shrink-0" aria-hidden="true">
+      <svg viewBox="0 0 80 80" className="h-16 w-16 -rotate-90">
         <circle cx="40" cy="40" r="34" fill="none" stroke="var(--color-sunken)" strokeWidth="8" />
         <circle cx="40" cy="40" r="34" fill="none" stroke="var(--color-primary)" strokeWidth="8" strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * (1 - v / 100)} />
       </svg>
-      <span className="absolute inset-0 flex items-center justify-center text-sm font-semibold tabular-nums">{Math.round(v)}%</span>
+      <span className="absolute inset-0 flex items-center justify-center text-xs font-semibold tabular-nums">{Math.round(v)}%</span>
     </div>
   );
 }
@@ -127,24 +145,27 @@ function useFirstLesson(subjectId) {
 }
 
 /** Hero: the voice tutor. Opens the student's last lesson in this browser (else the first) with the tutor pane up. */
-function TalkToSynora({ userId, firstLesson }) {
+function TalkToSynora({ userId, firstLesson, firstName }) {
   let last = null;
   try { last = parseLessonId(localStorage.getItem(lastLessonKey(userId))); } catch { /* storage off */ }
   const lessonId = last ?? firstLesson?.lessonId;
   return (
-    <section aria-labelledby="h-talk" className={`${card} dot-grid mb-8 flex flex-col items-center gap-5 text-center sm:flex-row sm:text-left`}>
-      <Orb size={88} />
-      <div className="min-w-0 flex-1">
-        <p className="font-mono text-xs text-muted">{'// voice tutor'}</p>
-        <h2 id="h-talk" className="mt-1 text-xl font-semibold tracking-tight">Talk to Synora</h2>
-        <p className="mt-1 text-sm text-muted">Ask about any lesson, by voice or text.</p>
-      </div>
-      {lessonId != null && (
-        <Link to={`/learn/lessons/${lessonId}`} state={{ tutor: true }} className="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-3 text-sm font-semibold text-white shadow-sm hover:bg-primary-hover">
+    <section aria-labelledby="h-welcome" className="hero-wash rise relative flex flex-col gap-6 overflow-hidden rounded-[var(--radius-card)] p-6 shadow-[var(--shadow-card)] sm:flex-row sm:items-center sm:p-8">
+      <div aria-hidden="true" className="dot-grid pointer-events-none absolute inset-y-0 right-0 w-1/2 [mask-image:linear-gradient(to_left,black,transparent)]" />
+      <div className="relative min-w-0 flex-1">
+        <p className="eyebrow">{last != null ? 'Continue learning' : 'Voice tutor'}</p>
+        <h1 id="h-welcome" className="mt-2 text-3xl sm:text-[2.5rem]">Welcome back{firstName ? `, ${firstName}` : ''}</h1>
+        <p className="mt-2 max-w-md text-muted">
+          <span className="font-semibold text-text">Talk to Synora</span>: ask about any lesson, by voice or text.
+        </p>
+        {lessonId != null && (
+        <Link to={`/learn/lessons/${lessonId}`} state={{ tutor: true }} className="mt-6 inline-flex items-center gap-2 rounded-full bg-primary px-5 py-3 text-sm font-semibold text-white shadow-[0_6px_16px_-6px_rgb(29_102_120/0.6)] hover:bg-primary-hover">
           <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></svg>
           {last != null ? 'Open my last lesson' : 'Start talking'}
         </Link>
-      )}
+        )}
+      </div>
+      <Orb size={120} className="relative mx-auto hidden sm:mx-0 sm:block" />
     </section>
   );
 }
@@ -153,12 +174,12 @@ function TalkToSynora({ userId, firstLesson }) {
 function StartHere({ subject, lesson }) {
   if (!lesson) return null;
   return (
-    <div className={`${card} mb-4 flex flex-wrap items-center justify-between gap-4 border-l-4 border-l-primary`}>
+    <div className={`${card} mb-4 flex flex-wrap items-center justify-between gap-4`}>
       <div className="min-w-0">
-        <p className="text-sm text-muted">First lesson in {subject.title}</p>
+        <p className="eyebrow">First lesson · {subject.title}</p>
         <p className="text-lg font-semibold">{lesson.title}</p>
       </div>
-      <Link to={`/learn/lessons/${lesson.lessonId}`} className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-hover">Start lesson</Link>
+      <Link to={`/learn/lessons/${lesson.lessonId}`} className="rounded-full bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-hover">Start lesson</Link>
     </div>
   );
 }
@@ -172,7 +193,11 @@ function badgeFor(subject) {
   return (subject.title ?? '?').charAt(0).toUpperCase();
 }
 
-function SubjectCard({ subject }) {
+/** Badge tints per course card (decorative; the title carries the meaning). Text colours keep AA on their tint. */
+const TONES = ['bg-[#E1EEF1] text-[#1D6678]', 'bg-[#ECE8F8] text-[#5338A8]', 'bg-[#F6EBDD] text-[#8A4B0F]'];
+
+function SubjectCard({ subject, tone = 0, progress }) {
+  const { graded, pct } = subjectProgress(progress, subject.subjectId);
   const [topics, setTopics] = useState(null);
   const [open, setOpen] = useState(false);
   const [error, setError] = useState('');
@@ -198,15 +223,25 @@ function SubjectCard({ subject }) {
   };
 
   return (
-    <div className={card}>
-      <button onClick={toggle} className="w-full text-left" aria-expanded={open}>
-        <span aria-hidden="true" className="mb-3 flex h-10 w-10 items-center justify-center rounded-md bg-primary-soft text-sm font-bold text-primary">{badgeFor(subject)}</span>
-        <h2 className="text-lg font-semibold">{subject.title}</h2>
-        <p className="text-sm text-muted">{subject.description}</p>
-        <p className="mt-2 text-xs text-primary">{subject.topicCount} topics <span aria-hidden="true">{open ? "▲" : "▼"}</span></p>
+    <div className={`${card} lift p-0`}>
+      <button onClick={toggle} className="flex w-full flex-col rounded-[var(--radius-card)] p-5 text-left" aria-expanded={open}>
+        {/* Title first in the DOM so the button name starts with it; the badge row is moved up visually. */}
+        <h3 className="text-lg">{subject.title}</h3>
+        <p className="mt-1 text-sm text-muted">{subject.description}</p>
+        <span className="order-first mb-4 flex items-center justify-between">
+          <span aria-hidden="true" className={`flex h-11 w-11 items-center justify-center rounded-xl font-display text-sm font-bold ${TONES[tone]}`}>{badgeFor(subject)}</span>
+          <span className="rounded-full bg-sunken px-2.5 py-1 text-xs font-medium text-muted">{subject.topicCount} topics <span aria-hidden="true">{open ? '▲' : '▼'}</span></span>
+        </span>
       </button>
+      <div className="px-5 pb-5">
+        <div className="mb-1.5 flex justify-between text-xs text-muted">
+          <span>{graded ? `${graded} of ${subject.topicCount} topics graded` : 'Not started'}</span>
+          {pct !== null && <span className="font-medium tabular-nums text-text">{pctText(pct)}</span>}
+        </div>
+        <Bar value={pct ?? 0} label={`${subject.title}: ${pct === null ? 'no graded topics yet' : pctText(pct)}`} />
+      </div>
       {open && (
-        <ul className="mt-4 space-y-3 border-t border-border pt-4">
+        <ul className="space-y-4 border-t border-border px-5 py-4">
           {error && <li role="alert" className="alert">{error}</li>}
           {!topics && !error && <li className="text-sm text-muted">Loading topics…</li>}
           {topics?.map((t) => (

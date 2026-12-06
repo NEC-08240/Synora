@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { clampPct, facultyRuleLabel, flaggedStudents, loadBatchAlerts, loadBatchTopics, loadBatches, loadMyProgress, loadMyRecommendations, pctText, recommendationLink, ruleLabel } from '../src/progress.js';
+import { clampPct, facultyRuleLabel, flaggedStudents, loadBatchAlerts, loadBatchTopics, loadBatches, loadMyProgress, loadMyRecommendations, pctText, recommendationLink, ruleLabel, subjectProgress } from '../src/progress.js';
 
 const reply = (body) => {
   const calls = [];
@@ -69,4 +69,10 @@ test('faculty alerts: loader endpoint, labels, flattening', async () => {
   assert.equal(facultyRuleLabel('X'), 'Flagged');
   const rows = flaggedStudents([{ batchName: 'A', alerts: [{ studentId: 1, rule: 'INACTIVE' }] }, { batchName: 'B', alerts: null }]);
   assert.deepEqual(rows, [{ studentId: 1, rule: 'INACTIVE', batchName: 'A' }]);
+});
+
+test('subjectProgress counts graded topics and averages them per subject', () => {
+  const rows = [{ subjectId: 1, aggregateScorePct: 60 }, { subjectId: '1', aggregateScorePct: 80 }, { subjectId: 1, aggregateScorePct: null }, { subjectId: 2, aggregateScorePct: 10 }];
+  assert.deepEqual(subjectProgress(rows, 1), { graded: 2, pct: 70 });
+  assert.deepEqual(subjectProgress(null, 1), { graded: 0, pct: null });
 });

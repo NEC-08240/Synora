@@ -32,6 +32,11 @@ export const overallPct = (rows) => {
   const scores = (rows ?? []).map((r) => r.aggregateScorePct).filter((v) => typeof v === 'number' && Number.isFinite(v));
   return scores.length ? scores.reduce((a, b) => a + b, 0) / scores.length : null;
 };
+/** Graded topics and their mean for one subject, for the hub course cards. String/number ids compare loosely. */
+export const subjectProgress = (rows, subjectId) => {
+  const mine = (rows ?? []).filter((r) => String(r.subjectId) === String(subjectId));
+  return { graded: mine.filter((r) => typeof r.aggregateScorePct === 'number').length, pct: overallPct(mine) };
+};
 export const topRecommendations = (rows, n = 3) => (Array.isArray(rows) ? rows.slice(0, n) : []);
 
 export const WEAK_TOPIC_PCT = 60;

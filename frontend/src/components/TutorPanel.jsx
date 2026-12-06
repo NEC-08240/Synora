@@ -275,7 +275,7 @@ export default function TutorPanel({ lessonId, lessonTitle, focusOnMount = false
       <div className="min-h-0 flex-1 space-y-3 overflow-auto p-4 text-sm" aria-live="polite">
         {messages.length === 0 && <p className="text-muted">Ask a question about this lesson. The tutor connects when you send your first message.</p>}
         {messages.map((m) => (
-          <p key={m.id} className={`whitespace-pre-wrap max-w-[85%] rounded-2xl px-3.5 py-2.5 leading-relaxed ${m.role === 'user' ? 'ml-auto rounded-br-md bg-primary text-white' : 'mr-auto rounded-bl-md border border-border bg-surface'}`}>
+          <p key={m.id} className={`whitespace-pre-wrap max-w-[85%] rounded-2xl px-3.5 py-2.5 leading-relaxed ${m.role === 'user' ? 'ml-auto rounded-br-md bg-primary text-white' : 'mr-auto rounded-bl-md bg-sunken'}`}>
             {m.text}
           </p>
         ))}
@@ -310,7 +310,7 @@ export default function TutorPanel({ lessonId, lessonTitle, focusOnMount = false
           {canUseMic && (
             <button
               type="button"
-              className={micOn ? btn : 'inline-flex items-center justify-center rounded-lg border border-input-border bg-surface px-4 py-2 text-sm font-semibold text-text hover:bg-sunken disabled:opacity-50'}
+              className={micOn ? btn : 'inline-flex items-center justify-center rounded-full border border-input-border bg-surface px-4 py-2 text-sm font-semibold text-text hover:bg-sunken disabled:opacity-50'}
               aria-pressed={micOn}
               aria-label={micOn ? 'Stop talking to the tutor' : 'Talk to the tutor'}
               onClick={toggleMic}

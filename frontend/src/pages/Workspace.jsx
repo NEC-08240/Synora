@@ -34,9 +34,9 @@ function LessonNav({ lesson }) {
       .catch(() => { if (!ignore) setNext(null); }); // optional shortcut: the hub still works
     return () => { ignore = true; };
   }, [lesson.topicId, lesson.lessonId]);
-  const link = 'text-primary hover:underline';
+  const link = 'rounded-full px-2.5 py-1 font-medium text-primary hover:bg-primary-soft';
   return (
-    <nav aria-label="Lesson navigation" className="flex flex-wrap justify-between gap-x-4 gap-y-1 border-b border-border px-5 py-2 text-sm">
+    <nav aria-label="Lesson navigation" className="flex flex-wrap justify-between gap-x-4 gap-y-1 border-b border-border px-3 py-2 text-sm">
       <Link to="/learn" className={link}>Back to the hub</Link>
       {next && <Link to={`/learn/lessons/${next.lessonId}`} className={link}>Next lesson: {next.title}</Link>}
       {next === null && <Link to={`/learn/topics/${lesson.topicId}/activities`} className={link}>Done? Try the topic assessments</Link>}
@@ -77,7 +77,7 @@ function WorkspaceLesson({ lessonId }) {
 
   return (
     <Shell title={lesson.title} full>
-      <div className="flex h-full min-h-0 flex-col lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_minmax(0,0.8fr)]">
+      <div className="flex h-full min-h-0 flex-col lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_minmax(0,0.8fr)] lg:gap-2 lg:p-2">
         {/* One h1 that stays in the outline whichever pane or tab is showing (the visible title below repeats it). */}
         <h1 className="sr-only">{lesson.title}</h1>
         {/* Below lg the three panes become full-height tabs; at lg and up they sit side by side. */}
@@ -96,7 +96,7 @@ function WorkspaceLesson({ lessonId }) {
             </button>
           ))}
         </div>
-        <section id="pane-Lesson" role="tabpanel" aria-labelledby="pane-tab-Lesson" className={`${paneClass(pane, 'Lesson')} border-r border-border bg-surface`} aria-label="Lesson content">
+        <section id="pane-Lesson" role="tabpanel" aria-labelledby="pane-tab-Lesson" className={`${paneClass(pane, 'Lesson')} bg-surface lg:overflow-hidden lg:rounded-2xl lg:shadow-[var(--shadow-card)]`} aria-label="Lesson content">
           <LessonNav lesson={lesson} />
           <div role="tablist" className="flex gap-2 border-b border-border px-5">
             {TABS.map((t) => (
@@ -115,7 +115,7 @@ function WorkspaceLesson({ lessonId }) {
           <div role="tabpanel" tabIndex={0} aria-label={tab} className="min-h-0 flex-1 overflow-auto px-6 py-6">
             {tab === 'Theory' && (
               <>
-                <p aria-hidden="true" className="mb-4 max-w-[68ch] text-2xl font-semibold tracking-tight">{lesson.title}</p>
+                <p aria-hidden="true" className="mb-5 max-w-[68ch] font-display text-[1.75rem] font-semibold leading-tight tracking-tight">{lesson.title}</p>
                 {/* Markdown rendered to React elements, never HTML: content is faculty-authored but still untrusted. */}
                 <div className="max-w-[68ch] text-[15px] leading-7">{renderLessonMarkdown(lesson.contentBody, { title: lesson.title })}</div>
               </>
@@ -138,10 +138,10 @@ function WorkspaceLesson({ lessonId }) {
             )}
           </div>
         </section>
-        <div id="pane-Practice" role="tabpanel" aria-labelledby="pane-tab-Practice" className={`${paneClass(pane, 'Practice')} border-r border-border bg-surface`}>
+        <div id="pane-Practice" role="tabpanel" aria-labelledby="pane-tab-Practice" className={`${paneClass(pane, 'Practice')} bg-surface lg:overflow-hidden lg:rounded-2xl lg:shadow-[var(--shadow-card)]`}>
           <PracticePanel lesson={lesson} />
         </div>
-        <div id="pane-Tutor" role="tabpanel" aria-labelledby="pane-tab-Tutor" className={paneClass(pane, 'Tutor')}>
+        <div id="pane-Tutor" role="tabpanel" aria-labelledby="pane-tab-Tutor" className={`${paneClass(pane, 'Tutor')} bg-surface lg:overflow-hidden lg:rounded-2xl lg:shadow-[var(--shadow-card)]`}>
           <TutorPanel key={lessonId} lessonId={Number(lessonId)} lessonTitle={lesson.title} focusOnMount={openTutor} />
         </div>
       </div>

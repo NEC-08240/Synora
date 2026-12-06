@@ -1,12 +1,16 @@
 @import "tailwindcss";
 
+/* Self-hosted variable fonts (SIL OFL 1.1, licences in public/fonts). Display: Bricolage Grotesque; text: Geist. */
+@font-face { font-family: "Bricolage Grotesque"; src: url("/fonts/bricolage-grotesque.woff2") format("woff2"); font-weight: 200 800; font-display: swap; }
+@font-face { font-family: "Geist"; src: url("/fonts/geist.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+
 /* docs/ui-design/design-tokens.md; grey theme per Synora-ops/design/light-redesign-plan.md */
 @theme {
-  --color-canvas: #F4F5F7;
-  --color-sunken: #EBEDF0;
+  --color-canvas: #F2F3F5;
+  --color-sunken: #E9EBEE;
   --color-primary-soft: #E4EFF2;
   --color-surface: #FFFFFF;
-  --color-border: #DFE2E6;
+  --color-border: #E3E6EA;
   --color-input-border: #8C959F;
   --color-primary: #1D6678;
   --color-primary-hover: #17535F;
@@ -21,9 +25,12 @@
   --color-code-error: #FF7B72;
   --color-code-success: #56D364;
   --color-code-accent: #7CC4D6;
-  --font-sans: "Inter", system-ui, sans-serif;
-  --radius-card: 14px;
-  --shadow-card: 0 1px 2px rgb(16 24 40 / 0.04), 0 1px 3px rgb(16 24 40 / 0.06);
+  --font-sans: "Geist", system-ui, sans-serif;
+  --font-display: "Bricolage Grotesque", "Geist", system-ui, sans-serif;
+  --radius-card: 18px;
+  /* Layered, borderless elevation: a hairline ring plus a soft drop. */
+  --shadow-card: 0 0 0 1px rgb(16 24 40 / 0.05), 0 1px 2px rgb(16 24 40 / 0.04), 0 6px 16px -6px rgb(16 24 40 / 0.08);
+  --shadow-raised: 0 0 0 1px rgb(16 24 40 / 0.06), 0 2px 4px rgb(16 24 40 / 0.05), 0 16px 32px -12px rgb(16 24 40 / 0.16);
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
 }
 
@@ -31,8 +38,11 @@
 html, body, #root { height: 100%; }
 body { @apply bg-canvas text-text font-sans antialiased; }
 
-h1, h2, h3 { font-weight: 600; letter-spacing: -0.011em; }
-h1 { letter-spacing: -0.02em; }
+/* Type scale: display face for headings, tight tracking; body text 15px Geist. */
+body { font-size: 0.9375rem; line-height: 1.55; font-feature-settings: "ss01", "cv11"; }
+h1, h2, h3 { font-family: var(--font-display); font-weight: 600; letter-spacing: -0.015em; line-height: 1.2; text-wrap: balance; }
+h1 { letter-spacing: -0.03em; font-weight: 650; }
+.eyebrow { font-family: var(--font-mono); font-size: 0.6875rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-muted); }
 :focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
 
 /* Shared alert: white surface, 1px border, 4px left bar in the status colour. */
@@ -70,3 +80,16 @@ a, button, input, select, textarea { transition: color 160ms ease, background-co
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }
 table th { font-weight: 600; }
+/* Dense staff tables: quiet uppercase headers, hairline rows, hover tint. */
+table thead th { font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--color-muted); }
+table tbody tr { transition: background-color 120ms ease; }
+table tbody tr:hover { background: #F7F8FA; }
+
+/* Entrance: content rises in once per page; reduced motion removes it via the rule above. */
+.rise { animation: rise 420ms cubic-bezier(.2,.7,.2,1) both; }
+.rise-2 { animation-delay: 60ms; } .rise-3 { animation-delay: 120ms; }
+@keyframes rise { from { opacity: 0; transform: translateY(6px); } }
+.lift { transition: transform 180ms ease, box-shadow 180ms ease; }
+.lift:hover { transform: translateY(-2px); box-shadow: var(--shadow-raised); }
+/* Hero surface: teal wash over the grey canvas, used once per screen. */
+.hero-wash { background: radial-gradient(120% 140% at 0% 0%, #DCEBEF 0%, #EEF4F6 45%, #FFFFFF 100%); }
