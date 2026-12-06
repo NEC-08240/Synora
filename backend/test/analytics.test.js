@@ -123,3 +123,16 @@ test('faculty analytics: students 403, unknown batch 404, unassigned faculty 404
     await query('DELETE FROM dbo.Batches WHERE BatchId=@b', { b: BatchId });
   }
 });
+
+test('faculty alerts: flags the batch student with rule and detail; admin sees the same; student 403', async () => {
+  const path = `/api/v1/analytics/batches/${stu.BatchId}/alerts`;
+  const res = await api('GET', path, { cookie: faculty });
+  assert.equal(res.status, 200);
+  const row = res.body.find((r) => r.studentId === stu.UserId && r.rule === 'FOCUS_LOSS');
+  assert.ok(row, 'tab-switch student is flagged');
+  assert.deepEqual(Object.keys(row).sort(), ['detail', 'rule', 'studentId', 'studentName']);
+  assert.ok(row.studentName);
+  assert.ok(!res.body.some((r) => r.rule === 'LOW_SCORE' && r.studentId === stu.UserId), '52.5% is not weak');
+  assert.deepEqual((await api('GET', path, { cookie: admin })).body, res.body);
+  assert.equal((await api('GET', path, { cookie: student })).status, 403);
+});

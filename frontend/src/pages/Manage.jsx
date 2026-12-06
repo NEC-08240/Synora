@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { api } from '../api.js';
 import { useAuth } from '../auth.jsx';
 import { loadQueue } from '../grading.js';
-import { loadBatchTopics, loadBatches, pctText, weakTopics } from '../progress.js';
+import { facultyRuleLabel, flaggedStudents, loadBatchAlerts, loadBatchTopics, loadBatches, pctText, weakTopics } from '../progress.js';
 import Shell, { PageHeader, Skeleton, btn, card } from '../components/Shell.jsx';
 
 const MAX_BATCHES = 8; // analytics is one request per batch; keep the landing page light
@@ -13,9 +13,16 @@ const subtle = 'text-sm text-muted';
 /** Batches this user can see plus each one's topic analytics. Faculty analytics 404s for batches they are not assigned to, so those are dropped. */
 async function loadOverview(isAdmin) {
   const batches = (await loadBatches()).filter((b) => b.status !== 'Archived').slice(0, MAX_BATCHES);
-  const settled = await Promise.allSettled(batches.map((b) => loadBatchTopics(b.batchId)));
+  const [settled, alertsSettled] = await Promise.all([
+    Promise.allSettled(batches.map((b) => loadBatchTopics(b.batchId))),
+    Promise.allSettled(batches.map((b) => loadBatchAlerts(b.batchId))),
+  ]);
   return batches
-    .map((batch, i) => ({ batch, topics: settled[i].status === 'fulfilled' ? settled[i].value : null }))
+    .map((batch, i) => ({
+      batch,
+      topics: settled[i].status === 'fulfilled' ? settled[i].value : null,
+      alerts: alertsSettled[i].status === 'fulfilled' ? alertsSettled[i].value : [],
+    }))
     .filter((r) => isAdmin || r.topics);
 }
 
@@ -41,7 +48,7 @@ function ToGrade({ queue }) {
         {queue.slice(0, QUEUE_PREVIEW).map((q) => (
           <li key={q.submissionId} className="py-2 text-sm">
             <Link to={`/manage/submissions/${q.submissionId}`} className="font-medium text-primary hover:underline">{q.studentName}</Link>
-            <span className="text-muted"> · {q.activityTitle}</span>
+            <span className="text-muted"> Â· {q.activityTitle}</span>
           </li>
         ))}
       </ul>
@@ -51,23 +58,34 @@ function ToGrade({ queue }) {
 
 function Attention({ rows }) {
   if (!rows) return <Skeleton rows={1} className="h-24" />;
+  const flagged = flaggedStudents(rows.map(({ batch, alerts }) => ({ batchName: batch.name, alerts })));
   const weak = weakTopics(rows.flatMap(({ batch, topics }) => (topics ?? []).map((t) => ({ ...t, batchName: batch.name }))));
   return (
     <>
-      {weak.length === 0
-        ? <p role="status" className="text-muted">No topic is averaging below 60% yet.</p>
-        : (
+      {flagged.length > 0 && (
+        <ul className="divide-y divide-border">
+          {flagged.slice(0, 5).map((a) => (
+            <li key={`${a.studentId}-${a.rule}-${a.batchName}`} className="py-2 text-sm">
+              <span className="font-medium">{a.studentName}</span>
+              <span className="text-muted"> · {a.batchName} · </span>
+              <span className="font-medium">{facultyRuleLabel(a.rule)}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {flagged.length === 0 && weak.length === 0 && <p role="status" className="text-muted">No student or topic needs attention yet.</p>}
+      {flagged.length === 0 && weak.length > 0 && (
           <ul className="divide-y divide-border">
             {weak.slice(0, 5).map((t) => (
               <li key={`${t.batchName}-${t.topicId}`} className="py-2 text-sm">
                 <span className="font-medium">{t.topicTitle}</span>
-                <span className="text-muted"> · {t.batchName} · </span>
+                <span className="text-muted"> Â· {t.batchName} Â· </span>
                 <span className="font-medium tabular-nums">{pctText(t.avgScorePct)}</span>
               </li>
             ))}
           </ul>
-        )}
-      <p className={`mt-3 ${subtle}`}>Showing weak topics by batch. Student-level alerts (low score, inactive, tab switching) are not available to faculty yet.</p>
+      )}
+      <p className={`mt-3 ${subtle}`}>{flagged.length > 0 ? 'Students flagged for low score, inactivity or tab switching.' : 'No students flagged. Showing weak topics by batch.'}</p>
     </>
   );
 }
@@ -84,7 +102,7 @@ function Batches({ rows }) {
         return (
           <li key={batch.batchId} className="flex flex-wrap items-baseline justify-between gap-x-4 py-2 text-sm">
             <span className="font-medium">{batch.name}</span>
-            <span className="text-muted">{batch.studentCount ?? 0} students · {subjects.size} {subjects.size === 1 ? "subject" : "subjects"} · avg {pctText(avg, 'none yet')}</span>
+            <span className="text-muted">{batch.studentCount ?? 0} students Â· {subjects.size} {subjects.size === 1 ? "subject" : "subjects"} Â· avg {pctText(avg, 'none yet')}</span>
           </li>
         );
       })}

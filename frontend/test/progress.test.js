@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { clampPct, loadBatchTopics, loadBatches, loadMyProgress, loadMyRecommendations, pctText, recommendationLink, ruleLabel } from '../src/progress.js';
+import { clampPct, facultyRuleLabel, flaggedStudents, loadBatchAlerts, loadBatchTopics, loadBatches, loadMyProgress, loadMyRecommendations, pctText, recommendationLink, ruleLabel } from '../src/progress.js';
 
 const reply = (body) => {
   const calls = [];
@@ -59,4 +59,14 @@ test('weakTopics keeps scored topics under the threshold, weakest first', () => 
   const rows = [{ topicId: 1, avgScorePct: 55 }, { topicId: 2, avgScorePct: null }, { topicId: 3, avgScorePct: 20 }, { topicId: 4, avgScorePct: 90 }];
   assert.deepEqual(weakTopics(rows).map((r) => r.topicId), [3, 1]);
   assert.deepEqual(weakTopics(null), []);
+});
+
+test('faculty alerts: loader endpoint, labels, flattening', async () => {
+  const calls = reply([]);
+  await loadBatchAlerts(7);
+  assert.equal(calls[0], '/api/v1/analytics/batches/7/alerts');
+  assert.equal(facultyRuleLabel('FOCUS_LOSS'), 'Tab switching');
+  assert.equal(facultyRuleLabel('X'), 'Flagged');
+  const rows = flaggedStudents([{ batchName: 'A', alerts: [{ studentId: 1, rule: 'INACTIVE' }] }, { batchName: 'B', alerts: null }]);
+  assert.deepEqual(rows, [{ studentId: 1, rule: 'INACTIVE', batchName: 'A' }]);
 });
