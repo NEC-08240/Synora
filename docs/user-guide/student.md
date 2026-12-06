@@ -24,8 +24,9 @@ Select **Synora** at the top left to return to the Hub from any page.
 
 The Learning Hub shows the subjects allocated to your batch.
 
-1. Find the subject you want and select it to expand its topics (for example "9 topics").
-2. Under a topic, select a lesson to read it.
+1. Find the subject you want.
+2. Open a topic.
+3. Select a lesson to read it.
 
 Only published content appears. If a subject shows "No published lessons yet", your instructor has not published the lesson.
 
@@ -33,9 +34,9 @@ Only published content appears. If a subject shows "No published lessons yet", y
 
 The lesson workspace has three panes:
 
-- **Lesson content.** Tabs for **Theory**, **Objectives** and **Resources**.
+- **Lesson content.** The lesson text and its resources.
 - **Practice.** A code editor and a **Run** button. Choose C, C++ or SQL in the **Language** list.
-- **Synora AI.** A text chat with the AI tutor. Select **Start tutor session** first, then type in **Message to the tutor**.
+- **Synora AI.** A text chat with the AI tutor. Type in **Message to the tutor**.
 
 Select **Back to the hub** to leave the workspace.
 
@@ -67,9 +68,9 @@ The page shows "Submitted" after you submit.
 
 ### Coding and SQL tasks
 
-1. Open the task. The page shows the instructions and a practice panel.
-2. Write your code or query. Select **Run** to test it first.
-3. Select **Submit**.
+1. Open the task.
+2. Write your code or query. Use the practice panel to test it first.
+3. Submit it.
 4. The system runs your answer against the test cases or setup script and shows the score.
 
 ### Assignment (written answer)
