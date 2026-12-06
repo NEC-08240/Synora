@@ -296,6 +296,11 @@ Mounted at `/api/v1` next to the assessment router. Rule semantics: [ADR 0006](.
 - Response 200: `[ { "topicId", "topicTitle", "subjectId", "subjectTitle", "avgScorePct" (mean of students' progress, null if none), "submissionCount" (all attempts by the batch's students) } ]` for Published topics.
 - Errors: 404 `Batch not found` (unknown batch, batch with no allocation, or faculty not assigned in it).
 
+### GET /api/v1/analytics/batches/:id/alerts
+- Roles and access: same as `/analytics/batches/:id/topics` (assigned Faculty, Administrator; Students 403; 404 `Batch not found`).
+- Read-only: evaluates R1 LOW_SCORE, R2 INACTIVE, R3 FOCUS_LOSS (ADR 0006) for each active student in the batch, without dedupe and without writing rows.
+- Response 200: `[ { "studentId", "studentName", "rule" ("LOW_SCORE"|"INACTIVE"|"FOCUS_LOSS"), "detail" } ]`, ordered by student name. `[]` when nobody is flagged.
+
 ## Not mounted / not implemented
 
 - `POST /api/v1/activities/:id/submissions` is mounted (see above); Assignment text submission (#62) is covered by `backend/test/submissions.test.js`.

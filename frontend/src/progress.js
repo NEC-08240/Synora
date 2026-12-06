@@ -19,6 +19,13 @@ export const loadMyProgress = () => api('GET', '/progress/me');
 export const loadMyRecommendations = () => api('GET', '/recommendations/me');
 export const loadBatches = async () => (await api('GET', '/batches')).batches;
 export const loadBatchTopics = (batchId) => api('GET', `/analytics/batches/${encodeURIComponent(batchId)}/topics`);
+export const loadBatchAlerts = (batchId) => api('GET', `/analytics/batches/${encodeURIComponent(batchId)}/alerts`);
+
+const FACULTY_RULE_LABELS = { LOW_SCORE: 'Low score', INACTIVE: 'Inactive', FOCUS_LOSS: 'Tab switching' };
+export const facultyRuleLabel = (code) => FACULTY_RULE_LABELS[code] ?? 'Flagged';
+/** Flatten per-batch alerts ({ batchName, alerts }) into list rows, keeping the API order. */
+export const flaggedStudents = (groups) =>
+  (groups ?? []).flatMap(({ batchName, alerts }) => (alerts ?? []).map((a) => ({ ...a, batchName })));
 
 /** Mean of the topic scores that exist; null when nothing is graded yet. */
 export const overallPct = (rows) => {

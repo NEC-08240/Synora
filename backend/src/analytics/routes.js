@@ -4,7 +4,7 @@ import { notFound } from '../http.js';
 import { idParam } from '../validate.js';
 import { requireRole } from '../auth/middleware.js';
 import { ROLE } from '../auth/roles.js';
-import { refreshStudent } from './service.js';
+import { batchAlerts, refreshStudent } from './service.js';
 
 export const analyticsRouter = Router();
 
@@ -57,4 +57,16 @@ analyticsRouter.get('/analytics/batches/:id/topics', requireRole(ROLE.FACULTY, R
     topicId: r.TopicId, topicTitle: r.Title, subjectId: r.SubjectId, subjectTitle: r.SubjectTitle,
     avgScorePct: r.AvgScorePct == null ? null : Math.round(r.AvgScorePct * 100) / 100, submissionCount: r.SubmissionCount,
   })));
+});
+
+// Same access as /topics: faculty only for batches they are assigned to (else 404), admin any allocated batch. Read-only.
+analyticsRouter.get('/analytics/batches/:id/alerts', requireRole(ROLE.FACULTY, ROLE.ADMIN), async (req, res) => {
+  const batchId = idParam(req.params.id);
+  const facultyId = req.user.RoleName === ROLE.FACULTY ? req.user.UserId : null;
+  const assigned = await queryOne(
+    `SELECT 1 AS ok FROM dbo.FacultyAssignments fa WHERE fa.BatchId = @b AND (@f IS NULL OR fa.FacultyId = @f)`,
+    { b: batchId, f: facultyId },
+  );
+  if (!assigned) throw notFound('Batch not found');
+  res.json(await batchAlerts(batchId));
 });
