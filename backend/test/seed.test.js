@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { after } from 'node:test';
-import { assertSeedAllowed, DEMO_ACTIVITIES, syncCourseContent } from '../scripts/seed.js';
+import { assertSeedAllowed, DEMO_ACTIVITIES, DEMO_BATCHES, DEMO_STUDENTS, syncCourseContent } from '../scripts/seed.js';
 import { closePool, query, queryOne } from '../src/db.js';
 
 const VALID_ENV = Object.freeze({ NODE_ENV: 'development', ALLOW_SEED: '1', SEED_PASSWORD: 'correct-horse-9' });
@@ -32,6 +32,13 @@ test('demo activities cover Quiz, Coding C, Coding C++, SQL and Assignment with 
   assert.equal(new Set(DEMO_ACTIVITIES.map((a) => a.title)).size, DEMO_ACTIVITIES.length);
   for (const a of DEMO_ACTIVITIES.filter((x) => x.type === 'Coding')) assert.ok(a.testCases.length > 0);
   assert.ok(DEMO_ACTIVITIES.find((a) => a.type === 'SQL').sqlSpec);
+});
+
+test('demo cohort has unique NTTF batches and student emails, each student in a valid batch', () => {
+  assert.equal(new Set(DEMO_BATCHES.map(([n]) => n)).size, DEMO_BATCHES.length);
+  assert.ok(DEMO_BATCHES.every(([n]) => /^DCS 2025 Batch [A-Z]$/.test(n)));
+  assert.equal(new Set(DEMO_STUDENTS.map(([, e]) => e)).size, DEMO_STUDENTS.length);
+  assert.ok(DEMO_STUDENTS.every(([, , b]) => b >= 0 && b < DEMO_BATCHES.length));
 });
 
 test('syncCourseContent refreshes placeholder lessons in place, archives surplus ones and is idempotent', async () => {

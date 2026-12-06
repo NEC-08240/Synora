@@ -1,47 +1,138 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api.js';
+import { useAuth } from '../auth.jsx';
 import { loadQueue } from '../grading.js';
+import { loadBatchTopics, loadBatches, pctText, weakTopics } from '../progress.js';
 import Shell, { PageHeader, Skeleton, btn, card } from '../components/Shell.jsx';
 
-/** Faculty/Admin overview: headline numbers and the subject list linking to activity authoring (SCR-05). */
+const MAX_BATCHES = 8; // analytics is one request per batch; keep the landing page light
+const QUEUE_PREVIEW = 4;
+const subtle = 'text-sm text-muted';
+
+/** Batches this user can see plus each one's topic analytics. Faculty analytics 404s for batches they are not assigned to, so those are dropped. */
+async function loadOverview(isAdmin) {
+  const batches = (await loadBatches()).filter((b) => b.status !== 'Archived').slice(0, MAX_BATCHES);
+  const settled = await Promise.allSettled(batches.map((b) => loadBatchTopics(b.batchId)));
+  return batches
+    .map((batch, i) => ({ batch, topics: settled[i].status === 'fulfilled' ? settled[i].value : null }))
+    .filter((r) => isAdmin || r.topics);
+}
+
+function Card({ id, title, children, action }) {
+  return (
+    <section aria-labelledby={id} className={card}>
+      <div className="mb-3 flex items-baseline justify-between gap-3">
+        <h2 id={id} className="text-lg font-semibold">{title}</h2>
+        {action}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+function ToGrade({ queue }) {
+  if (!queue) return <Skeleton rows={1} className="h-24" />;
+  if (queue.length === 0) return <p role="status" className="text-muted">Nothing waiting. All caught up.</p>;
+  return (
+    <>
+      <p className="text-4xl font-semibold tabular-nums">{queue.length}<span className="ml-2 text-base font-normal text-muted">{queue.length === 1 ? 'submission waiting' : 'submissions waiting'}</span></p>
+      <ul className="mt-3 divide-y divide-border">
+        {queue.slice(0, QUEUE_PREVIEW).map((q) => (
+          <li key={q.submissionId} className="py-2 text-sm">
+            <Link to={`/manage/submissions/${q.submissionId}`} className="font-medium text-primary hover:underline">{q.studentName}</Link>
+            <span className="text-muted"> · {q.activityTitle}</span>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
+function Attention({ rows }) {
+  if (!rows) return <Skeleton rows={1} className="h-24" />;
+  const weak = weakTopics(rows.flatMap(({ batch, topics }) => (topics ?? []).map((t) => ({ ...t, batchName: batch.name }))));
+  return (
+    <>
+      {weak.length === 0
+        ? <p role="status" className="text-muted">No topic is averaging below 60% yet.</p>
+        : (
+          <ul className="divide-y divide-border">
+            {weak.slice(0, 5).map((t) => (
+              <li key={`${t.batchName}-${t.topicId}`} className="py-2 text-sm">
+                <span className="font-medium">{t.topicTitle}</span>
+                <span className="text-muted"> · {t.batchName} · </span>
+                <span className="font-medium tabular-nums">{pctText(t.avgScorePct)}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      <p className={`mt-3 ${subtle}`}>Showing weak topics by batch. Student-level alerts (low score, inactive, tab switching) are not available to faculty yet.</p>
+    </>
+  );
+}
+
+function Batches({ rows }) {
+  if (!rows) return <Skeleton rows={1} className="h-24" />;
+  if (rows.length === 0) return <p role="status" className="text-muted">No batches assigned to you yet.</p>;
+  return (
+    <ul className="divide-y divide-border">
+      {rows.map(({ batch, topics }) => {
+        const scored = (topics ?? []).filter((t) => typeof t.avgScorePct === 'number');
+        const subjects = new Set((topics ?? []).map((t) => t.subjectTitle));
+        const avg = scored.length ? scored.reduce((a, t) => a + t.avgScorePct, 0) / scored.length : null;
+        return (
+          <li key={batch.batchId} className="flex flex-wrap items-baseline justify-between gap-x-4 py-2 text-sm">
+            <span className="font-medium">{batch.name}</span>
+            <span className="text-muted">{batch.studentCount ?? 0} students · {subjects.size} {subjects.size === 1 ? "subject" : "subjects"} · avg {pctText(avg, 'none yet')}</span>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/** Faculty/Admin landing: grading queue, weak topics, batches, quick links, then the subject list (SCR-05). */
 export default function Manage() {
+  const { user } = useAuth();
+  const isAdmin = user?.role === 'Administrator';
   const [subjects, setSubjects] = useState(null);
   const [queue, setQueue] = useState(null);
+  const [rows, setRows] = useState(null);
   const [error, setError] = useState('');
   useEffect(() => {
     let ignore = false;
     api('GET', '/subjects')
       .then((d) => { if (!ignore) setSubjects(d.subjects); })
       .catch((e) => { if (!ignore) setError(e.message); });
-    loadQueue().then((d) => { if (!ignore && Array.isArray(d)) setQueue(d); }).catch(() => {});
+    loadQueue().then((d) => { if (!ignore) setQueue(Array.isArray(d) ? d : []); }).catch(() => { if (!ignore) setQueue([]); });
+    loadOverview(isAdmin).then((r) => { if (!ignore) setRows(r); }).catch(() => { if (!ignore) setRows([]); });
     return () => { ignore = true; };
-  }, []);
-  const topics = subjects?.reduce((n, s) => n + (s.topicCount ?? 0), 0);
-  const stats = [
-    ['Subjects', subjects?.length],
-    ['Topics', topics],
-    ['Waiting to grade', queue?.length],
-  ];
+  }, [isAdmin]);
   return (
     <Shell title="Manage">
       <PageHeader title="Overview" actions={<Link to="/manage/grading" className={btn}>Open grading queue</Link>}>
-        Your subjects and the work waiting for you.
+        Who needs your attention today.
       </PageHeader>
-      <dl className="mb-8 grid gap-4 sm:grid-cols-3">
-        {stats.map(([label, value]) => (
-          <div key={label} className={card}>
-            <dt className="text-sm text-muted">{label}</dt>
-            <dd className="mt-1 text-3xl font-semibold tabular-nums">{value ?? '-'}</dd>
-          </div>
-        ))}
-      </dl>
+      <div className="mb-8 grid gap-4 lg:grid-cols-2">
+        <Card id="h-grade" title="To grade" action={<Link to="/manage/grading" className="text-sm font-medium text-primary hover:underline">View all</Link>}><ToGrade queue={queue} /></Card>
+        <Card id="h-attn" title="Needs attention" action={<Link to="/manage/analytics" className="text-sm font-medium text-primary hover:underline">Analytics</Link>}><Attention rows={rows} /></Card>
+        <Card id="h-batches" title="Your batches"><Batches rows={rows} /></Card>
+        <Card id="h-links" title="Quick links">
+          <ul className="grid gap-2 text-sm font-medium text-primary">
+            <li><Link to="/manage/grading" className="hover:underline">Grading queue</Link></li>
+            <li><Link to="/manage/analytics" className="hover:underline">Batch analytics</Link></li>
+            {isAdmin && <li><Link to="/manage/users" className="hover:underline">Users</Link></li>}
+            {isAdmin && <li><Link to="/manage/batches" className="hover:underline">Batches</Link></li>}
+          </ul>
+        </Card>
+      </div>
       <h2 className="mb-3 text-lg font-semibold">Subjects</h2>
       {error && <p role="alert" className="alert">{error}</p>}
       {!subjects && !error && <Skeleton rows={1} className="h-40" />}
       {subjects?.length === 0 && <p role="status" className="text-muted">No subjects yet.</p>}
       {subjects?.length > 0 && (
-        <div className={`${card.replace("p-5", "")} overflow-x-auto`}>
+        <div className={`${card.replace('p-5', '')} overflow-x-auto`}>
           <table className="w-full text-left text-sm">
             <thead className="bg-sunken text-muted">
               <tr>
