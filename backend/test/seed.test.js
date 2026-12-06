@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { assertSeedAllowed, DEMO_ACTIVITIES } from '../scripts/seed.js';
+import { after } from 'node:test';
+import { assertSeedAllowed, DEMO_ACTIVITIES, syncCourseContent } from '../scripts/seed.js';
+import { closePool, query, queryOne } from '../src/db.js';
 
 const VALID_ENV = Object.freeze({ NODE_ENV: 'development', ALLOW_SEED: '1', SEED_PASSWORD: 'correct-horse-9' });
 
@@ -31,3 +33,36 @@ test('demo activities cover Quiz, Coding C, Coding C++, SQL and Assignment with 
   for (const a of DEMO_ACTIVITIES.filter((x) => x.type === 'Coding')) assert.ok(a.testCases.length > 0);
   assert.ok(DEMO_ACTIVITIES.find((a) => a.type === 'SQL').sqlSpec);
 });
+
+test('syncCourseContent refreshes placeholder lessons in place, archives surplus ones and is idempotent', async () => {
+  const title = 'Seed Sync Test 145';
+  const user = await queryOne(`SELECT TOP 1 UserId AS Id FROM dbo.Users`);
+  const subjectId = (await queryOne(
+    `INSERT INTO dbo.Subjects (Title, Description, Status) OUTPUT INSERTED.SubjectId AS Id VALUES (@title, N'x', N'Active')`, { title })).Id;
+  try {
+    const placeholder = (t) => `# ${t}
+
+This lesson body is seed content. Faculty replace it.`;
+    const old = { [title]: [['Old topic', [['Old 1', 'o1', placeholder('Old 1')], ['Old 2', 'o2', placeholder('Old 2')], ['Old 3', 'o3', placeholder('Old 3')]]]] };
+    const ids = await syncCourseContent({ [title]: subjectId }, user.Id, old);
+    const topicId = ids[`${title}|0`];
+    const before = await query(`SELECT LessonId FROM dbo.Lessons WHERE TopicId = @topicId ORDER BY OrderIndex`, { topicId });
+
+    const fresh = { [title]: [['New topic', [['New 1', 'n1', 'REAL BODY 1'], ['New 2', 'n2', 'REAL BODY 2']]]] };
+    for (let i = 0; i < 2; i++) await syncCourseContent({ [title]: subjectId }, user.Id, fresh);
+
+    const rows = await query(`SELECT LessonId, Title, ContentBody, Objectives, Status FROM dbo.Lessons WHERE TopicId = @topicId ORDER BY OrderIndex`, { topicId });
+    assert.equal(rows.length, 3);
+    assert.deepEqual(rows.map((r) => r.LessonId), before.map((r) => r.LessonId));
+    assert.deepEqual(rows.slice(0, 2).map((r) => [r.Title, r.ContentBody, r.Objectives, r.Status]),
+      [['New 1', 'REAL BODY 1', 'n1', 'Published'], ['New 2', 'REAL BODY 2', 'n2', 'Published']]);
+    assert.equal(rows[2].Status, 'Archived');
+    assert.equal((await queryOne(`SELECT Title FROM dbo.Topics WHERE TopicId = @topicId`, { topicId })).Title, 'New topic');
+  } finally {
+    await query(`DELETE FROM dbo.Lessons WHERE TopicId IN (SELECT TopicId FROM dbo.Topics WHERE SubjectId = @subjectId)`, { subjectId });
+    await query(`DELETE FROM dbo.Topics WHERE SubjectId = @subjectId`, { subjectId });
+    await query(`DELETE FROM dbo.Subjects WHERE SubjectId = @subjectId`, { subjectId });
+  }
+});
+
+after(() => closePool());
