@@ -128,6 +128,58 @@ async function seedActivity(a, topicId, by) {
   }
 }
 
+const PLACEHOLDER_MARK = '%This lesson body is seed content%';
+
+/**
+ * Upserts the authored course tree in place, keyed by (Subject, Topic OrderIndex) and (Topic, Lesson OrderIndex),
+ * so re-running the seed refreshes titles/bodies and keeps LessonId/TopicId (progress and events keep their FKs).
+ * Rows past the authored length that still hold the old placeholder body are archived, never deleted.
+ * Overwrites faculty edits to seeded lessons: the seed is for disposable dev/test databases only.
+ */
+export async function syncCourseContent(subjectIds, createdBy, topicsBySubject = TOPICS) {
+  const topicIds = {};
+  for (const [subjectTitle, topics] of Object.entries(topicsBySubject)) {
+    const subjectId = subjectIds[subjectTitle];
+    for (const [tIndex, [topicTitle, lessons]] of topics.entries()) {
+      const topicId = await ensure(
+        `SELECT TopicId AS Id FROM dbo.Topics WHERE SubjectId = @subjectId AND OrderIndex = @orderIndex`,
+        `INSERT INTO dbo.Topics (SubjectId, Title, OrderIndex, Status, CreatedBy) OUTPUT INSERTED.TopicId AS Id
+         VALUES (@subjectId, @title, @orderIndex, N'Published', @by)`,
+        { subjectId, title: topicTitle, orderIndex: tIndex + 1, by: createdBy },
+      );
+      await query(`UPDATE dbo.Topics SET Title = @title, Status = N'Published' WHERE TopicId = @topicId`, { topicId, title: topicTitle });
+      topicIds[`${subjectTitle}|${tIndex}`] = topicId;
+      for (const [lIndex, [lessonTitle, objective, authoredBody]] of lessons.entries()) {
+        const params = { topicId, title: lessonTitle, body: authoredBody, objective, orderIndex: lIndex + 1 };
+        await ensure(
+          `SELECT LessonId AS Id FROM dbo.Lessons WHERE TopicId = @topicId AND OrderIndex = @orderIndex`,
+          `INSERT INTO dbo.Lessons (TopicId, Title, ContentBody, Objectives, OrderIndex, Status) OUTPUT INSERTED.LessonId AS Id
+           VALUES (@topicId, @title, @body, @objective, @orderIndex, N'Published')`,
+          params,
+        );
+        await query(
+          `UPDATE dbo.Lessons SET Title = @title, ContentBody = @body, Objectives = @objective, Status = N'Published'
+           WHERE TopicId = @topicId AND OrderIndex = @orderIndex`,
+          params,
+        );
+      }
+      await query(
+        `UPDATE dbo.Lessons SET Status = N'Archived'
+         WHERE TopicId = @topicId AND OrderIndex > @count AND Status <> N'Archived' AND ContentBody LIKE @mark`,
+        { topicId, count: lessons.length, mark: PLACEHOLDER_MARK },
+      );
+    }
+    // Topics past the authored list: archive when no live lesson remains.
+    await query(
+      `UPDATE t SET Status = N'Archived' FROM dbo.Topics t
+       WHERE t.SubjectId = @subjectId AND t.OrderIndex > @count AND t.Status <> N'Archived'
+         AND NOT EXISTS (SELECT 1 FROM dbo.Lessons l WHERE l.TopicId = t.TopicId AND l.Status <> N'Archived')`,
+      { subjectId, count: topics.length },
+    );
+  }
+  return topicIds;
+}
+
 async function main() {
   assertSeedAllowed(process.env);
   console.log(`Seeding target database ${process.env.DB_NAME} on ${process.env.DB_SERVER}`);
@@ -176,33 +228,7 @@ async function main() {
     );
   }
 
-  const topicIds = {};
-  for (const [subjectTitle, topics] of Object.entries(TOPICS)) {
-    const subjectId = subjectIds[subjectTitle];
-    for (const [tIndex, [topicTitle, lessons]] of topics.entries()) {
-      const topicId = await ensure(
-        `SELECT TopicId AS Id FROM dbo.Topics WHERE SubjectId = @subjectId AND OrderIndex = @orderIndex`,
-        `INSERT INTO dbo.Topics (SubjectId, Title, OrderIndex, Status, CreatedBy) OUTPUT INSERTED.TopicId AS Id
-         VALUES (@subjectId, @title, @orderIndex, N'Published', @by)`,
-        { subjectId, title: topicTitle, orderIndex: tIndex + 1, by: userIds.Faculty },
-      );
-      topicIds[`${subjectTitle}|${tIndex}`] = topicId;
-      for (const [lIndex, [lessonTitle, objective, authoredBody]] of lessons.entries()) {
-        await ensure(
-          `SELECT LessonId AS Id FROM dbo.Lessons WHERE TopicId = @topicId AND OrderIndex = @orderIndex`,
-          `INSERT INTO dbo.Lessons (TopicId, Title, ContentBody, Objectives, OrderIndex, Status) OUTPUT INSERTED.LessonId AS Id
-           VALUES (@topicId, @title, @body, @objective, @orderIndex, N'Published')`,
-          {
-            topicId,
-            title: lessonTitle,
-            body: authoredBody ?? `# ${lessonTitle}\n\n${objective}\n\nThis lesson body is seed content. Faculty replace it from the Authoring Studio (SCR-05).`,
-            objective,
-            orderIndex: lIndex + 1,
-          },
-        );
-      }
-    }
-  }
+  const topicIds = await syncCourseContent(subjectIds, userIds.Faculty);
 
   for (const a of DEMO_ACTIVITIES) await seedActivity(a, topicIds[`${a.subject}|${a.topic}`], userIds.Faculty);
 
