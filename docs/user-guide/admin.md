@@ -44,7 +44,7 @@ Each email must be unique. A duplicate email is refused.
 
 Each user has a status: **Active**, **Suspended** or **Archived**. Only an active user can sign in. A user who is not active sees "Account is not active".
 
-Use the status control on the user row to change it. Suspended and Archived users cannot sign in.
+Use the button in the **Action** column of the user row (for example **Deactivate**) to change it. Suspended and Archived users cannot sign in.
 
 ## 3. Manage batches
 
@@ -52,7 +52,7 @@ Open **Batches** from the Manage page.
 
 1. Under **Create batch**, enter the batch name and the academic year (up to 20 characters).
 2. Select **Create batch**.
-3. Use the status control on a batch row to set it to **Active** or **Archived**.
+3. Use the button in the **Action** column of a batch row (for example **Archive**) to change its status.
 
 ## 4. Assign faculty
 

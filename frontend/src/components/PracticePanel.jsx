@@ -11,9 +11,15 @@ const STARTERS = {
 const LABELS = { c: 'C', cpp: 'C++', sql: 'SQL' };
 
 /** Workspace centre pane: editor, run button, output. Execution happens server-side (see practice-execution.md). */
-export default function PracticePanel() {
-  const [language, setLanguage] = useState('c');
-  const [sources, setSources] = useState(STARTERS);
+export default function PracticePanel({ task = null }) {
+  // task (graded activity view): { activity, onSubmit(source, language) }. Starter code seeds the editor; SQL tasks are SQL only.
+  const taskSql = task?.activity.activityType === 'SQL';
+  const [language, setLanguage] = useState(taskSql ? 'sql' : 'c');
+  const [sources, setSources] = useState(() => {
+    const starter = task?.activity.starterCode;
+    return starter ? { ...STARTERS, [taskSql ? 'sql' : 'c']: starter } : STARTERS;
+  });
+  const [submitting, setSubmitting] = useState(false);
   const [stdin, setStdin] = useState('');
   const [status, setStatus] = useState(null); // { code, sql } runner availability
   const [result, setResult] = useState(null);
@@ -48,6 +54,11 @@ export default function PracticePanel() {
     }
   };
 
+  const submit = async () => {
+    setSubmitting(true);
+    try { await task.onSubmit(sources[language], language); } finally { setSubmitting(false); }
+  };
+
   return (
     <section className="flex h-full min-h-0 flex-col" aria-label="Practice workspace">
       <div className="flex items-center gap-2 border-b border-border bg-surface px-3 py-2">
@@ -58,11 +69,12 @@ export default function PracticePanel() {
           onChange={(e) => { setLanguage(e.target.value); setResult(null); setError(''); }}
           className="rounded border border-input-border bg-surface px-2 py-1 text-sm"
         >
-          {Object.keys(LABELS).map((k) => <option key={k} value={k}>{LABELS[k]}</option>)}
+          {Object.keys(LABELS).filter((k) => !task || (taskSql ? k === 'sql' : k !== 'sql')).map((k) => <option key={k} value={k}>{LABELS[k]}</option>)}
         </select>
         <button onClick={run} disabled={busy || !available} className={`${btn} ml-auto py-1.5`}>
           {busy ? 'Running…' : 'Run'}
         </button>
+        {task && <button onClick={submit} disabled={submitting} className={`${btn} py-1.5`}>{submitting ? 'Submitting…' : 'Submit'}</button>}
       </div>
       {status && !available && (
         <p role="status" className="border-b border-border px-3 py-2 text-xs text-warning">
