@@ -60,7 +60,7 @@ Base URL: `/api/v1`. All request and response bodies are JSON. Implemented in `b
 | POST | `/subjects/:id/topics` | Faculty (allocated), Admin | `{ title, orderIndex }` → `201 { topic }` (status `Draft`) |
 | PATCH | `/topics/:id` | Faculty (allocated), Admin | `{ title?, orderIndex?, status? }` |
 | GET | `/topics/:id/lessons` | all | `{ lessons: [{ lessonId, topicId, title, objectives, orderIndex, status }] }` |
-| GET | `/lessons/:id` | all | `{ lesson: { …, contentBody, resources: [{ resourceId, resourceType, title, url, orderIndex }] } }`. For students, inserts a `LearningActivity` row `LessonViewed`. |
+| GET | `/lessons/:id` | all | `{ lesson: { …, contentBody, subjectTitle, starter: { language, code } | null, resources: [{ resourceId, resourceType, title, url, orderIndex }] } }`. `starter` is parsed from the "Starter code" fence in `contentBody`. For students, inserts a `LearningActivity` row `LessonViewed`. |
 | POST | `/topics/:id/lessons` | Faculty (allocated), Admin | `{ title, contentBody, objectives?, orderIndex }` → `201 { lesson }` |
 | PATCH | `/lessons/:id` | Faculty (allocated), Admin | `{ title?, contentBody?, objectives?, orderIndex?, status? }` |
 | POST | `/lessons/:id/resources` | Faculty (allocated), Admin | `{ resourceType (Image/Video/Link), title, url (http/https), orderIndex }` → `201 { resource }` |
