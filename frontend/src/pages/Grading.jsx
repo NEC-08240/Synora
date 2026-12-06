@@ -23,7 +23,7 @@ function SubmissionTable({ rows, showActivity }) {
     <section aria-labelledby="h-sub" tabIndex={0} className={`${card} overflow-x-auto`}>
       <h2 id="h-sub" className="sr-only">Submissions</h2>
       <table className="w-full text-left text-sm">
-        <thead className="text-muted">
+        <thead className="text-muted [&_th]:font-medium">
           <tr>
             <th scope="col" className="py-2 pr-4">Student</th>
             {showActivity && <th scope="col" className="py-2 pr-4">Activity</th>}

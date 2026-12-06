@@ -110,7 +110,7 @@ export function AdminUsers() {
         <section aria-labelledby="h-users" tabIndex={0} className={`${card} overflow-x-auto`}>
           <h2 id="h-users" className="sr-only">Users</h2>
           <table className="w-full text-left text-sm">
-            <thead className="text-muted"><tr>
+            <thead className="text-muted [&_th]:font-medium"><tr>
               <th scope="col" className="py-2 pr-4">Name</th><th scope="col" className="py-2 pr-4">Email</th><th scope="col" className="py-2 pr-4">Role</th>
               <th scope="col" className="py-2 pr-4">Status</th><th scope="col" className="py-2">Action</th>
             </tr></thead>
@@ -177,7 +177,7 @@ export function AdminBatches() {
         <section aria-labelledby="h-batches" tabIndex={0} className={`${card} overflow-x-auto`}>
           <h2 id="h-batches" className="sr-only">Batches</h2>
           <table className="w-full text-left text-sm">
-            <thead className="text-muted"><tr>
+            <thead className="text-muted [&_th]:font-medium"><tr>
               <th scope="col" className="py-2 pr-4">Batch</th><th scope="col" className="py-2 pr-4">Year</th><th scope="col" className="py-2 pr-4">Students</th>
               <th scope="col" className="py-2 pr-4">Status</th><th scope="col" className="py-2">Action</th>
             </tr></thead>
@@ -249,7 +249,7 @@ export function AdminAssignments() {
         <section aria-labelledby="h-asg" tabIndex={0} className={`${card} overflow-x-auto`}>
           <h2 id="h-asg" className="sr-only">Assignments</h2>
           <table className="w-full text-left text-sm">
-            <thead className="text-muted"><tr>
+            <thead className="text-muted [&_th]:font-medium"><tr>
               <th scope="col" className="py-2 pr-4">Batch</th><th scope="col" className="py-2 pr-4">Subject</th><th scope="col" className="py-2 pr-4">Faculty</th><th scope="col" className="py-2">Action</th>
             </tr></thead>
             <tbody>

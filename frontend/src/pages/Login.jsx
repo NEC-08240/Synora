@@ -41,16 +41,19 @@ export default function Login() {
   };
 
   return (
-    <main className="flex h-full items-center justify-center p-6">
-      <form onSubmit={submit} className="w-full max-w-sm space-y-4 rounded-lg border border-border bg-surface p-8">
-        <h1 className="text-2xl font-semibold text-primary">Synora</h1>
-        <p className="text-sm text-muted">Sign in with your institute account.</p>
+    <main className="flex h-full flex-col items-center justify-center p-4 sm:p-6">
+      <p className="mb-6 flex items-center gap-2 text-xl font-semibold tracking-tight"><span aria-hidden="true" className="h-7 w-7 rounded-lg bg-primary" />Synora</p>
+      <form onSubmit={submit} className="w-full max-w-sm space-y-5 rounded-[var(--radius-card)] border border-border bg-surface p-6 shadow-[var(--shadow-card)] sm:p-8">
+        <div>
+          <h1 className="text-2xl font-semibold">Sign in</h1>
+          <p className="mt-1 text-sm text-muted">Use your institute account to continue learning or managing courses.</p>
+        </div>
         <label className="block text-sm">
-          <span className="text-muted">Email</span>
+          <span className="mb-1.5 block font-medium">Email</span>
           <input className={input} type="email" required autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} />
         </label>
         <label className="block text-sm">
-          <span className="text-muted">Password</span>
+          <span className="mb-1.5 block font-medium">Password</span>
           <input className={input} type="password" required autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
         </label>
         {expired && !error && <p role="status" className="alert alert-warning">{SESSION_EXPIRED_MESSAGE}</p>}

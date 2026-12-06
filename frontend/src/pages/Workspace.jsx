@@ -70,7 +70,7 @@ function WorkspaceLesson({ lessonId }) {
     <Shell title={lesson.title} full>
       <div className="flex h-full min-h-0 flex-col lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_minmax(0,0.8fr)]">
         {/* Below lg the three panes become full-height tabs; at lg and up they sit side by side. */}
-        <div role="tablist" aria-label="Lesson panes" className="flex border-b border-border lg:hidden">
+        <div role="tablist" aria-label="Lesson panes" className="flex border-b border-border bg-surface lg:hidden">
           {PANES.map((p) => (
             <button
               key={p}
@@ -79,34 +79,34 @@ function WorkspaceLesson({ lessonId }) {
               aria-selected={pane === p}
               aria-controls={`pane-${p}`}
               onClick={() => setPane(p)}
-              className={`flex-1 py-3 text-sm ${pane === p ? 'border-b-2 border-primary bg-[#E3EEF1] font-semibold text-primary' : 'text-muted hover:text-text'}`}
+              className={`flex-1 py-3 text-sm ${pane === p ? 'border-b-2 border-primary font-semibold text-primary' : 'border-b-2 border-transparent text-muted hover:text-text'}`}
             >
               {p}
             </button>
           ))}
         </div>
-        <section id="pane-Lesson" role="tabpanel" aria-labelledby="pane-tab-Lesson" className={`${paneClass(pane, 'Lesson')} border-r border-border`} aria-label="Lesson content">
+        <section id="pane-Lesson" role="tabpanel" aria-labelledby="pane-tab-Lesson" className={`${paneClass(pane, 'Lesson')} border-r border-border bg-surface`} aria-label="Lesson content">
           <LessonNav lesson={lesson} />
-          <div role="tablist" className="flex border-b border-border">
+          <div role="tablist" className="flex gap-2 border-b border-border px-5">
             {TABS.map((t) => (
               <button
                 key={t}
                 role="tab"
                 aria-selected={tab === t}
                 onClick={() => setTab(t)}
-                className={`flex-1 py-3 text-sm ${tab === t ? 'border-b-2 border-primary bg-[#E3EEF1] font-semibold text-primary' : 'text-muted hover:text-text'}`}
+                className={`px-1 py-3 text-sm ${tab === t ? 'border-b-2 border-primary font-semibold text-primary' : 'border-b-2 border-transparent text-muted hover:text-text'}`}
               >
                 {t}
               </button>
             ))}
           </div>
           {/* Scrollable region must be keyboard reachable (axe scrollable-region-focusable). */}
-          <div role="tabpanel" tabIndex={0} aria-label={tab} className="min-h-0 flex-1 overflow-auto p-5">
+          <div role="tabpanel" tabIndex={0} aria-label={tab} className="min-h-0 flex-1 overflow-auto px-6 py-6">
             {tab === 'Theory' && (
               <>
-                <h1 className="mb-3 text-xl font-semibold">{lesson.title}</h1>
+                <h1 className="mb-4 max-w-[68ch] text-2xl font-semibold">{lesson.title}</h1>
                 {/* Markdown rendered to React elements, never HTML: content is faculty-authored but still untrusted. */}
-                <div className="text-sm leading-relaxed">{renderLessonMarkdown(lesson.contentBody, { title: lesson.title })}</div>
+                <div className="max-w-[68ch] text-[15px] leading-7">{renderLessonMarkdown(lesson.contentBody, { title: lesson.title })}</div>
               </>
             )}
             {tab === 'Objectives' && (
@@ -127,7 +127,7 @@ function WorkspaceLesson({ lessonId }) {
             )}
           </div>
         </section>
-        <div id="pane-Practice" role="tabpanel" aria-labelledby="pane-tab-Practice" className={`${paneClass(pane, 'Practice')} border-r border-border`}>
+        <div id="pane-Practice" role="tabpanel" aria-labelledby="pane-tab-Practice" className={`${paneClass(pane, 'Practice')} border-r border-border bg-surface`}>
           <PracticePanel lesson={lesson} />
         </div>
         <div id="pane-Tutor" role="tabpanel" aria-labelledby="pane-tab-Tutor" className={paneClass(pane, 'Tutor')}>

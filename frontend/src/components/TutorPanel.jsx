@@ -155,11 +155,11 @@ export default function TutorPanel({ lessonId }) {
 
   return (
     <section className="flex h-full min-h-0 flex-col" aria-label="Synora AI tutor">
-      <h2 className="border-b border-border bg-surface px-3 py-2 text-sm font-bold">Synora AI</h2>
-      <div className="min-h-0 flex-1 space-y-3 overflow-auto p-3 text-sm" aria-live="polite">
+      <h2 className="border-b border-border bg-surface px-4 py-3 text-sm font-semibold">Synora AI tutor</h2>
+      <div className="min-h-0 flex-1 space-y-3 overflow-auto p-4 text-sm" aria-live="polite">
         {messages.length === 0 && <p className="text-muted">Ask a question about this lesson. The tutor connects when you send your first message.</p>}
         {messages.map((m) => (
-          <p key={m.id} className={`whitespace-pre-wrap rounded p-2 ${m.role === 'user' ? 'ml-6 bg-surface' : 'mr-6 border border-border'}`}>
+          <p key={m.id} className={`whitespace-pre-wrap max-w-[85%] rounded-2xl px-3.5 py-2.5 leading-relaxed ${m.role === 'user' ? 'ml-auto rounded-br-md bg-primary text-white' : 'mr-auto rounded-bl-md border border-border bg-surface'}`}>
             {m.text}
           </p>
         ))}
@@ -168,7 +168,7 @@ export default function TutorPanel({ lessonId }) {
       {retryLabel ? (
         <button onClick={connect} className={`${btn} m-3`}>{retryLabel}</button>
       ) : (
-        <form onSubmit={send} className="flex gap-2 border-t border-border p-3">
+        <form onSubmit={send} className="flex gap-2 border-t border-border bg-surface p-3">
           <input
             aria-label="Message to the tutor"
             className={input}

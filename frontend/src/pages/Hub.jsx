@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api.js';
-import Shell, { card } from '../components/Shell.jsx';
+import Shell, { Skeleton, card } from '../components/Shell.jsx';
 import Bar from '../components/Bar.jsx';
 import { useAuth } from '../auth.jsx';
 import { loadMyProgress, loadMyRecommendations, overallPct, pctText, recommendationLink, ruleLabel, topRecommendations } from '../progress.js';
@@ -24,12 +24,12 @@ export default function Hub() {
 
   return (
     <Shell title="Learning Hub">
-      <h1 className="text-3xl font-semibold">Welcome back{firstName ? `, ${firstName}` : ''}!</h1>
-      <p className="mb-2 text-muted">Pick a subject to continue learning.</p>
-      <p className="mb-8"><Link to="/learn/progress" className="text-primary hover:underline">My progress and recommendations</Link></p>
+      <h1 className="text-3xl font-semibold">Welcome back{firstName ? `, ${firstName}` : ''}</h1>
+      <p className="mb-8 mt-1 text-muted">Pick up where you left off, or open a subject below.</p>
       <HubSummary subjects={subjects} />
+      <h2 className="mb-3 text-lg font-semibold">Your subjects</h2>
       {error && <p role="alert" className="alert">{error}</p>}
-      {!subjects && !error && <p role="status" className="text-muted">Loading your subjects…</p>}
+      {!subjects && !error && <Skeleton className="h-36" />}
       {subjects && subjects.length === 0 && <p className="text-muted">No subjects are assigned to your batch yet. Ask your faculty or administrator to add them, then reload.</p>}
       <div className="grid items-start gap-4 [grid-template-columns:repeat(auto-fit,minmax(16rem,1fr))]">
         {subjects?.map((s) => <SubjectCard key={s.subjectId} subject={s} />)}
@@ -57,13 +57,19 @@ function HubSummary({ subjects }) {
     <section aria-labelledby="h-summary" className="mb-8">
       <h2 id="h-summary" className="sr-only">Your progress and recommendations</h2>
       {overall !== null && (
-        <div className={`${card} mb-4`}>
-          <div className="mb-1 flex justify-between gap-4 text-sm"><span className="font-medium">Overall progress</span><span>{pctText(overall)}</span></div>
-          <Bar value={overall} label={`Overall progress: ${pctText(overall)}`} />
+        <div className={`${card} mb-4 flex flex-wrap items-center gap-6`}>
+          <Ring value={overall} />
+          <div className="min-w-0 flex-1">
+            <p className="font-semibold">Overall progress</p>
+            <p className="mb-3 text-sm text-muted">Average score across your graded topics: {pctText(overall)}</p>
+            <Bar value={overall} label={`Overall progress: ${pctText(overall)}`} />
+            <Link to="/learn/progress" className="mt-3 inline-block text-sm font-medium text-primary hover:underline">See progress by topic</Link>
+          </div>
         </div>
       )}
       {progress && overall === null && <StartHere subject={subjects?.[0]} />}
       {progress && overall === null && <p className="text-sm text-muted">No graded work yet. Finish an assessment and your progress will show here.</p>}
+      {cards.length > 0 && <h3 className="mb-3 mt-6 font-semibold">Recommended for you</h3>}
       {cards.length > 0 && (
         <ul className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(16rem,1fr))]">
           {cards.map((r) => (
@@ -80,6 +86,21 @@ function HubSummary({ subjects }) {
       {recs && cards.length === 0 && <p className="text-sm text-muted">No recommendations yet. They appear after you finish an assessment.</p>}
       {failed && <p className="mt-2 text-xs text-muted">Your progress could not be loaded. Reload the page to try again.</p>}
     </section>
+  );
+}
+
+/** Progress ring; the value is printed in the centre so colour is not the only cue. */
+function Ring({ value }) {
+  const c = 2 * Math.PI * 34;
+  const v = Math.min(100, Math.max(0, value));
+  return (
+    <div className="relative h-20 w-20 shrink-0" aria-hidden="true">
+      <svg viewBox="0 0 80 80" className="h-20 w-20 -rotate-90">
+        <circle cx="40" cy="40" r="34" fill="none" stroke="var(--color-sunken)" strokeWidth="8" />
+        <circle cx="40" cy="40" r="34" fill="none" stroke="var(--color-primary)" strokeWidth="8" strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * (1 - v / 100)} />
+      </svg>
+      <span className="absolute inset-0 flex items-center justify-center text-sm font-semibold tabular-nums">{Math.round(v)}%</span>
+    </div>
   );
 }
 
@@ -101,10 +122,12 @@ function StartHere({ subject }) {
   }, [subjectId]);
   if (!lesson) return null;
   return (
-    <div className={`${card} mb-4`}>
-      <p className="font-semibold">New here?</p>
-      <p className="text-sm text-muted">Begin with the first lesson of {subject.title}.</p>
-      <Link to={`/learn/lessons/${lesson.lessonId}`} className="mt-2 inline-block text-primary hover:underline">Start here: {lesson.title}</Link>
+    <div className={`${card} mb-4 flex flex-wrap items-center justify-between gap-4 border-l-4 border-l-primary`}>
+      <div className="min-w-0">
+        <p className="text-sm text-muted">First lesson in {subject.title}</p>
+        <p className="text-lg font-semibold">{lesson.title}</p>
+      </div>
+      <Link to={`/learn/lessons/${lesson.lessonId}`} className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-hover">Start lesson</Link>
     </div>
   );
 }
@@ -146,7 +169,7 @@ function SubjectCard({ subject }) {
   return (
     <div className={card}>
       <button onClick={toggle} className="w-full text-left" aria-expanded={open}>
-        <span aria-hidden="true" className="mb-3 flex h-10 w-10 items-center justify-center rounded-md bg-[#E3EEF1] text-sm font-bold text-primary">{badgeFor(subject)}</span>
+        <span aria-hidden="true" className="mb-3 flex h-10 w-10 items-center justify-center rounded-md bg-primary-soft text-sm font-bold text-primary">{badgeFor(subject)}</span>
         <h2 className="text-lg font-semibold">{subject.title}</h2>
         <p className="text-sm text-muted">{subject.description}</p>
         <p className="mt-2 text-xs text-primary">{subject.topicCount} topics <span aria-hidden="true">{open ? "▲" : "▼"}</span></p>
