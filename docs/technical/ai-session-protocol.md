@@ -45,7 +45,14 @@ before the session is consumed, so a refused attempt leaves the session usable o
 
 | Direction | Frame | Meaning |
 |---|---|---|
-| client → relay | `{ "type": "user_text", "text": "…" }` | One user turn, ≤ 4000 chars. Audio/video are not in V1. |
+| client → relay | `{ "type": "user_text", "text": "…" }` | One user turn, ≤ 4000 chars. |
+| client → relay | `{ "type": "audio", "data": "<base64>" }` | Mic chunk: 16 kHz, 16-bit little-endian PCM, mono. Decoded size even and ≤ 8192 bytes (256 ms); the browser sends about 100 ms per frame. |
+| client → relay | `{ "type": "audio_end" }` | The student switched the mic off. |
+| relay → client | `{ "type": "ready" }` | Gemini accepted the setup; the client may send. |
+| relay → client | `{ "type": "text", "delta": "…" }` | Streamed partial model text; append to the current reply. |
+| relay → client | `{ "type": "input_text", "delta": "…" }` | Streamed transcript of what the student said; append to the student's current bubble. |
+| relay → client | `{ "type": "audio", "data": "<base64>" }` | Reply audio: 24 kHz, 16-bit little-endian PCM, mono. Queue and play in order. |
+| relay → client | `{ "type": "interrupted" }` | The student spoke over the reply (barge-in): stop and empty the playback queue. |
 | relay → client | `{ "type": "ready" }` | Gemini accepted the setup; the client may send. |
 | relay → client | `{ "type": "text", "delta": "…" }` | Streamed partial model text; append to the current reply. |
 | relay → client | `{ "type": "turn_complete" }` | The model finished its reply. |
@@ -53,15 +60,34 @@ before the session is consumed, so a refused attempt leaves the session usable o
 
 Error codes: `ai_unavailable` (no key configured, fatal), `upstream_error` (cannot reach Gemini,
 fatal), `upstream_closed` (Gemini closed abnormally, e.g. quota or model name, fatal),
-`not_ready` (sent before `ready`, non-fatal), `bad_message` (malformed frame, non-fatal).
+`not_ready` (sent before `ready`, non-fatal), `bad_message` (malformed frame or invalid audio chunk, non-fatal),
+`rate_limited` (more than 30 non-audio frames in a minute, non-fatal), `audio_limit` (the session's
+300 s of mic audio is used up, sent once, non-fatal: later audio is dropped, text keeps working).
+
+Limits: 16 KB per client frame, 2 live sockets per student, 30 text/control frames per minute per
+socket. Valid audio chunks do not count toward the 30/min limit (the mic sends about 10 per second);
+they are bounded by the 8 KB chunk size and the 300 s per-session audio cap instead. Invalid audio
+frames do count. Frames are relayed to the client in the order Gemini sent them.
+
+AIQuery telemetry: one event per typed turn, and one per spoken turn (on the first audio chunk after
+the session starts or after the previous `turn_complete`), never one per audio chunk.
 
 Idle sockets are closed after 10 minutes. Closing the browser socket closes the upstream session.
 
 ## 4. Upstream mapping
 
-- Setup frame: `{ setup: { model: "models/<GEMINI_MODEL>", generationConfig: { responseModalities: ["AUDIO"] }, outputAudioTranscription: {}, systemInstruction } }`.
+- Setup frame: `{ setup: { model: "models/<GEMINI_MODEL>", generationConfig: { responseModalities: ["AUDIO"] }, inputAudioTranscription: {}, outputAudioTranscription: {}, systemInstruction } }`.
 - User turn: `{ clientContent: { turns: [{ role: "user", parts: [{ text }] }], turnComplete: true } }`.
-- `serverContent.outputTranscription.text` → `text` frames (audio parts are dropped); `serverContent.turnComplete` → `turn_complete`.
+- Mic chunk: `{ realtimeInput: { audio: { data, mimeType: "audio/pcm;rate=16000" } } }` (data re-encoded by the relay, never the client's string). `audio_end` and the audio cap send `{ realtimeInput: { audioStreamEnd: true } }`. Gemini's automatic voice activity detection decides when a spoken turn ends.
+- `serverContent.inputTranscription.text` → `input_text`; `serverContent.modelTurn.parts[].inlineData` with an `audio/pcm` mime → `audio` (other parts dropped); `serverContent.outputTranscription.text` → `text`; `serverContent.interrupted` → `interrupted`; `serverContent.turnComplete` → `turn_complete`.
+
+## Browser voice path
+
+`frontend/public/mic-worklet.js` (AudioWorklet) collects ~100 ms mic blocks; `frontend/src/voice.js`
+downsamples them to 16 kHz PCM16 and decodes reply audio; `TutorPanel.jsx` sends chunks only after
+`ready`, plays replies through one `AudioContext` queue (created on the mic click), and stops
+playback on `interrupted`, on the student's own transcript, on errors and when the socket closes.
+Before the first microphone prompt the panel explains that audio goes to Gemini and is not stored.
 
 ## Configuration
 
@@ -78,6 +104,8 @@ the lesson readable, and offers a Retry. Nothing is queued or stored.
 ## Verification status
 
 Relay logic is covered by `backend/test/ai.test.js` against a Gemini-shaped fake upstream
-(setup handshake, streamed deltas, key never reaching the client, auth/session rejections). Live
-verification against Google requires a `GEMINI_API_KEY`, which was not available in this
-environment; see the execution tracker.
+(setup handshake, streamed deltas, key never reaching the client, auth/session rejections, audio
+forwarding, audio frame validation, the audio cap, input transcript / reply audio / interruption
+frames, AIQuery per spoken turn). Frame handling and PCM conversion in the browser are covered by
+`frontend/test/voice.test.js`. A real microphone against live Gemini has not been verified yet; do it
+in Chrome on the test box before polishing the orb.

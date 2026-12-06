@@ -1,10 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { api } from '../api.js';
 import { stateAfterErrorFrame, tutorSendAction } from '../uiState.js';
+import { REPLY_RATE, base64ToFloat32, bytesToBase64, markLastDone as doneLast, messagesAfterFrame, stopsPlayback, toPcm16, voiceStatus } from '../voice.js';
 import { btn, input } from './Shell.jsx';
 
 const CONNECT_TIMEOUT_MS = 15000;
-const REPLY_TIMEOUT_MS = 60000; // idle limit: re-armed on every text frame
+const REPLY_TIMEOUT_MS = 60000; // idle limit: re-armed on every text or audio frame, never on the student's own transcript
+const MIC_EXPLAINED_KEY = 'synora_mic_explained';
+const canUseMic = typeof window !== 'undefined' && !!navigator.mediaDevices?.getUserMedia && 'AudioWorkletNode' in window;
 
 /** Detaches handlers before closing so a discarded socket cannot update state afterwards. */
 function closeSocket(ws) {
@@ -15,7 +18,7 @@ function closeSocket(ws) {
   ws.close();
 }
 
-/** Workspace right pane: text chat with the AI tutor over the relay (docs/technical/ai-session-protocol.md). */
+/** Workspace right pane: text and voice chat with the AI tutor over the relay (docs/technical/ai-session-protocol.md). */
 export default function TutorPanel({ lessonId }) {
   const [messages, setMessages] = useState([]); // { id, role: 'user' | 'ai', text }
   const [draft, setDraft] = useState('');
@@ -26,21 +29,74 @@ export default function TutorPanel({ lessonId }) {
   const timer = useRef(null);
   const attempt = useRef(0); // bumped on every connect/fail/unmount so stale async steps bail out
   const pending = useRef(null); // first message typed before the socket is ready; sent on 'ready'
+  const [micOn, setMicOn] = useState(false);
+  const [playing, setPlaying] = useState(false);
+  const [explainer, setExplainer] = useState(false);
+  const audioCtx = useRef(null); // one AudioContext for mic capture and reply playback
+  const mic = useRef(null); // { stream, node, source }
+  const ready = useRef(false); // socket has said 'ready': mic chunks before that are dropped
+  const playback = useRef({ sources: new Set(), at: 0 });
+
+  const stopPlayback = () => {
+    playback.current.sources.forEach((s) => { s.onended = null; s.stop(); });
+    playback.current = { sources: new Set(), at: 0 };
+    setPlaying(false);
+  };
+
+  const playChunk = (b64) => {
+    const ctx = audioCtx.current;
+    if (!ctx) return; // no user gesture yet created the context (text-only use): the transcript still shows
+    const samples = base64ToFloat32(b64);
+    if (!samples.length) return;
+    const buffer = ctx.createBuffer(1, samples.length, REPLY_RATE);
+    buffer.copyToChannel(samples, 0);
+    const src = ctx.createBufferSource();
+    src.buffer = buffer;
+    src.connect(ctx.destination);
+    const q = playback.current;
+    q.at = Math.max(q.at, ctx.currentTime);
+    src.start(q.at);
+    q.at += buffer.duration;
+    q.sources.add(src);
+    src.onended = () => {
+      q.sources.delete(src);
+      if (!q.sources.size) setPlaying(false);
+    };
+    setPlaying(true);
+  };
+
+  const stopMic = () => {
+    const m = mic.current;
+    mic.current = null;
+    if (m) {
+      m.node.port.onmessage = null;
+      m.source.disconnect();
+      m.node.disconnect();
+      m.stream.getTracks().forEach((t) => t.stop());
+      if (socket.current?.readyState === WebSocket.OPEN) socket.current.send(JSON.stringify({ type: 'audio_end' }));
+    }
+    setMicOn(false);
+  };
 
   useEffect(() => () => {
     clearTimeout(timer.current);
     attempt.current++;
+    stopMic();
     closeSocket(socket.current);
+    audioCtx.current?.close();
   }, []);
 
-  const append = (role, text) => setMessages((m) => [...m, { id: nextId.current++, role, text }]);
-  const markLastDone = () => setMessages((m) => (m.length ? [...m.slice(0, -1), { ...m[m.length - 1], done: true }] : m));
+  const append = (role, text) => setMessages((m) => [...m, { id: nextId.current++, role, text, done: role === 'user' }]);
+  const markLastDone = () => setMessages(doneLast);
   const stopTimer = () => clearTimeout(timer.current);
 
   const fail = (message) => {
     stopTimer();
     attempt.current++;
     pending.current = null; // draft stays in the input, so the student can retry
+    ready.current = false;
+    stopMic();
+    stopPlayback();
     closeSocket(socket.current);
     socket.current = null;
     markLastDone();
@@ -61,8 +117,13 @@ export default function TutorPanel({ lessonId }) {
   };
 
   const onFrame = (frame) => {
+    if (stopsPlayback(frame)) stopPlayback();
+    if (frame.type === 'text' || frame.type === 'input_text' || frame.type === 'interrupted') {
+      setMessages((m) => messagesAfterFrame(m, frame, nextId.current++));
+    }
     if (frame.type === 'ready') {
       stopTimer();
+      ready.current = true;
       setState('ready');
       const queued = pending.current;
       if (queued) {
@@ -70,15 +131,10 @@ export default function TutorPanel({ lessonId }) {
         setDraft((d) => (d === queued ? '' : d));
         sendText(queued);
       }
-    } else if (frame.type === 'text') {
+    } else if (frame.type === 'text' || frame.type === 'audio') {
       setState('replying');
       armReplyTimer();
-      setMessages((m) => {
-        const last = m[m.length - 1];
-        return last?.role === 'ai' && !last.done
-          ? [...m.slice(0, -1), { ...last, text: last.text + frame.delta }]
-          : [...m, { id: nextId.current++, role: 'ai', text: frame.delta }];
-      });
+      if (frame.type === 'audio') playChunk(frame.data);
     } else if (frame.type === 'turn_complete') {
       stopTimer();
       setState('ready');
@@ -88,6 +144,7 @@ export default function TutorPanel({ lessonId }) {
       setState(stateAfterErrorFrame);
       markLastDone();
       setNotice(frame.message);
+      if (frame.code === 'audio_limit') stopMic();
     }
   };
 
@@ -121,6 +178,9 @@ export default function TutorPanel({ lessonId }) {
       };
       ws.onclose = () => {
         stopTimer();
+        ready.current = false;
+        stopMic();
+        stopPlayback();
         setState('closed');
         markLastDone();
       };
@@ -137,6 +197,7 @@ export default function TutorPanel({ lessonId }) {
     e.preventDefault();
     const text = draft.trim();
     const action = tutorSendAction(state, text);
+    if (action !== 'none' && 'AudioContext' in window) ensureAudio(); // a Send click is a user gesture, so typed questions get spoken replies too
     if (action === 'send') {
       setDraft('');
       sendText(text);
@@ -146,16 +207,71 @@ export default function TutorPanel({ lessonId }) {
     }
   };
 
+  /** Created or resumed inside a click handler so autoplay rules cannot leave it suspended. */
+  const ensureAudio = () => {
+    if (!audioCtx.current) audioCtx.current = new AudioContext();
+    audioCtx.current.resume();
+    return audioCtx.current;
+  };
+
+  const startMic = async () => {
+    setExplainer(false);
+    const ctx = ensureAudio();
+    stopPlayback();
+    if (state === 'idle') connect();
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } });
+      await ctx.audioWorklet.addModule(`${import.meta.env.BASE_URL}mic-worklet.js`);
+      const source = ctx.createMediaStreamSource(stream);
+      const node = new AudioWorkletNode(ctx, 'mic-capture');
+      node.port.onmessage = (e) => {
+        const ws = socket.current;
+        if (ready.current && ws?.readyState === WebSocket.OPEN) {
+          ws.send(JSON.stringify({ type: 'audio', data: bytesToBase64(toPcm16(e.data, ctx.sampleRate)) }));
+        }
+      };
+      source.connect(node);
+      node.connect(ctx.destination); // the worklet outputs silence; connecting keeps it processing
+      mic.current = { stream, node, source };
+      setMicOn(true);
+    } catch (e) {
+      setNotice(e?.name === 'NotAllowedError' ? 'Microphone access is blocked. Allow it in the browser address bar, or keep typing.' : 'The microphone could not start. You can keep typing.');
+    }
+  };
+
+  const toggleMic = () => {
+    if (micOn) return stopMic();
+    if (localStorage.getItem(MIC_EXPLAINED_KEY)) return startMic();
+    setExplainer(true);
+  };
+
+  const acceptExplainer = () => {
+    localStorage.setItem(MIC_EXPLAINED_KEY, '1');
+    startMic();
+  };
+
   // No socket until the student types or focuses the input (saves Gemini quota on page load).
   const startOnFocus = () => {
     if (state === 'idle') connect();
   };
   const retryLabel = { closed: 'Reconnect tutor', error: 'Retry tutor' }[state];
   const sendDisabled = tutorSendAction(state, draft.trim()) === 'none';
+  const status = voiceStatus({ micOn, playing, state });
 
   return (
     <section className="flex h-full min-h-0 flex-col" aria-label="Synora AI tutor">
-      <h2 className="border-b border-border bg-surface px-4 py-3 text-sm font-semibold">Synora AI tutor</h2>
+      <div className="flex items-center gap-3 border-b border-border bg-surface px-4 py-3">
+        <h2 className="text-sm font-semibold">Synora AI tutor</h2>
+        {canUseMic && (
+          <span className="ml-auto flex items-center gap-2 text-xs text-muted">
+            <span
+              aria-hidden="true"
+              className={`size-3 rounded-full bg-gradient-to-br from-indigo-400 to-violet-600 ${status ? 'motion-safe:animate-pulse' : 'opacity-40'} ${playing ? 'scale-125' : ''} transition-transform`}
+            />
+            <span role="status">{status}</span>
+          </span>
+        )}
+      </div>
       <div className="min-h-0 flex-1 space-y-3 overflow-auto p-4 text-sm" aria-live="polite">
         {messages.length === 0 && <p className="text-muted">Ask a question about this lesson. The tutor connects when you send your first message.</p>}
         {messages.map((m) => (
@@ -164,6 +280,19 @@ export default function TutorPanel({ lessonId }) {
           </p>
         ))}
         {notice && <p role="alert" className="alert">{notice}</p>}
+        {explainer && (
+          <div className="rounded-xl border border-border bg-surface p-3" role="group" aria-labelledby="mic-explainer-title">
+            <p id="mic-explainer-title" className="font-semibold">Talk to the tutor</p>
+            <p className="mt-1 text-muted">
+              Your browser will ask for the microphone next. Synora listens only while the mic button is on. Your voice goes to Google Gemini to
+              answer you and is not stored by Synora.
+            </p>
+            <div className="mt-3 flex gap-2">
+              <button type="button" className={btn} onClick={acceptExplainer}>Continue</button>
+              <button type="button" className="rounded-lg px-3 py-2 text-sm underline" onClick={() => setExplainer(false)}>Not now</button>
+            </div>
+          </div>
+        )}
       </div>
       {retryLabel ? (
         <button onClick={connect} className={`${btn} m-3`}>{retryLabel}</button>
@@ -178,6 +307,18 @@ export default function TutorPanel({ lessonId }) {
             onFocus={startOnFocus}
             placeholder={state === 'connecting' ? 'Connecting…' : 'Type your question'}
           />
+          {canUseMic && (
+            <button
+              type="button"
+              className={`${btn} ${micOn ? '' : 'opacity-80'}`}
+              aria-pressed={micOn}
+              aria-label={micOn ? 'Stop talking to the tutor' : 'Talk to the tutor'}
+              onClick={toggleMic}
+              disabled={state === 'connecting' && !micOn}
+            >
+              {micOn ? 'Stop mic' : 'Mic'}
+            </button>
+          )}
           <button className={btn} disabled={sendDisabled}>Send</button>
         </form>
       )}
