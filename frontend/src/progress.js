@@ -26,3 +26,8 @@ export const overallPct = (rows) => {
   return scores.length ? scores.reduce((a, b) => a + b, 0) / scores.length : null;
 };
 export const topRecommendations = (rows, n = 3) => (Array.isArray(rows) ? rows.slice(0, n) : []);
+
+export const WEAK_TOPIC_PCT = 60;
+/** Topics with graded work averaging below the threshold, weakest first. Rows: { batch, ...topic } from the batch analytics API. */
+export const weakTopics = (rows, threshold = WEAK_TOPIC_PCT) =>
+  (rows ?? []).filter((r) => typeof r.avgScorePct === 'number' && r.avgScorePct < threshold).sort((a, b) => a.avgScorePct - b.avgScorePct);

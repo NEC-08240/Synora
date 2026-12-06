@@ -40,6 +40,14 @@ const USERS = [
   ['Faculty', 'Dr. Priya Nair', 'faculty@synora.local'],
   ['Student', 'Arjun Menon', 'student@synora.local'],
 ];
+// Demo cohort (NTTF-style diploma batches). Arjun (student@) is the first student of Batch A.
+export const DEMO_BATCHES = [['DCS 2025 Batch A', '2025-26'], ['DCS 2025 Batch B', '2025-26']];
+export const DEMO_STUDENTS = [
+  ['Ananya Iyer', 'ananya.iyer@synora.local', 0], ['Rohan Deshmukh', 'rohan.deshmukh@synora.local', 0],
+  ['Fatima Sheikh', 'fatima.sheikh@synora.local', 0], ['Karthik Reddy', 'karthik.reddy@synora.local', 0],
+  ['Sneha Pillai', 'sneha.pillai@synora.local', 1], ['Vikram Singh', 'vikram.singh@synora.local', 1],
+  ['Meera Nambiar', 'meera.nambiar@synora.local', 1], ['Imran Qureshi', 'imran.qureshi@synora.local', 1],
+];
 const TOPICS = {
   // Authored course content lives in content/c-course.js and content/cpp-course.js; lessons are [title, objectives, body] below.
   'C Programming': C_COURSE.map((t) => [t.topic, t.lessons.map((l) => [l.title, l.objectives.join('; '), renderLessonBody(l)])]),
@@ -126,6 +134,7 @@ async function seedActivity(a, topicId, by) {
       { activityId, setup: a.sqlSpec.setup, expected: JSON.stringify(a.sqlSpec.expected) },
     );
   }
+  return activityId;
 }
 
 const PLACEHOLDER_MARK = '%This lesson body is seed content%';
@@ -212,25 +221,55 @@ async function main() {
     );
   }
 
-  const batchId = await ensure(
-    `SELECT BatchId AS Id FROM dbo.Batches WHERE Name = @name`,
-    `INSERT INTO dbo.Batches (Name, AcademicYear, Status, CreatedBy) OUTPUT INSERTED.BatchId AS Id VALUES (@name, @year, N'Active', @by)`,
-    { name: 'BCA 2026 - Section A', year: '2026-27', by: userIds.Administrator },
-  );
-  await query(`UPDATE dbo.Users SET BatchId = @batchId WHERE UserId = @id AND BatchId IS NULL`, { batchId, id: userIds.Student });
-
-  for (const subjectId of Object.values(subjectIds)) {
-    await ensure(
-      `SELECT AssignmentId AS Id FROM dbo.FacultyAssignments WHERE BatchId = @batchId AND SubjectId = @subjectId`,
-      `INSERT INTO dbo.FacultyAssignments (BatchId, SubjectId, FacultyId, AssignedBy) OUTPUT INSERTED.AssignmentId AS Id
-       VALUES (@batchId, @subjectId, @facultyId, @by)`,
-      { batchId, subjectId, facultyId: userIds.Faculty, by: userIds.Administrator },
+  // Rename the pre-NTTF demo batch in place so re-seeding an older test DB does not leave a stray batch.
+  await query(`UPDATE dbo.Batches SET Name = @name, AcademicYear = @year WHERE Name = N'BCA 2026 - Section A' AND NOT EXISTS (SELECT 1 FROM dbo.Batches WHERE Name = @name)`,
+    { name: DEMO_BATCHES[0][0], year: DEMO_BATCHES[0][1] });
+  const batchIds = [];
+  for (const [name, year] of DEMO_BATCHES) {
+    batchIds.push(await ensure(
+      `SELECT BatchId AS Id FROM dbo.Batches WHERE Name = @name`,
+      `INSERT INTO dbo.Batches (Name, AcademicYear, Status, CreatedBy) OUTPUT INSERTED.BatchId AS Id VALUES (@name, @year, N'Active', @by)`,
+      { name, year, by: userIds.Administrator },
+    ));
+  }
+  await query(`UPDATE dbo.Users SET BatchId = @batchId WHERE UserId = @id AND BatchId IS NULL`, { batchId: batchIds[0], id: userIds.Student });
+  const studentIds = [userIds.Student];
+  for (const [name, email, batch] of DEMO_STUDENTS) {
+    const id = await ensure(
+      `SELECT UserId AS Id FROM dbo.Users WHERE Email = @email`,
+      `INSERT INTO dbo.Users (RoleId, Name, Email, PasswordHash, BatchId) OUTPUT INSERTED.UserId AS Id
+       SELECT RoleId, @name, @email, @hash, @batchId FROM dbo.Roles WHERE RoleName = N'Student'`,
+      { name, email, hash, batchId: batchIds[batch] },
     );
+    studentIds.push(id);
+  }
+
+  for (const batchId of batchIds) {
+    for (const subjectId of Object.values(subjectIds)) {
+      await ensure(
+        `SELECT AssignmentId AS Id FROM dbo.FacultyAssignments WHERE BatchId = @batchId AND SubjectId = @subjectId`,
+        `INSERT INTO dbo.FacultyAssignments (BatchId, SubjectId, FacultyId, AssignedBy) OUTPUT INSERTED.AssignmentId AS Id
+         VALUES (@batchId, @subjectId, @facultyId, @by)`,
+        { batchId, subjectId, facultyId: userIds.Faculty, by: userIds.Administrator },
+      );
+    }
   }
 
   const topicIds = await syncCourseContent(subjectIds, userIds.Faculty);
 
-  for (const a of DEMO_ACTIVITIES) await seedActivity(a, topicIds[`${a.subject}|${a.topic}`], userIds.Faculty);
+  const activityIds = [];
+  for (const a of DEMO_ACTIVITIES) activityIds.push(await seedActivity(a, topicIds[`${a.subject}|${a.topic}`], userIds.Faculty));
+
+  // A few ungraded assignment submissions so the faculty grading queue has something to show.
+  const assignmentId = activityIds[DEMO_ACTIVITIES.findIndex((a) => a.type === 'Assignment')];
+  for (const studentId of studentIds.slice(0, 4)) {
+    await ensure(
+      `SELECT SubmissionId AS Id FROM dbo.Submissions WHERE StudentId = @studentId AND ActivityId = @activityId AND AttemptNo = 1`,
+      `INSERT INTO dbo.Submissions (StudentId, ActivityId, AttemptNo, SubmittedContent, Status) OUTPUT INSERTED.SubmissionId AS Id
+       VALUES (@studentId, @activityId, 1, N'Array report (demo submission)', N'Submitted')`,
+      { studentId, activityId: assignmentId },
+    );
+  }
 
   const counts = await queryOne(
     `SELECT (SELECT COUNT(*) FROM dbo.Users) AS Users, (SELECT COUNT(*) FROM dbo.Topics) AS Topics, (SELECT COUNT(*) FROM dbo.Lessons) AS Lessons`,
