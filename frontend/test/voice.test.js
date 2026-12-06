@@ -57,3 +57,13 @@ test('status text follows the voice state', () => {
   assert.equal(voiceStatus({ micOn: true, playing: false, state: 'replying' }), 'Thinking');
   assert.equal(voiceStatus({ micOn: false, playing: true, state: 'replying' }), 'Speaking');
 });
+
+test('orbState: speaking wins, error is still, typed replies think, open mic listens', async () => {
+  const { orbState } = await import('../src/voice.js');
+  assert.equal(orbState({ micOn: true, playing: true, state: 'replying' }), 'speaking');
+  assert.equal(orbState({ micOn: false, playing: false, state: 'error' }), 'error');
+  assert.equal(orbState({ micOn: false, playing: false, state: 'replying' }), 'thinking');
+  assert.equal(orbState({ micOn: true, playing: false, state: 'connecting' }), 'thinking');
+  assert.equal(orbState({ micOn: true, playing: false, state: 'ready' }), 'listening');
+  assert.equal(orbState({ micOn: false, playing: false, state: 'idle' }), 'idle');
+});

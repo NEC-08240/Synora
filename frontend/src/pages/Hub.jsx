@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom';
 import { api } from '../api.js';
 import Shell, { Skeleton, card } from '../components/Shell.jsx';
 import Bar from '../components/Bar.jsx';
+import Orb from '../components/Orb.jsx';
+import { lastLessonKey, parseLessonId } from '../uiState.js';
 import { useAuth } from '../auth.jsx';
 import { loadMyProgress, loadMyRecommendations, overallPct, pctText, recommendationLink, ruleLabel, topRecommendations } from '../progress.js';
 
@@ -21,12 +23,14 @@ export default function Hub() {
   }, []);
 
   const firstName = user?.name?.split(' ')[0] ?? '';
+  const firstLesson = useFirstLesson(subjects?.[0]?.subjectId);
 
   return (
     <Shell title="Learning Hub">
       <h1 className="text-3xl font-semibold">Welcome back{firstName ? `, ${firstName}` : ''}</h1>
-      <p className="mb-8 mt-1 text-muted">Pick up where you left off, or open a subject below.</p>
-      <HubSummary subjects={subjects} />
+      <p className="mb-6 mt-1 text-muted">Pick up where you left off, or open a subject below.</p>
+      <TalkToSynora userId={user?.userId} firstLesson={firstLesson} />
+      <HubSummary subjects={subjects} firstLesson={firstLesson} />
       <h2 className="mb-3 text-lg font-semibold">Your subjects</h2>
       {error && <p role="alert" className="alert">{error}</p>}
       {!subjects && !error && <Skeleton className="h-36" />}
@@ -39,7 +43,7 @@ export default function Hub() {
 }
 
 /** Overall progress bar and up to 3 recommendations; each part is hidden if its request fails, so the Hub never blocks. */
-function HubSummary({ subjects }) {
+function HubSummary({ subjects, firstLesson }) {
   const [progress, setProgress] = useState(null);
   const [recs, setRecs] = useState(null);
   const [failed, setFailed] = useState(false);
@@ -67,7 +71,7 @@ function HubSummary({ subjects }) {
           </div>
         </div>
       )}
-      {progress && overall === null && <StartHere subject={subjects?.[0]} />}
+      {progress && overall === null && <StartHere subject={subjects?.[0]} lesson={firstLesson} />}
       {progress && overall === null && <p className="text-sm text-muted">No graded work yet. Finish an assessment and your progress will show here.</p>}
       {cards.length > 0 && <h3 className="mb-3 mt-6 font-semibold">Recommended for you</h3>}
       {cards.length > 0 && (
@@ -104,10 +108,9 @@ function Ring({ value }) {
   );
 }
 
-/** New student call to action: link to the first lesson of the first subject (first topic that has one). */
-function StartHere({ subject }) {
+/** First lesson of a subject (first topic that has one), or null. Looked up once and shared by the hero and StartHere. */
+function useFirstLesson(subjectId) {
   const [lesson, setLesson] = useState(null);
-  const subjectId = subject?.subjectId;
   useEffect(() => {
     if (subjectId == null) return undefined;
     let ignore = false;
@@ -120,6 +123,34 @@ function StartHere({ subject }) {
     })().catch(() => {}); // optional shortcut: the subject cards below still work
     return () => { ignore = true; };
   }, [subjectId]);
+  return lesson;
+}
+
+/** Hero: the voice tutor. Opens the student's last lesson in this browser (else the first) with the tutor pane up. */
+function TalkToSynora({ userId, firstLesson }) {
+  let last = null;
+  try { last = parseLessonId(localStorage.getItem(lastLessonKey(userId))); } catch { /* storage off */ }
+  const lessonId = last ?? firstLesson?.lessonId;
+  return (
+    <section aria-labelledby="h-talk" className={`${card} dot-grid mb-8 flex flex-col items-center gap-5 text-center sm:flex-row sm:text-left`}>
+      <Orb size={88} />
+      <div className="min-w-0 flex-1">
+        <p className="font-mono text-xs text-muted">{'// voice tutor'}</p>
+        <h2 id="h-talk" className="mt-1 text-xl font-semibold tracking-tight">Talk to Synora</h2>
+        <p className="mt-1 text-sm text-muted">Ask about any lesson, by voice or text.</p>
+      </div>
+      {lessonId != null && (
+        <Link to={`/learn/lessons/${lessonId}`} state={{ tutor: true }} className="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-3 text-sm font-semibold text-white shadow-sm hover:bg-primary-hover">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></svg>
+          {last != null ? 'Open my last lesson' : 'Start talking'}
+        </Link>
+      )}
+    </section>
+  );
+}
+
+/** New student call to action: link to the first lesson of the first subject. */
+function StartHere({ subject, lesson }) {
   if (!lesson) return null;
   return (
     <div className={`${card} mb-4 flex flex-wrap items-center justify-between gap-4 border-l-4 border-l-primary`}>

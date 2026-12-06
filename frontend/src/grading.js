@@ -4,7 +4,12 @@ import { api } from './api.js';
 export const FEEDBACK_MAX = 8000;
 export const STATUS_FILTERS = { all: 'All', pending: 'Pending', Graded: 'Graded' };
 
-export const loadQueue = () => api('GET', '/grading-queue');
+// The staff sidebar and the page under it both ask for the queue on load: share one in-flight request.
+let queueInFlight = null;
+export const loadQueue = () => {
+  queueInFlight ??= api('GET', '/grading-queue').finally(() => { queueInFlight = null; });
+  return queueInFlight;
+};
 
 /** filter: 'all' | 'pending' | 'Graded'. */
 export const loadSubmissions = (activityId, filter = 'all') =>

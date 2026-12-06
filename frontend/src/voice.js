@@ -57,5 +57,9 @@ export function base64ToFloat32(b64) {
 }
 
 /** Status line under the orb; '' when voice is not in use. */
-export const voiceStatus = ({ micOn, playing, state }) =>
+/** Orb look: speaking > error > thinking (connecting or a reply on its way, typed or spoken) > listening > idle. */
+export const orbState = ({ micOn, playing, state }) =>
+  playing ? 'speaking' : state === 'error' ? 'error' : state === 'connecting' || state === 'replying' ? 'thinking' : micOn ? 'listening' : 'idle';
+
+export const voiceStatus =({ micOn, playing, state }) =>
   playing ? 'Speaking' : micOn && state === 'connecting' ? 'Connecting…' : state === 'replying' && micOn ? 'Thinking' : micOn ? 'Listening' : '';

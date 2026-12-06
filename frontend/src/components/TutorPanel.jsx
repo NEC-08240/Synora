@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { api } from '../api.js';
 import { stateAfterErrorFrame, tutorSendAction } from '../uiState.js';
-import { REPLY_RATE, base64ToFloat32, bytesToBase64, markLastDone as doneLast, messagesAfterFrame, stopsPlayback, toPcm16, voiceStatus } from '../voice.js';
+import { REPLY_RATE, base64ToFloat32, bytesToBase64, markLastDone as doneLast, messagesAfterFrame, orbState, stopsPlayback, toPcm16, voiceStatus } from '../voice.js';
+import Orb from './Orb.jsx';
 import { btn, input } from './Shell.jsx';
 
 const CONNECT_TIMEOUT_MS = 15000;
@@ -19,7 +20,7 @@ function closeSocket(ws) {
 }
 
 /** Workspace right pane: text and voice chat with the AI tutor over the relay (docs/technical/ai-session-protocol.md). */
-export default function TutorPanel({ lessonId }) {
+export default function TutorPanel({ lessonId, lessonTitle, focusOnMount = false }) {
   const [messages, setMessages] = useState([]); // { id, role: 'user' | 'ai', text }
   const [draft, setDraft] = useState('');
   const [state, setState] = useState('idle'); // idle | connecting | ready | replying | closed | error
@@ -32,6 +33,9 @@ export default function TutorPanel({ lessonId }) {
   const [micOn, setMicOn] = useState(false);
   const [playing, setPlaying] = useState(false);
   const [explainer, setExplainer] = useState(false);
+  const sectionRef = useRef(null);
+  // Opened from the hub's "Talk to Synora": move focus to the tutor, not its input (focusing the input opens a session).
+  useEffect(() => { if (focusOnMount) sectionRef.current?.focus(); }, [focusOnMount]);
   const audioCtx = useRef(null); // one AudioContext for mic capture and reply playback
   const mic = useRef(null); // { stream, node, source }
   const ready = useRef(false); // socket has said 'ready': mic chunks before that are dropped
@@ -259,18 +263,14 @@ export default function TutorPanel({ lessonId }) {
   const status = voiceStatus({ micOn, playing, state });
 
   return (
-    <section className="flex h-full min-h-0 flex-col" aria-label="Synora AI tutor">
-      <div className="flex items-center gap-3 border-b border-border bg-surface px-4 py-3">
-        <h2 className="text-sm font-semibold">Synora AI tutor</h2>
-        {canUseMic && (
-          <span className="ml-auto flex items-center gap-2 text-xs text-muted">
-            <span
-              aria-hidden="true"
-              className={`size-3 rounded-full bg-gradient-to-br from-indigo-400 to-violet-600 ${status ? 'motion-safe:animate-pulse' : 'opacity-40'} ${playing ? 'scale-125' : ''} transition-transform`}
-            />
-            <span role="status">{status}</span>
-          </span>
-        )}
+    <section ref={sectionRef} tabIndex={-1} className="flex h-full min-h-0 flex-col focus:outline-none" aria-label="Synora AI tutor">
+      <div className="flex items-center gap-4 border-b border-border bg-surface px-4 py-4">
+        <Orb state={orbState({ micOn, playing, state })} size={56} />
+        <div className="min-w-0 flex-1">
+          <h2 className="text-sm font-semibold">Synora AI tutor</h2>
+          {lessonTitle && <p className="truncate text-xs text-muted">Talking about: <span className="font-medium text-text">{lessonTitle}</span></p>}
+        </div>
+        <span role="status" className="text-xs font-medium text-muted">{status}</span>
       </div>
       <div className="min-h-0 flex-1 space-y-3 overflow-auto p-4 text-sm" aria-live="polite">
         {messages.length === 0 && <p className="text-muted">Ask a question about this lesson. The tutor connects when you send your first message.</p>}
@@ -310,7 +310,7 @@ export default function TutorPanel({ lessonId }) {
           {canUseMic && (
             <button
               type="button"
-              className={`${btn} ${micOn ? '' : 'opacity-80'}`}
+              className={micOn ? btn : 'inline-flex items-center justify-center rounded-lg border border-input-border bg-surface px-4 py-2 text-sm font-semibold text-text hover:bg-sunken disabled:opacity-50'}
               aria-pressed={micOn}
               aria-label={micOn ? 'Stop talking to the tutor' : 'Talk to the tutor'}
               onClick={toggleMic}

@@ -46,3 +46,11 @@ test('validateGrade enforces a number in 0..maxScore and feedback length', () =>
   assert.equal(validateGrade('11', null, ''), '');
   assert.match(validateGrade('1', 10, 'x'.repeat(FEEDBACK_MAX + 1)), /feedback/i);
 });
+
+test('loadQueue shares one request between concurrent callers, but a later call fetches again', async () => {
+  const calls = reply(200, []);
+  await Promise.all([loadQueue(), loadQueue()]);
+  assert.equal(calls.length, 1);
+  await loadQueue();
+  assert.equal(calls.length, 2);
+});
