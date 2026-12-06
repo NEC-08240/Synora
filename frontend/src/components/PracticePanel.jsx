@@ -10,14 +10,20 @@ const STARTERS = {
 };
 const LABELS = { c: 'C', cpp: 'C++', sql: 'SQL' };
 
+/** Lesson subject title to editor language. "C++ Programming" and "DBMS/SQL" match before plain C. */
+const languageForSubject = (title = '') => (/c\+\+/i.test(title) ? 'cpp' : /sql/i.test(title) ? 'sql' : 'c');
+
 /** Workspace centre pane: editor, run button, output. Execution happens server-side (see practice-execution.md). */
-export default function PracticePanel({ task = null }) {
+export default function PracticePanel({ task = null, lesson = null }) {
   // task (graded activity view): { activity, onSubmit(source, language) }. Starter code seeds the editor; SQL tasks are SQL only.
+  // lesson (workspace view): { subjectTitle, starter: { language, code } | null }. Language defaults to the subject; the starter seeds the editor.
   const taskSql = task?.activity.activityType === 'SQL';
-  const [language, setLanguage] = useState(taskSql ? 'sql' : 'c');
+  const lessonLanguage = lesson ? (lesson.starter?.language ?? languageForSubject(lesson.subjectTitle)) : null;
+  const startLanguage = task ? (taskSql ? 'sql' : 'c') : (lessonLanguage ?? 'c');
+  const [language, setLanguage] = useState(startLanguage);
   const [sources, setSources] = useState(() => {
-    const starter = task?.activity.starterCode;
-    return starter ? { ...STARTERS, [taskSql ? 'sql' : 'c']: starter } : STARTERS;
+    const starter = task ? task.activity.starterCode : lesson?.starter?.code;
+    return starter ? { ...STARTERS, [startLanguage]: starter } : STARTERS;
   });
   const [submitting, setSubmitting] = useState(false);
   const [stdin, setStdin] = useState('');

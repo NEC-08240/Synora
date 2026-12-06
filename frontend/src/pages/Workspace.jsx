@@ -4,8 +4,13 @@ import { api, safeUrl } from '../api.js';
 import Shell from '../components/Shell.jsx';
 import PracticePanel from '../components/PracticePanel.jsx';
 import TutorPanel from '../components/TutorPanel.jsx';
+import { renderLessonMarkdown } from '../lessonMarkdown.js';
 
 const TABS = ['Theory', 'Objectives', 'Resources'];
+const PANES = ['Lesson', 'Practice', 'Tutor'];
+
+/** Visible pane below lg (one at a time, full height); every pane shows at lg and up. */
+const paneClass = (active, name) => `${active === name ? 'flex' : 'hidden'} min-h-0 flex-1 flex-col lg:flex lg:flex-none`;
 
 /** SCR-03 Interactive Learning Workspace: content | practice | AI tutor. */
 export default function Workspace() {
@@ -41,6 +46,7 @@ function WorkspaceLesson({ lessonId }) {
   const [lesson, setLesson] = useState(null);
   const [error, setError] = useState('');
   const [tab, setTab] = useState('Theory');
+  const [pane, setPane] = useState('Lesson');
 
   useEffect(() => {
     let ignore = false;
@@ -62,8 +68,24 @@ function WorkspaceLesson({ lessonId }) {
 
   return (
     <Shell title={lesson.title} full>
-      <div className="grid h-full grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_minmax(0,0.8fr)]">
-        <section className="flex min-h-0 flex-col border-r border-border" aria-label="Lesson content">
+      <div className="flex h-full min-h-0 flex-col lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_minmax(0,0.8fr)]">
+        {/* Below lg the three panes become full-height tabs; at lg and up they sit side by side. */}
+        <div role="tablist" aria-label="Lesson panes" className="flex border-b border-border lg:hidden">
+          {PANES.map((p) => (
+            <button
+              key={p}
+              role="tab"
+              id={`pane-tab-${p}`}
+              aria-selected={pane === p}
+              aria-controls={`pane-${p}`}
+              onClick={() => setPane(p)}
+              className={`flex-1 py-3 text-sm ${pane === p ? 'border-b-2 border-primary bg-[#E3EEF1] font-semibold text-primary' : 'text-muted hover:text-text'}`}
+            >
+              {p}
+            </button>
+          ))}
+        </div>
+        <section id="pane-Lesson" role="tabpanel" aria-labelledby="pane-tab-Lesson" className={`${paneClass(pane, 'Lesson')} border-r border-border`} aria-label="Lesson content">
           <LessonNav lesson={lesson} />
           <div role="tablist" className="flex border-b border-border">
             {TABS.map((t) => (
@@ -83,8 +105,8 @@ function WorkspaceLesson({ lessonId }) {
             {tab === 'Theory' && (
               <>
                 <h1 className="mb-3 text-xl font-semibold">{lesson.title}</h1>
-                {/* Rendered as text, never HTML: content is faculty-authored but still untrusted. */}
-                <div className="whitespace-pre-wrap text-sm leading-relaxed">{lesson.contentBody}</div>
+                {/* Markdown rendered to React elements, never HTML: content is faculty-authored but still untrusted. */}
+                <div className="text-sm leading-relaxed">{renderLessonMarkdown(lesson.contentBody, { title: lesson.title })}</div>
               </>
             )}
             {tab === 'Objectives' && (
@@ -105,8 +127,12 @@ function WorkspaceLesson({ lessonId }) {
             )}
           </div>
         </section>
-        <div className="min-h-0 border-r border-border"><PracticePanel /></div>
-        <TutorPanel key={lessonId} lessonId={Number(lessonId)} />
+        <div id="pane-Practice" role="tabpanel" aria-labelledby="pane-tab-Practice" className={`${paneClass(pane, 'Practice')} border-r border-border`}>
+          <PracticePanel lesson={lesson} />
+        </div>
+        <div id="pane-Tutor" role="tabpanel" aria-labelledby="pane-tab-Tutor" className={paneClass(pane, 'Tutor')}>
+          <TutorPanel key={lessonId} lessonId={Number(lessonId)} />
+        </div>
       </div>
     </Shell>
   );

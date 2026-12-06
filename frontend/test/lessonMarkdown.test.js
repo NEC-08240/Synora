@@ -1,0 +1,45 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { parseLessonMarkdown, renderLessonMarkdown } from '../src/lessonMarkdown.js';
+
+test('parses headings, paragraphs, bullet lists and fenced code in order', () => {
+  const blocks = parseLessonMarkdown('# T\n\n## Theory\n\nFirst line\ncontinued.\n\n- one\n- two\n\n```c\nint x;\n```\n');
+  assert.deepEqual(blocks, [
+    { type: 'h', level: 1, text: 'T' },
+    { type: 'h', level: 2, text: 'Theory' },
+    { type: 'p', text: 'First line continued.' },
+    { type: 'ul', items: ['one', 'two'] },
+    { type: 'code', text: 'int x;' },
+  ]);
+});
+
+test('an unclosed fence runs to the end of the source', () => {
+  assert.deepEqual(parseLessonMarkdown('```\na\nb'), [{ type: 'code', text: 'a\nb' }]);
+});
+
+test('drops a leading "# Title" line only when it equals the lesson title', () => {
+  const same = renderLessonMarkdown('# Variables\n\n## Theory', { title: 'Variables' });
+  assert.equal(same.length, 1);
+  assert.equal(same[0].type, 'h3');
+  const different = renderLessonMarkdown('# Other\n\nBody', { title: 'Variables' });
+  assert.equal(different[0].type, 'h2');
+});
+
+test('splits inline code spans into <code> elements and keeps the rest as text', () => {
+  const [para] = renderLessonMarkdown('Use `printf` to print.', { title: 'x' });
+  assert.equal(para.type, 'p');
+  const [before, code, after] = para.props.children;
+  assert.equal(before, 'Use ');
+  assert.equal(code.type, 'code');
+  assert.equal(code.props.children, 'printf');
+  assert.equal(after, ' to print.');
+});
+
+test('HTML in content is kept as inert text, never as elements', () => {
+  const [para] = renderLessonMarkdown('<img src=x onerror=alert(1)> and <script>bad()</script>', { title: 'x' });
+  assert.equal(para.props.children.every((c) => typeof c === 'string'), true);
+});
+
+test('null or missing content renders nothing', () => {
+  assert.deepEqual(renderLessonMarkdown(null, { title: 'x' }), []);
+});

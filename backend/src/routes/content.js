@@ -5,6 +5,7 @@ import { idParam, validate } from '../validate.js';
 import { requireRole } from '../auth/middleware.js';
 import { assertAssignedToSubject } from '../auth/access.js';
 import { ROLE } from '../auth/roles.js';
+import { starterFromBody } from '../lessonStarter.js';
 
 /**
  * Course content: Subjects -> Topics -> Lessons (+ LessonResources).
@@ -80,7 +81,7 @@ async function loadTopic(topicId) {
 
 async function loadLesson(lessonId) {
   const lesson = await queryOne(
-    `SELECT l.*, t.SubjectId, t.Status AS TopicStatus FROM dbo.Lessons l JOIN dbo.Topics t ON t.TopicId = l.TopicId WHERE l.LessonId = @id`,
+    `SELECT l.*, t.SubjectId, t.Status AS TopicStatus, s.Title AS SubjectTitle FROM dbo.Lessons l JOIN dbo.Topics t ON t.TopicId = l.TopicId JOIN dbo.Subjects s ON s.SubjectId = t.SubjectId WHERE l.LessonId = @id`,
     { id: lessonId },
   );
   if (!lesson) throw notFound('Lesson not found');
@@ -185,7 +186,7 @@ contentRouter.get('/lessons/:id', async (req, res) => {
       lid: lessonId,
     });
   }
-  res.json({ lesson: { ...lessonDto(lesson), contentBody: lesson.ContentBody, resources: resources.map(resourceDto) } });
+  res.json({ lesson: { ...lessonDto(lesson), contentBody: lesson.ContentBody, subjectTitle: lesson.SubjectTitle, starter: starterFromBody(lesson.ContentBody), resources: resources.map(resourceDto) } });
 });
 
 // shortcut: the 60 s dedupe is check-then-insert, not atomic; two simultaneous posts can both land (harmless for analytics).
