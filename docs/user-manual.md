@@ -16,6 +16,20 @@ One entry point for the three role guides, mapped to the screens in `docs/ui-des
 
 - Voice for the AI tutor is planned. The tutor answers in text only.
 
-## Not yet done
+## Screenshots
 
-- Screenshots of SCR-01 to SCR-07, and a check of the steps on the test box. Both need a running deployment.
+Taken at 1280px on the live test box with the demo accounts.
+
+| Screen | Image |
+|--------|-------|
+| SCR-01 | ![Login](user-manual/img/scr-01-login.png) |
+| SCR-02 | ![Learning Hub](user-manual/img/scr-02-hub.png) |
+| SCR-03 | ![Lesson workspace](user-manual/img/scr-03-workspace.png) |
+| SCR-04 | ![Assessments list](user-manual/img/scr-04-assessments-list.png) ![Quiz](user-manual/img/scr-04-quiz.png) ![Quiz result](user-manual/img/scr-04-quiz-result.png) ![Coding task](user-manual/img/scr-04-coding-activity.png) ![Progress](user-manual/img/scr-04-progress.png) |
+| SCR-05 | ![Manage](user-manual/img/scr-05-manage.png) ![Authoring](user-manual/img/scr-05-authoring.png) |
+| SCR-06 | ![Grading queue](user-manual/img/scr-06-grading-queue.png) ![Submissions](user-manual/img/scr-06-activity-submissions.png) ![Review](user-manual/img/scr-06-submission-review.png) ![Analytics](user-manual/img/scr-06-analytics.png) |
+| SCR-07 | ![Users](user-manual/img/scr-07-users.png) ![Batches](user-manual/img/scr-07-batches.png) ![Assignments](user-manual/img/scr-07-assignments.png) |
+
+## Checked on the test box
+
+Student, faculty and administrator steps were walked on the live test box. Wording was corrected where the screens differ (expand a subject in the Hub, lesson tabs, **Start tutor session**, row action buttons).
