@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { api } from '../api.js';
-import { stateAfterErrorFrame } from '../uiState.js';
+import { stateAfterErrorFrame, tutorSendAction } from '../uiState.js';
 import { btn, input } from './Shell.jsx';
 
 const CONNECT_TIMEOUT_MS = 15000;
@@ -25,6 +25,7 @@ export default function TutorPanel({ lessonId }) {
   const nextId = useRef(0);
   const timer = useRef(null);
   const attempt = useRef(0); // bumped on every connect/fail/unmount so stale async steps bail out
+  const pending = useRef(null); // first message typed before the socket is ready; sent on 'ready'
 
   useEffect(() => () => {
     clearTimeout(timer.current);
@@ -39,6 +40,7 @@ export default function TutorPanel({ lessonId }) {
   const fail = (message) => {
     stopTimer();
     attempt.current++;
+    pending.current = null; // draft stays in the input, so the student can retry
     closeSocket(socket.current);
     socket.current = null;
     markLastDone();
@@ -51,10 +53,23 @@ export default function TutorPanel({ lessonId }) {
     timer.current = setTimeout(() => fail('The tutor stopped replying. Retry to start a new session.'), REPLY_TIMEOUT_MS);
   };
 
+  const sendText = (text) => {
+    append('user', text);
+    socket.current.send(JSON.stringify({ type: 'user_text', text }));
+    setState('replying');
+    armReplyTimer();
+  };
+
   const onFrame = (frame) => {
     if (frame.type === 'ready') {
       stopTimer();
       setState('ready');
+      const queued = pending.current;
+      if (queued) {
+        pending.current = null;
+        setDraft((d) => (d === queued ? '' : d));
+        sendText(queued);
+      }
     } else if (frame.type === 'text') {
       setState('replying');
       armReplyTimer();
@@ -121,22 +136,28 @@ export default function TutorPanel({ lessonId }) {
   const send = (e) => {
     e.preventDefault();
     const text = draft.trim();
-    if (!text || state !== 'ready') return;
-    append('user', text);
-    socket.current.send(JSON.stringify({ type: 'user_text', text }));
-    setDraft('');
-    setState('replying');
-    armReplyTimer();
+    const action = tutorSendAction(state, text);
+    if (action === 'send') {
+      setDraft('');
+      sendText(text);
+    } else if (action === 'connect') {
+      pending.current = text; // the draft stays visible until 'ready' sends it
+      connect();
+    }
   };
 
-  const offline = state === 'idle' || state === 'closed' || state === 'error';
-  const offlineLabel = { closed: 'Reconnect tutor', error: 'Retry tutor' }[state] ?? 'Start tutor session';
+  // No socket until the student types or focuses the input (saves Gemini quota on page load).
+  const startOnFocus = () => {
+    if (state === 'idle') connect();
+  };
+  const retryLabel = { closed: 'Reconnect tutor', error: 'Retry tutor' }[state];
+  const sendDisabled = tutorSendAction(state, draft.trim()) === 'none';
 
   return (
     <section className="flex h-full min-h-0 flex-col" aria-label="Synora AI tutor">
       <h2 className="border-b border-border bg-surface px-3 py-2 text-sm font-bold">Synora AI</h2>
       <div className="min-h-0 flex-1 space-y-3 overflow-auto p-3 text-sm" aria-live="polite">
-        {messages.length === 0 && <p className="text-muted">{offline ? 'Press Start tutor session, then ask a question about this lesson.' : 'Ask a question about this lesson.'}</p>}
+        {messages.length === 0 && <p className="text-muted">Ask a question about this lesson. The tutor connects when you send your first message.</p>}
         {messages.map((m) => (
           <p key={m.id} className={`whitespace-pre-wrap rounded p-2 ${m.role === 'user' ? 'ml-6 bg-surface' : 'mr-6 border border-border'}`}>
             {m.text}
@@ -144,8 +165,8 @@ export default function TutorPanel({ lessonId }) {
         ))}
         {notice && <p role="alert" className="alert">{notice}</p>}
       </div>
-      {offline ? (
-        <button onClick={connect} className={`${btn} m-3`}>{offlineLabel}</button>
+      {retryLabel ? (
+        <button onClick={connect} className={`${btn} m-3`}>{retryLabel}</button>
       ) : (
         <form onSubmit={send} className="flex gap-2 border-t border-border p-3">
           <input
@@ -154,9 +175,10 @@ export default function TutorPanel({ lessonId }) {
             maxLength={4000}
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
+            onFocus={startOnFocus}
             placeholder={state === 'connecting' ? 'Connecting…' : 'Type your question'}
           />
-          <button className={btn} disabled={state !== 'ready' || !draft.trim()}>Send</button>
+          <button className={btn} disabled={sendDisabled}>Send</button>
         </form>
       )}
     </section>
