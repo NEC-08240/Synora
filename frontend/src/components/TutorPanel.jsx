@@ -136,7 +136,7 @@ export default function TutorPanel({ lessonId }) {
     <section className="flex h-full min-h-0 flex-col" aria-label="Synora AI tutor">
       <h2 className="border-b border-border bg-surface px-3 py-2 text-sm font-bold">Synora AI</h2>
       <div className="min-h-0 flex-1 space-y-3 overflow-auto p-3 text-sm" aria-live="polite">
-        {messages.length === 0 && <p className="text-muted">Ask a question about this lesson.</p>}
+        {messages.length === 0 && <p className="text-muted">{offline ? 'Press Start tutor session, then ask a question about this lesson.' : 'Ask a question about this lesson.'}</p>}
         {messages.map((m) => (
           <p key={m.id} className={`whitespace-pre-wrap rounded p-2 ${m.role === 'user' ? 'ml-6 bg-surface' : 'mr-6 border border-border'}`}>
             {m.text}

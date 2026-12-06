@@ -14,6 +14,29 @@ export default function Workspace() {
   return <WorkspaceLesson key={lessonId} lessonId={lessonId} />;
 }
 
+/** Back to the hub plus a next step: the next lesson in the topic, or the topic assessments after the last one. */
+function LessonNav({ lesson }) {
+  const [next, setNext] = useState(undefined); // undefined = loading, null = last lesson
+  useEffect(() => {
+    let ignore = false;
+    api('GET', `/topics/${lesson.topicId}/lessons`)
+      .then((d) => {
+        const i = d.lessons.findIndex((l) => l.lessonId === lesson.lessonId);
+        if (!ignore) setNext(d.lessons[i + 1] ?? null);
+      })
+      .catch(() => { if (!ignore) setNext(null); }); // optional shortcut: the hub still works
+    return () => { ignore = true; };
+  }, [lesson.topicId, lesson.lessonId]);
+  const link = 'text-primary hover:underline';
+  return (
+    <nav aria-label="Lesson navigation" className="flex flex-wrap justify-between gap-x-4 gap-y-1 border-b border-border px-5 py-2 text-sm">
+      <Link to="/learn" className={link}>Back to the hub</Link>
+      {next && <Link to={`/learn/lessons/${next.lessonId}`} className={link}>Next lesson: {next.title}</Link>}
+      {next === null && <Link to={`/learn/topics/${lesson.topicId}/activities`} className={link}>Done? Try the topic assessments</Link>}
+    </nav>
+  );
+}
+
 function WorkspaceLesson({ lessonId }) {
   const [lesson, setLesson] = useState(null);
   const [error, setError] = useState('');
@@ -41,6 +64,7 @@ function WorkspaceLesson({ lessonId }) {
     <Shell title={lesson.title} full>
       <div className="grid h-full grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_minmax(0,0.8fr)]">
         <section className="flex min-h-0 flex-col border-r border-border" aria-label="Lesson content">
+          <LessonNav lesson={lesson} />
           <div role="tablist" className="flex border-b border-border">
             {TABS.map((t) => (
               <button
