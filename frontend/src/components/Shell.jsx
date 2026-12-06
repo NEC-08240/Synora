@@ -36,19 +36,20 @@ const initials = (name = '') => name.split(' ').filter(Boolean).slice(0, 2).map(
 function UserChip({ user, logout }) {
   return (
     <div className="flex min-w-0 items-center gap-3">
-      <span aria-hidden="true" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary-soft text-xs font-semibold text-primary">{initials(user?.name)}</span>
+      <span aria-hidden="true" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-primary to-[#2B8A9E] text-xs font-semibold text-white">{initials(user?.name)}</span>
       <span className="min-w-0 leading-tight">
         <span className="block truncate text-sm font-medium">{user?.name}</span>
         <span className="block text-xs text-muted">{user?.role}</span>
       </span>
-      <button onClick={logout} className="ml-auto flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm text-muted hover:bg-sunken hover:text-text">
+      <button onClick={logout} className="ml-auto flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm text-muted hover:bg-surface hover:text-text">
         <Icon name="out" className="h-4 w-4" />Sign out
       </button>
     </div>
   );
 }
 
-const navItem = ({ isActive }) => `flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium ${isActive ? 'bg-primary-soft text-primary' : 'text-muted hover:bg-sunken hover:text-text'}`;
+// Active item is a raised white chip on the grey frame (layered surface, no outline).
+const navItem = ({ isActive }) => `flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-[0.8125rem] font-medium ${isActive ? 'bg-surface text-text shadow-[var(--shadow-card)] [&_svg]:text-primary' : 'text-muted hover:bg-surface/60 hover:text-text'}`;
 
 /** Grading queue size for the sidebar badge; hidden if the request fails. */
 function useQueueCount() {
@@ -90,34 +91,35 @@ function StaffSidebar({ user, logout }) {
     <li key={to}>
       <NavLink to={to} end className={navItem}>
         <Icon name={icon} />{label}
-        {to === '/manage/grading' && count > 0 && <span className="ml-auto rounded-full bg-primary px-2 py-0.5 text-xs font-semibold text-white">{count}<span className="sr-only"> to grade</span></span>}
+        {to === '/manage/grading' && count > 0 && <span className="ml-auto rounded-md bg-primary px-1.5 py-px text-[0.6875rem] font-semibold tabular-nums text-white">{count}<span className="sr-only"> to grade</span></span>}
       </NavLink>
     </li>
   );
   return (
-    <aside className="flex flex-col border-b border-border bg-surface md:sticky md:top-0 md:h-screen md:w-60 md:shrink-0 md:border-b-0 md:border-r">
+    <aside className="flex flex-col md:sticky md:top-0 md:h-screen md:w-56 md:shrink-0">
       <div className="px-5 py-4"><Brand /></div>
       <nav aria-label="Main" className="px-3 pb-3 md:flex-1">
-        <ul className="flex flex-wrap gap-1 md:flex-col">{STAFF_NAV.map(link)}</ul>
+        <p className="eyebrow mb-1.5 hidden px-2.5 md:block">Workspace</p>
+        <ul className="flex flex-wrap gap-0.5 md:flex-col">{STAFF_NAV.map(link)}</ul>
         {user?.role === 'Administrator' && (
           <>
-            <p className="mt-5 hidden px-3 pb-1 text-xs font-medium text-muted md:block">Administration</p>
-            <ul className="mt-1 flex flex-wrap gap-1 md:mt-0 md:flex-col">{ADMIN_NAV.map(link)}</ul>
+            <p className="eyebrow mt-6 hidden px-2.5 pb-1.5 md:block">Administration</p>
+            <ul className="mt-0.5 flex flex-wrap gap-0.5 md:mt-0 md:flex-col">{ADMIN_NAV.map(link)}</ul>
           </>
         )}
       </nav>
-      <div className="border-t border-border px-4 py-3"><UserChip user={user} logout={logout} /></div>
+      <div className="px-4 py-3"><UserChip user={user} logout={logout} /></div>
     </aside>
   );
 }
 
 function StudentTopbar({ user, logout }) {
   return (
-    <header className="sticky top-0 z-10 border-b border-border bg-surface">
-      <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-2.5 sm:px-6">
+    <header className="sticky top-0 z-10 border-b border-black/5 bg-canvas/85 backdrop-blur-md">
+      <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-8 gap-y-2 px-4 py-2.5 sm:px-8">
         <Brand />
         <nav aria-label="Main" className="order-3 w-full sm:order-none sm:w-auto">
-          <ul className="flex gap-1">{STUDENT_NAV.map(([to, label, icon]) => <li key={to}><NavLink to={to} end className={navItem}><Icon name={icon} />{label}</NavLink></li>)}</ul>
+          <ul className="flex gap-1 rounded-xl bg-sunken/70 p-1 sm:w-auto">{STUDENT_NAV.map(([to, label, icon]) => <li key={to}><NavLink to={to} end className={navItem}><Icon name={icon} />{label}</NavLink></li>)}</ul>
         </nav>
         <div className="ml-auto min-w-0"><UserChip user={user} logout={logout} /></div>
       </div>
@@ -130,12 +132,13 @@ export default function Shell({ title, children, full = false }) {
   const { user, logout } = useAuth();
   usePageTitle(title);
   const staff = user?.role === 'Faculty' || user?.role === 'Administrator';
-  const body = <main className={full ? 'min-h-0 flex-1' : `mx-auto w-full flex-1 px-4 py-6 sm:px-8 sm:py-8 ${staff ? 'max-w-7xl' : 'max-w-6xl'}`}>{children}</main>;
+  const body = <main className={full ? 'min-h-0 flex-1' : `rise mx-auto w-full flex-1 px-4 sm:px-8 ${staff ? 'max-w-6xl py-6 sm:py-8' : 'max-w-6xl py-8 sm:py-12'}`}>{children}</main>;
   if (staff) {
     return (
-      <div className="flex h-full flex-col md:flex-row">
+      <div className="flex h-full flex-col bg-sunken/60 md:flex-row">
         <StaffSidebar user={user} logout={logout} />
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col md:overflow-y-auto">{body}</div>
+        {/* Inset content panel: the grey frame holds navigation, the white sheet holds the work. */}
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-canvas md:my-2 md:mr-2 md:overflow-y-auto md:rounded-2xl md:shadow-[var(--shadow-card)]">{body}</div>
       </div>
     );
   }
@@ -147,18 +150,18 @@ export default function Shell({ title, children, full = false }) {
   );
 }
 
-export const card = 'rounded-[var(--radius-card)] border border-border bg-surface p-5 shadow-[var(--shadow-card)]';
-export const btn = 'inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-primary-hover disabled:opacity-50';
-export const input = 'w-full rounded-lg border border-input-border bg-surface px-3 py-2 text-sm text-text focus-visible:border-primary';
+export const card = 'rounded-[var(--radius-card)] bg-surface p-5 shadow-[var(--shadow-card)]';
+export const btn = 'inline-flex items-center justify-center gap-2 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-white shadow-[0_1px_2px_rgb(16_24_40/0.12),inset_0_1px_0_rgb(255_255_255/0.12)] hover:bg-primary-hover active:translate-y-px disabled:opacity-50';
+export const input = 'w-full rounded-lg border border-input-border bg-surface px-3 py-2 text-sm text-text shadow-[inset_0_1px_1px_rgb(16_24_40/0.04)] focus-visible:border-primary';
 
 /** Page heading with optional description (children), "back" link (back = [to, label]) and right-aligned actions. */
 export function PageHeader({ title, back, actions, children }) {
   return (
-    <div className="mb-6">
-      {back && <nav aria-label="Breadcrumb" className="mb-2"><Link to={back[0]} className="text-sm font-medium text-primary hover:underline">{back[1]}</Link></nav>}
+    <div className="mb-8">
+      {back && <nav aria-label="Breadcrumb" className="mb-3"><Link to={back[0]} className="text-sm font-medium text-primary hover:underline">← {back[1]}</Link></nav>}
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="text-2xl font-semibold">{title}</h1>
+          <h1 className="text-[1.75rem]">{title}</h1>
           {children && <p className="mt-1 text-muted">{children}</p>}
         </div>
         {actions && <div className="flex flex-wrap gap-2">{actions}</div>}

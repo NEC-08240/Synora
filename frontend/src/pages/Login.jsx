@@ -42,17 +42,22 @@ export default function Login() {
   };
 
   return (
-    <main className="dot-grid flex min-h-full flex-col items-center justify-center gap-8 p-4 sm:p-6 lg:flex-row lg:gap-20">
-      <div className="flex max-w-sm flex-col items-center text-center lg:items-start lg:text-left">
-        <Wordmark size={28} className="text-base" />
-        <Orb size={132} className="my-6 hidden lg:block" />
-        <Orb size={72} className="my-4 lg:hidden" />
-        <p className="font-mono text-xs text-muted">{'// voice tutor'}</p>
-        <p className="mt-2 text-xl font-semibold leading-snug tracking-tight lg:text-2xl">Learn to code with a tutor that knows your lesson.</p>
+    <main className="grid min-h-full lg:grid-cols-[1.1fr_1fr]">
+      {/* Brand panel: teal wash and dot grid on large screens, a compact header on phones. */}
+      <div className="hero-wash relative flex flex-col items-center justify-center overflow-hidden px-6 pb-4 pt-10 text-center lg:items-start lg:p-16 lg:text-left">
+        <div aria-hidden="true" className="dot-grid pointer-events-none absolute inset-0 [mask-image:radial-gradient(70%_60%_at_30%_40%,black,transparent)]" />
+        <div className="relative flex max-w-md flex-col items-center lg:items-start">
+          <Wordmark size={28} className="text-base" />
+          <Orb size={168} className="mb-8 mt-12 hidden lg:block" />
+          <Orb size={72} className="my-5 lg:hidden" />
+          <p className="eyebrow">Voice tutor · Practice · Progress</p>
+          <p className="mt-3 font-display text-2xl font-semibold leading-tight tracking-tight lg:text-[2.75rem]">Learn to code with a tutor that knows your lesson.</p>
+        </div>
       </div>
-      <form onSubmit={submit} className="w-full max-w-sm space-y-5 rounded-[var(--radius-card)] border border-border bg-surface p-6 shadow-[var(--shadow-card)] sm:p-8">
+      <div className="flex items-start justify-center p-4 sm:p-6 lg:items-center lg:bg-surface">
+      <form onSubmit={submit} className="rise w-full max-w-sm space-y-5 rounded-[var(--radius-card)] bg-surface p-6 shadow-[var(--shadow-raised)] sm:p-8 lg:bg-transparent lg:p-0 lg:shadow-none">
         <div>
-          <h1 className="text-2xl font-semibold">Sign in</h1>
+          <h1 className="text-[1.75rem]">Sign in</h1>
           <p className="mt-1 text-sm text-muted">Use your institute account to continue learning or managing courses.</p>
         </div>
         <label className="block text-sm">
@@ -67,6 +72,7 @@ export default function Login() {
         {error && <p role="alert" className="alert">{error}</p>}
         <button className={`${btn} w-full`} disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
       </form>
+      </div>
     </main>
   );
 }
