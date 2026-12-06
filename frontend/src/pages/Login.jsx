@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
-import { btn, input, usePageTitle } from '../components/Shell.jsx';
+import { Wordmark, btn, input, usePageTitle } from '../components/Shell.jsx';
+import Orb from '../components/Orb.jsx';
 import { homeFor, useAuth } from '../auth.jsx';
 import { SESSION_EXPIRED_MESSAGE } from '../uiState.js';
 
@@ -41,8 +42,14 @@ export default function Login() {
   };
 
   return (
-    <main className="flex h-full flex-col items-center justify-center p-4 sm:p-6">
-      <p className="mb-6 flex items-center gap-2 text-xl font-semibold tracking-tight"><span aria-hidden="true" className="h-7 w-7 rounded-lg bg-primary" />Synora</p>
+    <main className="dot-grid flex min-h-full flex-col items-center justify-center gap-8 p-4 sm:p-6 lg:flex-row lg:gap-20">
+      <div className="flex max-w-sm flex-col items-center text-center lg:items-start lg:text-left">
+        <Wordmark size={28} className="text-base" />
+        <Orb size={132} className="my-6 hidden lg:block" />
+        <Orb size={72} className="my-4 lg:hidden" />
+        <p className="font-mono text-xs text-muted">{'// voice tutor'}</p>
+        <p className="mt-2 text-xl font-semibold leading-snug tracking-tight lg:text-2xl">Learn to code with a tutor that knows your lesson.</p>
+      </div>
       <form onSubmit={submit} className="w-full max-w-sm space-y-5 rounded-[var(--radius-card)] border border-border bg-surface p-6 shadow-[var(--shadow-card)] sm:p-8">
         <div>
           <h1 className="text-2xl font-semibold">Sign in</h1>

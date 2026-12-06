@@ -61,10 +61,25 @@ function useQueueCount() {
   return count;
 }
 
+/** Ring mark (taken from the orb) + wordmark. Text stays "Synora" so screen readers say the word, not letters. */
+export function Wordmark({ size = 24, className = '' }) {
+  return (
+    <span className={`inline-flex items-center gap-2.5 font-semibold uppercase tracking-[0.22em] text-text ${className}`}>
+      <svg aria-hidden="true" focusable="false" width={size} height={size} viewBox="0 0 32 32">
+        <rect width="32" height="32" rx="8" fill="var(--color-primary)" />
+        <circle cx="16" cy="16" r="10.5" fill="none" stroke="#fff" strokeOpacity=".45" strokeWidth="2" />
+        <circle cx="16" cy="16" r="6" fill="none" stroke="#fff" strokeWidth="2.5" />
+        <circle cx="16" cy="16" r="2.2" fill="#fff" />
+      </svg>
+      Synora
+    </span>
+  );
+}
+
 function Brand() {
   return (
-    <Link to="/" className="flex items-center gap-2 text-lg font-semibold tracking-tight text-text">
-      <span aria-hidden="true" className="h-6 w-6 rounded-md bg-primary" />Synora
+    <Link to="/" className="flex items-center text-sm">
+      <Wordmark />
     </Link>
   );
 }

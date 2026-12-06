@@ -60,6 +60,9 @@ function renderInline(text, keyPrefix) {
 
 const HEADING_TAGS = { 1: 'h2', 2: 'h3', 3: 'h4' }; // the page h1 is the lesson title
 
+/** Level for a heading that follows one at prevLevel (0 = none yet): never skips a level (axe heading-order). */
+export const clampHeading = (level, prevLevel) => Math.min(level, prevLevel + 1);
+
 /**
  * Render lesson Markdown to React elements. A leading "# " line equal to the lesson title is dropped
  * so the title is not shown twice (the workspace already renders it as the h1).
@@ -68,10 +71,12 @@ export function renderLessonMarkdown(source, { title = '' } = {}) {
   let blocks = parseLessonMarkdown(source);
   const [first] = blocks;
   if (first?.type === 'h' && first.level === 1 && first.text === String(title).trim()) blocks = blocks.slice(1);
+  let prevLevel = 0;
   return blocks.map((block, i) => {
     const key = `b${i}`;
     if (block.type === 'h') {
-      return h(HEADING_TAGS[block.level], { key, className: 'mb-2 mt-4 font-semibold' }, renderInline(block.text, key));
+      prevLevel = clampHeading(block.level, prevLevel);
+      return h(HEADING_TAGS[prevLevel], { key, className: 'mb-2 mt-4 font-semibold' }, renderInline(block.text, key));
     }
     if (block.type === 'ul') {
       return h('ul', { key, className: 'mb-3 list-disc space-y-1 pl-5' },

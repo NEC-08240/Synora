@@ -20,7 +20,7 @@ test('an unclosed fence runs to the end of the source', () => {
 test('drops a leading "# Title" line only when it equals the lesson title', () => {
   const same = renderLessonMarkdown('# Variables\n\n## Theory', { title: 'Variables' });
   assert.equal(same.length, 1);
-  assert.equal(same[0].type, 'h3');
+  assert.equal(same[0].type, 'h2'); // stepped up so the outline goes h1 -> h2
   const different = renderLessonMarkdown('# Other\n\nBody', { title: 'Variables' });
   assert.equal(different[0].type, 'h2');
 });
@@ -42,4 +42,9 @@ test('HTML in content is kept as inert text, never as elements', () => {
 
 test('null or missing content renders nothing', () => {
   assert.deepEqual(renderLessonMarkdown(null, { title: 'x' }), []);
+});
+
+test('headings never skip a level after the duplicate title h1 is dropped', () => {
+  const tags = renderLessonMarkdown('# Pointers\n\n## Basics\n\n### Detail\n\n# Next', { title: 'Pointers' }).map((e) => e.type);
+  assert.deepEqual(tags, ['h2', 'h3', 'h2']);
 });

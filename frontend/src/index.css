@@ -44,6 +44,28 @@ h1 { letter-spacing: -0.02em; }
 a, button, input, select, textarea { transition: color 160ms ease, background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease; }
 .skeleton { background: linear-gradient(90deg, var(--color-sunken) 25%, #F7F8F9 50%, var(--color-sunken) 75%); background-size: 200% 100%; animation: skeleton 1.2s ease-in-out infinite; border-radius: 8px; }
 @keyframes skeleton { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+/* Synora orb (components/Orb.jsx). The violet-blue voice colour lives only here. */
+.orb { overflow: visible; flex: none; }
+.orb .orb-ring { fill: none; stroke: #6574F0; stroke-width: 1.5; opacity: 0.22; transform-box: fill-box; transform-origin: center; transition: opacity 180ms ease, stroke-width 180ms ease; }
+.orb .orb-ring-outer { opacity: 0.12; }
+.orb .orb-core { transform-box: fill-box; transform-origin: center; animation: orb-breathe 4.8s ease-in-out infinite; transition: filter 180ms ease, opacity 180ms ease; }
+.orb .orb-orbit { fill: #6574F0; opacity: 0; transform-origin: 60px 60px; }
+.orb[data-state="listening"] .orb-ring { opacity: 0.55; stroke-width: 2.5; animation: orb-ripple 1.8s ease-out infinite; }
+.orb[data-state="listening"] .orb-ring-outer { animation-delay: 0.45s; }
+.orb[data-state="thinking"] .orb-orbit { opacity: 0.9; animation: orb-spin 1.6s linear infinite; }
+.orb[data-state="thinking"] .orb-ring-inner { opacity: 0.4; stroke-dasharray: 6 8; }
+.orb[data-state="speaking"] .orb-core { animation: orb-speak 0.7s ease-in-out infinite alternate; }
+.orb[data-state="speaking"] .orb-ring { opacity: 0.4; stroke-width: 4; }
+.orb[data-state="error"] .orb-core { animation: none; filter: grayscale(1); opacity: 0.55; }
+.orb[data-state="error"] .orb-ring { stroke: #8C959F; }
+@keyframes orb-breathe { 50% { transform: scale(0.93); } }
+@keyframes orb-speak { from { transform: scale(0.94); } to { transform: scale(1.06); } }
+@keyframes orb-ripple { from { transform: scale(0.9); } 60% { opacity: 0.1; } to { transform: scale(1.12); opacity: 0; } }
+@keyframes orb-spin { to { transform: rotate(360deg); } }
+
+/* Code-flavoured dot grid: login and the hub hero only. */
+.dot-grid { background-image: radial-gradient(circle, rgb(31 35 40 / 0.09) 1px, transparent 1.2px); background-size: 18px 18px; }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }

@@ -7,4 +7,13 @@ export const stateAfterErrorFrame = (state) => (state === 'replying' ? 'ready' :
 /** What Send does for the tutor: 'send' on a ready socket, 'connect' from idle (the text is queued until ready), otherwise nothing. */
 export const tutorSendAction = (state, text) => (!text ? 'none' : state === 'ready' ? 'send' : state === 'idle' ? 'connect' : 'none');
 
-export const boundaryState = { ok: { failed: false }, crashed: { failed: true } };
+/** Per-user key: institute lab PCs are shared, so one student's last lesson must not show for the next. */
+export const lastLessonKey = (userId) => `synora.lastLesson.${userId}`;
+
+/** Stored value -> positive lesson id, or null for anything missing or malformed. */
+export const parseLessonId = (raw) => {
+  const id = Number(raw);
+  return Number.isInteger(id) && id > 0 ? id : null;
+};
+
+export const boundaryState ={ ok: { failed: false }, crashed: { failed: true } };

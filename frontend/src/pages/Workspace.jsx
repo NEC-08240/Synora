@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useLocation, useParams } from 'react-router-dom';
 import { api, safeUrl } from '../api.js';
 import Shell from '../components/Shell.jsx';
 import PracticePanel from '../components/PracticePanel.jsx';
 import TutorPanel from '../components/TutorPanel.jsx';
 import { renderLessonMarkdown } from '../lessonMarkdown.js';
+import { useAuth } from '../auth.jsx';
+import { lastLessonKey } from '../uiState.js';
 
 const TABS = ['Theory', 'Objectives', 'Resources'];
 const PANES = ['Lesson', 'Practice', 'Tutor'];
@@ -46,15 +48,22 @@ function WorkspaceLesson({ lessonId }) {
   const [lesson, setLesson] = useState(null);
   const [error, setError] = useState('');
   const [tab, setTab] = useState('Theory');
-  const [pane, setPane] = useState('Lesson');
+  // The hub's "Talk to Synora" opens a lesson with the tutor pane up and focused.
+  const openTutor = useLocation().state?.tutor === true;
+  const [pane, setPane] = useState(openTutor ? 'Tutor' : 'Lesson');
+  const { user } = useAuth();
 
   useEffect(() => {
     let ignore = false;
     api('GET', `/lessons/${lessonId}`)
-      .then((d) => { if (!ignore) setLesson(d.lesson); })
+      .then((d) => {
+        if (ignore) return;
+        setLesson(d.lesson);
+        try { localStorage.setItem(lastLessonKey(user?.userId), String(d.lesson.lessonId)); } catch { /* storage off: the hub falls back to the first lesson */ }
+      })
       .catch((e) => { if (!ignore) setError(e.status === 404 ? 'This lesson is not available. Go back to the hub and pick another.' : e.message); });
     return () => { ignore = true; };
-  }, [lessonId]);
+  }, [lessonId, user?.userId]);
 
   if (error) {
     return (
@@ -69,6 +78,8 @@ function WorkspaceLesson({ lessonId }) {
   return (
     <Shell title={lesson.title} full>
       <div className="flex h-full min-h-0 flex-col lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_minmax(0,0.8fr)]">
+        {/* One h1 that stays in the outline whichever pane or tab is showing (the visible title below repeats it). */}
+        <h1 className="sr-only">{lesson.title}</h1>
         {/* Below lg the three panes become full-height tabs; at lg and up they sit side by side. */}
         <div role="tablist" aria-label="Lesson panes" className="flex border-b border-border bg-surface lg:hidden">
           {PANES.map((p) => (
@@ -104,7 +115,7 @@ function WorkspaceLesson({ lessonId }) {
           <div role="tabpanel" tabIndex={0} aria-label={tab} className="min-h-0 flex-1 overflow-auto px-6 py-6">
             {tab === 'Theory' && (
               <>
-                <h1 className="mb-4 max-w-[68ch] text-2xl font-semibold">{lesson.title}</h1>
+                <p aria-hidden="true" className="mb-4 max-w-[68ch] text-2xl font-semibold tracking-tight">{lesson.title}</p>
                 {/* Markdown rendered to React elements, never HTML: content is faculty-authored but still untrusted. */}
                 <div className="max-w-[68ch] text-[15px] leading-7">{renderLessonMarkdown(lesson.contentBody, { title: lesson.title })}</div>
               </>
@@ -131,7 +142,7 @@ function WorkspaceLesson({ lessonId }) {
           <PracticePanel lesson={lesson} />
         </div>
         <div id="pane-Tutor" role="tabpanel" aria-labelledby="pane-tab-Tutor" className={paneClass(pane, 'Tutor')}>
-          <TutorPanel key={lessonId} lessonId={Number(lessonId)} />
+          <TutorPanel key={lessonId} lessonId={Number(lessonId)} lessonTitle={lesson.title} focusOnMount={openTutor} />
         </div>
       </div>
     </Shell>
