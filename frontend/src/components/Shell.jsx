@@ -39,9 +39,9 @@ function UserChip({ user, logout }) {
       <span aria-hidden="true" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-primary to-[#2B8A9E] text-xs font-semibold text-white">{initials(user?.name)}</span>
       <span className="min-w-0 leading-tight">
         <span className="block truncate text-sm font-medium">{user?.name}</span>
-        <span className="block text-xs text-muted">{user?.role}</span>
+        <span className="block text-xs text-muted-foreground">{user?.role}</span>
       </span>
-      <button onClick={logout} className="ml-auto flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm text-muted hover:bg-surface hover:text-text">
+      <button onClick={logout} className="ml-auto flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm text-muted-foreground hover:bg-surface hover:text-text">
         <Icon name="out" className="h-4 w-4" />Sign out
       </button>
     </div>
@@ -49,7 +49,7 @@ function UserChip({ user, logout }) {
 }
 
 // Active item is a raised white chip on the grey frame (layered surface, no outline).
-const navItem = ({ isActive }) => `flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-[0.8125rem] font-medium ${isActive ? 'bg-surface text-text shadow-[var(--shadow-card)] [&_svg]:text-primary' : 'text-muted hover:bg-surface/60 hover:text-text'}`;
+const navItem = ({ isActive }) => `flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-[0.8125rem] font-medium ${isActive ? 'bg-surface text-text shadow-[var(--shadow-card)] [&_svg]:text-primary' : 'text-muted-foreground hover:bg-surface/60 hover:text-text'}`;
 
 /** Grading queue size for the sidebar badge; hidden if the request fails. */
 function useQueueCount() {
@@ -162,7 +162,7 @@ export function PageHeader({ title, back, actions, children }) {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
           <h1 className="text-[1.75rem]">{title}</h1>
-          {children && <p className="mt-1 text-muted">{children}</p>}
+          {children && <p className="mt-1 text-muted-foreground">{children}</p>}
         </div>
         {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
       </div>

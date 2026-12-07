@@ -58,7 +58,7 @@ export default function Login() {
       <form onSubmit={submit} className="rise w-full max-w-sm space-y-5 rounded-[var(--radius-card)] bg-surface p-6 shadow-[var(--shadow-raised)] sm:p-8 lg:bg-transparent lg:p-0 lg:shadow-none">
         <div>
           <h1 className="text-[1.75rem]">Sign in</h1>
-          <p className="mt-1 text-sm text-muted">Use your institute account to continue learning or managing courses.</p>
+          <p className="mt-1 text-sm text-muted-foreground">Use your institute account to continue learning or managing courses.</p>
         </div>
         <label className="block text-sm">
           <span className="mb-1.5 block font-medium">Email</span>

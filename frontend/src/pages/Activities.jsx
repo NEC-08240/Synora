@@ -25,13 +25,13 @@ function ActivityList({ topicId }) {
     <Shell title="Assessments">
       <PageHeader title="Assessments" back={['/learn', 'Back to the hub']}>Your quizzes and coding tasks for this topic.</PageHeader>
       {error && <p role="alert" className="alert">{error}</p>}
-      {!activities && !error && <p role="status" className="text-muted">Loading activities…</p>}
-      {activities?.length === 0 && <p className="text-muted">No assessments are open for this topic yet. Try the lessons first, or check back soon.</p>}
+      {!activities && !error && <p role="status" className="text-muted-foreground">Loading activities…</p>}
+      {activities?.length === 0 && <p className="text-muted-foreground">No assessments are open for this topic yet. Try the lessons first, or check back soon.</p>}
       {activities?.length > 0 && (
         <section aria-labelledby="h-act" tabIndex={0} className={`${card} overflow-x-auto`}>
           <h2 id="h-act" className="sr-only">Activities</h2>
           <table className="w-full text-left text-sm">
-            <thead className="text-muted">
+            <thead className="text-muted-foreground">
               <tr><th scope="col" className="py-2 pr-4">Activity</th><th scope="col" className="py-2 pr-4">Type</th><th scope="col" className="py-2 pr-4">Max score</th><th scope="col" className="py-2">Action</th></tr>
             </thead>
             <tbody>

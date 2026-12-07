@@ -8,7 +8,7 @@ import Shell, { PageHeader, Skeleton, btn, card } from '../components/Shell.jsx'
 
 const MAX_BATCHES = 8; // analytics is one request per batch; keep the landing page light
 const QUEUE_PREVIEW = 4;
-const subtle = 'text-sm text-muted';
+const subtle = 'text-sm text-muted-foreground';
 
 /** Batches this user can see plus each one's topic analytics. Faculty analytics 404s for batches they are not assigned to, so those are dropped. */
 async function loadOverview(isAdmin) {
@@ -40,15 +40,15 @@ function Card({ id, title, children, action }) {
 
 function ToGrade({ queue }) {
   if (!queue) return <Skeleton rows={1} className="h-24" />;
-  if (queue.length === 0) return <p role="status" className="text-muted">Nothing waiting. All caught up.</p>;
+  if (queue.length === 0) return <p role="status" className="text-muted-foreground">Nothing waiting. All caught up.</p>;
   return (
     <>
-      <p className="font-display text-5xl font-semibold tracking-tight tabular-nums">{queue.length}<span className="ml-2 text-base font-normal text-muted">{queue.length === 1 ? 'submission waiting' : 'submissions waiting'}</span></p>
+      <p className="font-display text-5xl font-semibold tracking-tight tabular-nums">{queue.length}<span className="ml-2 text-base font-normal text-muted-foreground">{queue.length === 1 ? 'submission waiting' : 'submissions waiting'}</span></p>
       <ul className="mt-3 divide-y divide-border">
         {queue.slice(0, QUEUE_PREVIEW).map((q) => (
           <li key={q.submissionId} className="py-2 text-sm">
             <Link to={`/manage/submissions/${q.submissionId}`} className="font-medium text-primary hover:underline">{q.studentName}</Link>
-            <span className="text-muted"> · {q.activityTitle}</span>
+            <span className="text-muted-foreground"> · {q.activityTitle}</span>
           </li>
         ))}
       </ul>
@@ -67,19 +67,19 @@ function Attention({ rows }) {
           {flagged.slice(0, 5).map((a) => (
             <li key={`${a.studentId}-${a.rule}-${a.batchName}`} className="py-2 text-sm">
               <span className="font-medium">{a.studentName}</span>
-              <span className="text-muted"> · {a.batchName} · </span>
+              <span className="text-muted-foreground"> · {a.batchName} · </span>
               <span className="font-medium">{facultyRuleLabel(a.rule)}</span>
             </li>
           ))}
         </ul>
       )}
-      {flagged.length === 0 && weak.length === 0 && <p role="status" className="text-muted">No student or topic needs attention yet.</p>}
+      {flagged.length === 0 && weak.length === 0 && <p role="status" className="text-muted-foreground">No student or topic needs attention yet.</p>}
       {flagged.length === 0 && weak.length > 0 && (
           <ul className="divide-y divide-border">
             {weak.slice(0, 5).map((t) => (
               <li key={`${t.batchName}-${t.topicId}`} className="py-2 text-sm">
                 <span className="font-medium">{t.topicTitle}</span>
-                <span className="text-muted"> · {t.batchName} · </span>
+                <span className="text-muted-foreground"> · {t.batchName} · </span>
                 <span className="font-medium tabular-nums">{pctText(t.avgScorePct)}</span>
               </li>
             ))}
@@ -92,7 +92,7 @@ function Attention({ rows }) {
 
 function Batches({ rows }) {
   if (!rows) return <Skeleton rows={1} className="h-24" />;
-  if (rows.length === 0) return <p role="status" className="text-muted">No batches assigned to you yet.</p>;
+  if (rows.length === 0) return <p role="status" className="text-muted-foreground">No batches assigned to you yet.</p>;
   return (
     <ul className="divide-y divide-border">
       {rows.map(({ batch, topics }) => {
@@ -102,7 +102,7 @@ function Batches({ rows }) {
         return (
           <li key={batch.batchId} className="flex flex-wrap items-baseline justify-between gap-x-4 py-2 text-sm">
             <span className="font-medium">{batch.name}</span>
-            <span className="text-muted">{batch.studentCount ?? 0} students · {subjects.size} {subjects.size === 1 ? "subject" : "subjects"} · avg {pctText(avg, 'none yet')}</span>
+            <span className="text-muted-foreground">{batch.studentCount ?? 0} students · {subjects.size} {subjects.size === 1 ? "subject" : "subjects"} · avg {pctText(avg, 'none yet')}</span>
           </li>
         );
       })}
@@ -148,7 +148,7 @@ export default function Manage() {
       <h2 className="mb-3 text-base">Subjects</h2>
       {error && <p role="alert" className="alert">{error}</p>}
       {!subjects && !error && <Skeleton rows={1} className="h-40" />}
-      {subjects?.length === 0 && <p role="status" className="text-muted">No subjects yet.</p>}
+      {subjects?.length === 0 && <p role="status" className="text-muted-foreground">No subjects yet.</p>}
       {subjects?.length > 0 && (
         <div className={`${card.replace('p-5', '')} overflow-x-auto`}>
           <table className="w-full text-left text-sm">

@@ -30,7 +30,7 @@ function useLoad(load, key) {
 function Status({ status, error }) {
   return (
     <div className="mt-3 min-h-6">
-      <p role="status" aria-live="polite" className="text-sm text-muted">{status}</p>
+      <p role="status" aria-live="polite" className="text-sm text-muted-foreground">{status}</p>
       {error && <p role="alert" className="alert mt-2">{error}</p>}
     </div>
   );
@@ -44,12 +44,12 @@ export function SubjectTopics() {
     <Shell title="Topics">
       <PageHeader title="Topics" back={['/manage', 'Back to manage']} />
       {error && <p role="alert" className="alert">{error}</p>}
-      {!data && !error && <p role="status" className="text-muted">Loading topics…</p>}
-      {data?.length === 0 && <p role="status" className="text-muted">This subject has no topics yet.</p>}
+      {!data && !error && <p role="status" className="text-muted-foreground">Loading topics…</p>}
+      {data?.length === 0 && <p role="status" className="text-muted-foreground">This subject has no topics yet.</p>}
       <ul className="grid gap-3">
         {data?.map((t) => (
           <li key={t.topicId} className={`${card} flex items-center justify-between`}>
-            <span><span className="font-medium">{t.title}</span> <span className="text-sm text-muted">· {t.status}</span></span>
+            <span><span className="font-medium">{t.title}</span> <span className="text-sm text-muted-foreground">· {t.status}</span></span>
             <Link to={`/manage/topics/${t.topicId}/activities`} aria-label={`Activities for ${t.title}`} className="text-primary hover:underline">Activities</Link>
           </li>
         ))}
@@ -84,13 +84,13 @@ export function TopicActivities() {
       <PageHeader title="Activities" back={['/manage', 'Back to manage']} />
       {faculty && <p className="mb-4"><Link to={`/manage/topics/${topicId}/activities/new`} className={`${btn} inline-block`}>New activity</Link></p>}
       {error && <p role="alert" className="alert">{error}</p>}
-      {!data && !error && <p role="status" className="text-muted">Loading activities…</p>}
-      {data?.length === 0 && <p role="status" className="text-muted">No activities in this topic yet.</p>}
+      {!data && !error && <p role="status" className="text-muted-foreground">Loading activities…</p>}
+      {data?.length === 0 && <p role="status" className="text-muted-foreground">No activities in this topic yet.</p>}
       {data?.length > 0 && (
         <section aria-labelledby="h-act" tabIndex={0} className={`${card} overflow-x-auto`}>
           <h2 id="h-act" className="sr-only">Activities</h2>
           <table className="w-full text-left text-sm">
-            <thead className="text-muted"><tr>
+            <thead className="text-muted-foreground"><tr>
               <th scope="col" className="py-2 pr-4">Activity</th><th scope="col" className="py-2 pr-4">Type</th>
               <th scope="col" className="py-2 pr-4">Status</th><th scope="col" className="py-2">Actions</th>
             </tr></thead>
@@ -157,13 +157,13 @@ function DetailsForm({ activity, topicId, onSaved }) {
         <select className={input} {...bind('activityType')} disabled={!creating}>{ACTIVITY_TYPES.map((t) => <option key={t}>{t}</option>)}</select>
       </Field>
       {showScore && <Field id="f-maxScore" name="Max score" errors={errors}><input className={input} type="number" min="0" step="any" {...bind('maxScore')} /></Field>}
-      {form.activityType === 'Quiz' && <p className="mb-4 text-sm text-muted">Quiz max score is the sum of the question points.</p>}
+      {form.activityType === 'Quiz' && <p className="mb-4 text-sm text-muted-foreground">Quiz max score is the sum of the question points.</p>}
       <Field id="f-timeLimitMs" name="Time limit (ms, optional)" errors={errors}><input className={input} inputMode="numeric" {...bind('timeLimitMs')} /></Field>
       {form.activityType === 'Coding' || form.activityType === 'Practice'
         ? <Field id="f-starterCode" name="Starter code (optional)" errors={errors}><textarea className={`${input} font-mono`} rows={6} {...bind('starterCode')} /></Field> : null}
       <Field id="f-hints" name="Hints (optional)" errors={errors}><textarea className={input} rows={3} {...bind('hints')} /></Field>
-      <p className="mb-2 text-sm text-muted">The API has no due date field, so none is stored.</p>
-      {locked ? <p className="text-sm text-muted">Only Draft activities can be edited.</p> : <button className={btn} type="submit">{creating ? 'Create draft' : 'Save details'}</button>}
+      <p className="mb-2 text-sm text-muted-foreground">The API has no due date field, so none is stored.</p>
+      {locked ? <p className="text-sm text-muted-foreground">Only Draft activities can be edited.</p> : <button className={btn} type="submit">{creating ? 'Create draft' : 'Save details'}</button>}
       <Status status={msg.status} error={msg.error} />
     </form>
   );
@@ -192,8 +192,8 @@ function QuizEditor({ activity, onSaved }) {
   return (
     <section aria-labelledby="h-quiz" className={`${card} mt-6`}>
       <h2 id="h-quiz" className="mb-1 text-lg font-semibold">Questions</h2>
-      <p className="mb-4 text-sm text-muted">Total points: {questionPointsTotal(qs)}. Each question needs exactly one correct option.</p>
-      {qs.length === 0 && <p role="status" className="mb-4 text-muted">No questions yet.</p>}
+      <p className="mb-4 text-sm text-muted-foreground">Total points: {questionPointsTotal(qs)}. Each question needs exactly one correct option.</p>
+      {qs.length === 0 && <p role="status" className="mb-4 text-muted-foreground">No questions yet.</p>}
       {qs.map((q, i) => (
         <fieldset key={i} disabled={locked} className="mb-4 rounded-md border border-border p-4">
           <legend className="px-1 text-sm font-medium">Question {i + 1}</legend>
@@ -226,7 +226,7 @@ function QuizEditor({ activity, onSaved }) {
           <button type="button" className={btn} onClick={save}>Save questions</button>
         </div>
       )}
-      {locked && <p className="text-sm text-muted">Only Draft activities can be edited.</p>}
+      {locked && <p className="text-sm text-muted-foreground">Only Draft activities can be edited.</p>}
       <Status status={msg.status} error={msg.error} />
     </section>
   );
@@ -252,8 +252,8 @@ function TestCaseEditor({ activity }) {
   return (
     <section aria-labelledby="h-tc" className={`${card} mt-6`}>
       <h2 id="h-tc" className="mb-1 text-lg font-semibold">Test cases</h2>
-      <p className="mb-4 text-sm text-muted">Hidden from students. Saving replaces the full list.</p>
-      {cases.length === 0 && <p role="status" className="mb-4 text-muted">No test cases yet.</p>}
+      <p className="mb-4 text-sm text-muted-foreground">Hidden from students. Saving replaces the full list.</p>
+      {cases.length === 0 && <p role="status" className="mb-4 text-muted-foreground">No test cases yet.</p>}
       {cases.map((c, i) => (
         <fieldset key={i} disabled={locked} className="mb-4 rounded-md border border-border p-4">
           <legend className="px-1 text-sm font-medium">Test case {i + 1}</legend>
@@ -270,7 +270,7 @@ function TestCaseEditor({ activity }) {
           <button type="button" className={btn} onClick={save}>Save test cases</button>
         </div>
       )}
-      {locked && <p className="text-sm text-muted">Only Draft activities can be edited.</p>}
+      {locked && <p className="text-sm text-muted-foreground">Only Draft activities can be edited.</p>}
       <Status status={msg.status} error={msg.error} />
     </section>
   );
@@ -303,7 +303,7 @@ function SqlSpecEditor({ activity }) {
         <label htmlFor="sql-expected" className={`${label} mt-4`}>Expected result (JSON: columns, rows, orderMatters)</label>
         <textarea id="sql-expected" className={`${input} font-mono`} rows={8} value={expected} onChange={(e) => setExpected(e.target.value)} />
       </fieldset>
-      {locked ? <p className="mt-3 text-sm text-muted">Only Draft activities can be edited.</p> : <button className={`${btn} mt-4`} type="submit">Save SQL spec</button>}
+      {locked ? <p className="mt-3 text-sm text-muted-foreground">Only Draft activities can be edited.</p> : <button className={`${btn} mt-4`} type="submit">Save SQL spec</button>}
       <Status status={msg.status} error={msg.error} />
     </form>
   );
@@ -324,7 +324,7 @@ export function ActivityEditor() {
     <Shell title={creating ? 'New activity' : 'Edit activity'}>
       <PageHeader title={creating ? 'New activity' : 'Edit activity'} back={[back, 'Back to activities']} />
       {error && <p role="alert" className="alert">{error}</p>}
-      {!creating && !data && !error && <p role="status" className="text-muted">Loading activity…</p>}
+      {!creating && !data && !error && <p role="status" className="text-muted-foreground">Loading activity…</p>}
       {(creating || data) && (
         <>
           <DetailsForm key={data?.activityId ?? "new"} activity={data} topicId={topicId}
@@ -332,7 +332,7 @@ export function ActivityEditor() {
           {data?.activityType === 'Quiz' && <QuizEditor activity={data} onSaved={merge} />}
           {data?.activityType === 'Coding' && <TestCaseEditor activity={data} />}
           {data?.activityType === 'SQL' && <SqlSpecEditor activity={data} />}
-          {data && <p className="mt-6 text-sm text-muted">Publish or archive from the <Link className="text-primary underline" to={back}>activity list</Link>.</p>}
+          {data && <p className="mt-6 text-sm text-muted-foreground">Publish or archive from the <Link className="text-primary underline" to={back}>activity list</Link>.</p>}
         </>
       )}
     </Shell>

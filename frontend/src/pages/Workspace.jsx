@@ -73,7 +73,7 @@ function WorkspaceLesson({ lessonId }) {
       </Shell>
     );
   }
-  if (!lesson) return <Shell title="Workspace"><p role="status" className="text-muted">Loading…</p></Shell>;
+  if (!lesson) return <Shell title="Workspace"><p role="status" className="text-muted-foreground">Loading…</p></Shell>;
 
   return (
     <Shell title={lesson.title} full>
@@ -90,7 +90,7 @@ function WorkspaceLesson({ lessonId }) {
               aria-selected={pane === p}
               aria-controls={`pane-${p}`}
               onClick={() => setPane(p)}
-              className={`flex-1 py-3 text-sm ${pane === p ? 'border-b-2 border-primary font-semibold text-primary' : 'border-b-2 border-transparent text-muted hover:text-text'}`}
+              className={`flex-1 py-3 text-sm ${pane === p ? 'border-b-2 border-primary font-semibold text-primary' : 'border-b-2 border-transparent text-muted-foreground hover:text-text'}`}
             >
               {p}
             </button>
@@ -105,7 +105,7 @@ function WorkspaceLesson({ lessonId }) {
                 role="tab"
                 aria-selected={tab === t}
                 onClick={() => setTab(t)}
-                className={`px-1 py-3 text-sm ${tab === t ? 'border-b-2 border-primary font-semibold text-primary' : 'border-b-2 border-transparent text-muted hover:text-text'}`}
+                className={`px-1 py-3 text-sm ${tab === t ? 'border-b-2 border-primary font-semibold text-primary' : 'border-b-2 border-transparent text-muted-foreground hover:text-text'}`}
               >
                 {t}
               </button>
@@ -125,10 +125,10 @@ function WorkspaceLesson({ lessonId }) {
             )}
             {tab === 'Resources' && (
               <ul className="space-y-2 text-sm">
-                {lesson.resources.length === 0 && <li className="text-muted">No extra resources for this lesson.</li>}
+                {lesson.resources.length === 0 && <li className="text-muted-foreground">No extra resources for this lesson.</li>}
                 {lesson.resources.map((r) => (
                   <li key={r.resourceId}>
-                    <span className="mr-2 text-xs text-muted">{r.resourceType}</span>
+                    <span className="mr-2 text-xs text-muted-foreground">{r.resourceType}</span>
                     {safeUrl(r.url)
                       ? <a href={safeUrl(r.url)} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">{r.title}</a>
                       : r.title}

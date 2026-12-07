@@ -68,7 +68,7 @@ export default function PracticePanel({ task = null, lesson = null }) {
   return (
     <section className="flex h-full min-h-0 flex-col" aria-label="Practice workspace">
       <div className="flex items-center gap-2 border-b border-border bg-surface px-3 py-2">
-        <label className="text-xs text-muted" htmlFor="practice-language">Language</label>
+        <label className="text-xs text-muted-foreground" htmlFor="practice-language">Language</label>
         <select
           id="practice-language"
           value={language}

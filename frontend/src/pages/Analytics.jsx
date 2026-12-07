@@ -27,8 +27,8 @@ export default function Analytics() {
     <Shell title="Analytics">
       <PageHeader title="Batch analytics" back={['/manage', 'Back to manage']} />
       {batches.error && <p role="alert" className="alert">{batches.error}</p>}
-      {!batches.data && !batches.error && <p role="status" className="text-muted">Loading batches…</p>}
-      {batches.data?.length === 0 && <p role="status" className="text-muted">No batches yet.</p>}
+      {!batches.data && !batches.error && <p role="status" className="text-muted-foreground">Loading batches…</p>}
+      {batches.data?.length === 0 && <p role="status" className="text-muted-foreground">No batches yet.</p>}
       {batches.data?.length > 0 && (
         <div className="mb-6 max-w-sm">
           <label htmlFor="batch" className="mb-1 block text-sm font-medium">Batch</label>
@@ -39,13 +39,13 @@ export default function Analytics() {
         </div>
       )}
       {batchId && topics.error && <p role="alert" className="alert">{topics.error}</p>}
-      {batchId && !topics.data && !topics.error && <p role="status" className="text-muted">Loading analytics…</p>}
-      {topics.data?.length === 0 && <p role="status" className="text-muted">No published topics for this batch yet.</p>}
+      {batchId && !topics.data && !topics.error && <p role="status" className="text-muted-foreground">Loading analytics…</p>}
+      {topics.data?.length === 0 && <p role="status" className="text-muted-foreground">No published topics for this batch yet.</p>}
       {batchId && topics.data?.length > 0 && (
         <section aria-labelledby="h-an" tabIndex={0} className={`${card} overflow-x-auto`}>
           <h2 id="h-an" className="sr-only">Topic results</h2>
           <table className="w-full text-left text-sm">
-            <thead className="text-muted">
+            <thead className="text-muted-foreground">
               <tr>
                 <th scope="col" className="py-2 pr-4">Subject</th>
                 <th scope="col" className="py-2 pr-4">Topic</th>

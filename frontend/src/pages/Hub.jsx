@@ -37,11 +37,11 @@ export default function Hub() {
       <HubSummary subjects={subjects} firstLesson={firstLesson} progress={progress} />
       <div className="mb-4 mt-12 flex items-baseline justify-between gap-3">
         <h2 className="text-xl">Your courses</h2>
-        {subjects?.length > 0 && <p className="text-sm text-muted">{subjects.length} {subjects.length === 1 ? 'course' : 'courses'}</p>}
+        {subjects?.length > 0 && <p className="text-sm text-muted-foreground">{subjects.length} {subjects.length === 1 ? 'course' : 'courses'}</p>}
       </div>
       {error && <p role="alert" className="alert">{error}</p>}
       {!subjects && !error && <Skeleton className="h-44" />}
-      {subjects && subjects.length === 0 && <p className="text-muted">No subjects are assigned to your batch yet. Ask your faculty or administrator to add them, then reload.</p>}
+      {subjects && subjects.length === 0 && <p className="text-muted-foreground">No subjects are assigned to your batch yet. Ask your faculty or administrator to add them, then reload.</p>}
       <div className="grid items-start gap-4 [grid-template-columns:repeat(auto-fill,minmax(17rem,1fr))]">
         {subjects?.map((s, i) => <SubjectCard key={s.subjectId} subject={s} tone={i % TONES.length} progress={progress} />)}
       </div>
@@ -66,7 +66,7 @@ function HubSummary({ subjects, firstLesson, progress }) {
     <section aria-labelledby="h-summary">
       <h2 id="h-summary" className="mb-4 text-xl">Next steps</h2>
       {progress && overall === null && <StartHere subject={subjects?.[0]} lesson={firstLesson} />}
-      {progress && overall === null && <p className="mb-3 text-sm text-muted">No graded work yet. Finish an assessment and your progress will show here.</p>}
+      {progress && overall === null && <p className="mb-3 text-sm text-muted-foreground">No graded work yet. Finish an assessment and your progress will show here.</p>}
       {cards.length > 0 && (
         <ol className={`${card} divide-y divide-border p-0`}>
           {cards.map((r, i) => (
@@ -74,7 +74,7 @@ function HubSummary({ subjects, firstLesson, progress }) {
               <span aria-hidden="true" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary-soft font-mono text-xs font-semibold text-primary">{String(i + 1).padStart(2, '0')}</span>
               <div className="min-w-0 flex-1 basis-48">
                 <p className="font-semibold">{ruleLabel(r.ruleCode)}: {r.topicTitle}</p>
-                <p className="text-sm text-muted">{r.reason}</p>
+                <p className="text-sm text-muted-foreground">{r.reason}</p>
               </div>
               <Link to={recommendationLink(r)} className="rounded-full bg-sunken px-3.5 py-1.5 text-sm font-medium text-primary hover:bg-primary-soft">
                 {r.activityId != null ? 'Open activity' : 'Go to topic activities'}
@@ -83,8 +83,8 @@ function HubSummary({ subjects, firstLesson, progress }) {
           ))}
         </ol>
       )}
-      {recs && cards.length === 0 && <p className="text-sm text-muted">No recommendations yet. They appear after you finish an assessment.</p>}
-      {failed && <p className="mt-2 text-xs text-muted">Your recommendations could not be loaded. Reload the page to try again.</p>}
+      {recs && cards.length === 0 && <p className="text-sm text-muted-foreground">No recommendations yet. They appear after you finish an assessment.</p>}
+      {failed && <p className="mt-2 text-xs text-muted-foreground">Your recommendations could not be loaded. Reload the page to try again.</p>}
     </section>
   );
 }
@@ -99,13 +99,13 @@ function ProgressCard({ progress, failed }) {
         <div>
           <h2 id="h-progress" className="eyebrow">Your progress</h2>
           <p className="mt-2 font-display text-4xl font-semibold tracking-tight tabular-nums">{overall === null ? '—' : pctText(overall)}</p>
-          <p className="mt-1 text-sm text-muted">{overall === null ? 'No graded topics yet' : `Average across ${graded} graded ${graded === 1 ? 'topic' : 'topics'}`}</p>
+          <p className="mt-1 text-sm text-muted-foreground">{overall === null ? 'No graded topics yet' : `Average across ${graded} graded ${graded === 1 ? 'topic' : 'topics'}`}</p>
         </div>
         {overall !== null && <Ring value={overall} />}
       </div>
       {overall !== null && <Bar value={overall} label={`Overall progress: ${pctText(overall)}`} />}
       {!progress && !failed && <div className="skeleton h-2" />}
-      {failed && <p className="text-xs text-muted">Your progress could not be loaded. Reload the page to try again.</p>}
+      {failed && <p className="text-xs text-muted-foreground">Your progress could not be loaded. Reload the page to try again.</p>}
       <Link to="/learn/progress" className="text-sm font-medium text-primary hover:underline">See progress by topic →</Link>
     </section>
   );
@@ -155,7 +155,7 @@ function TalkToSynora({ userId, firstLesson, firstName }) {
       <div className="relative min-w-0 flex-1">
         <p className="eyebrow">{last != null ? 'Continue learning' : 'Voice tutor'}</p>
         <h1 id="h-welcome" className="mt-2 text-3xl sm:text-[2.5rem]">Welcome back{firstName ? `, ${firstName}` : ''}</h1>
-        <p className="mt-2 max-w-md text-muted">
+        <p className="mt-2 max-w-md text-muted-foreground">
           <span className="font-semibold text-text">Talk to Synora</span>: ask about any lesson, by voice or text.
         </p>
         {lessonId != null && (
@@ -227,14 +227,14 @@ function SubjectCard({ subject, tone = 0, progress }) {
       <button onClick={toggle} className="flex w-full flex-col rounded-[var(--radius-card)] p-5 text-left" aria-expanded={open}>
         {/* Title first in the DOM so the button name starts with it; the badge row is moved up visually. */}
         <h3 className="text-lg">{subject.title}</h3>
-        <p className="mt-1 text-sm text-muted">{subject.description}</p>
+        <p className="mt-1 text-sm text-muted-foreground">{subject.description}</p>
         <span className="order-first mb-4 flex items-center justify-between">
           <span aria-hidden="true" className={`flex h-11 w-11 items-center justify-center rounded-xl font-display text-sm font-bold ${TONES[tone]}`}>{badgeFor(subject)}</span>
-          <span className="rounded-full bg-sunken px-2.5 py-1 text-xs font-medium text-muted">{subject.topicCount} topics <span aria-hidden="true">{open ? '▲' : '▼'}</span></span>
+          <span className="rounded-full bg-sunken px-2.5 py-1 text-xs font-medium text-muted-foreground">{subject.topicCount} topics <span aria-hidden="true">{open ? '▲' : '▼'}</span></span>
         </span>
       </button>
       <div className="px-5 pb-5">
-        <div className="mb-1.5 flex justify-between text-xs text-muted">
+        <div className="mb-1.5 flex justify-between text-xs text-muted-foreground">
           <span>{graded ? `${graded} of ${subject.topicCount} topics graded` : 'Not started'}</span>
           {pct !== null && <span className="font-medium tabular-nums text-text">{pctText(pct)}</span>}
         </div>
@@ -243,19 +243,19 @@ function SubjectCard({ subject, tone = 0, progress }) {
       {open && (
         <ul className="space-y-4 border-t border-border px-5 py-4">
           {error && <li role="alert" className="alert">{error}</li>}
-          {!topics && !error && <li className="text-sm text-muted">Loading topics…</li>}
+          {!topics && !error && <li className="text-sm text-muted-foreground">Loading topics…</li>}
           {topics?.map((t) => (
             <li key={t.topicId}>
               <p className="text-sm font-semibold">{t.title}</p>
               <ul className="ml-3 mt-1 space-y-1">
                 {t.lessons.map((l) => (
                   <li key={l.lessonId}>
-                    <Link to={`/learn/lessons/${l.lessonId}`} className="text-sm text-muted hover:text-primary">› {l.title}</Link>
+                    <Link to={`/learn/lessons/${l.lessonId}`} className="text-sm text-muted-foreground hover:text-primary">› {l.title}</Link>
                   </li>
                 ))}
-                <li><Link to={`/learn/topics/${t.topicId}/activities`} className="text-sm text-muted hover:text-primary">› Assessments</Link></li>
+                <li><Link to={`/learn/topics/${t.topicId}/activities`} className="text-sm text-muted-foreground hover:text-primary">› Assessments</Link></li>
                 {t.lessonsFailed && <li role="alert" className="alert">Could not load the lessons for this topic. Close and reopen the subject to retry.</li>}
-                {!t.lessonsFailed && t.lessons.length === 0 && <li className="text-xs text-muted">No lessons here yet. Check back soon.</li>}
+                {!t.lessonsFailed && t.lessons.length === 0 && <li className="text-xs text-muted-foreground">No lessons here yet. Check back soon.</li>}
               </ul>
             </li>
           ))}

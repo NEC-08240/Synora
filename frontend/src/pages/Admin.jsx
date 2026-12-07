@@ -25,7 +25,7 @@ function Page({ title, state, children }) {
     <Shell title={title}>
       <PageHeader title={title} back={['/manage', 'Back to manage']} />
       {state.error && <p role="alert" className="alert">{state.error}</p>}
-      {!state.data && !state.error && <p role="status" className="text-muted">Loading…</p>}
+      {!state.data && !state.error && <p role="status" className="text-muted-foreground">Loading…</p>}
       {state.data && children}
     </Shell>
   );
@@ -35,7 +35,7 @@ function Page({ title, state, children }) {
 function Status({ msg }) {
   return (
     <div className="mt-3 min-h-6">
-      <p role="status" aria-live="polite" className="text-sm text-muted">{msg.status}</p>
+      <p role="status" aria-live="polite" className="text-sm text-muted-foreground">{msg.status}</p>
       {msg.error && <p role="alert" className="alert mt-2">{msg.error}</p>}
     </div>
   );
@@ -105,12 +105,12 @@ export function AdminUsers() {
         <button className={btn} type="submit">Create user</button>
       </form>
       <Status msg={msg} />
-      {users?.length === 0 && <p role="status" className="text-muted">No users yet.</p>}
+      {users?.length === 0 && <p role="status" className="text-muted-foreground">No users yet.</p>}
       {users?.length > 0 && (
         <section aria-labelledby="h-users" tabIndex={0} className={`${card} overflow-x-auto`}>
           <h2 id="h-users" className="sr-only">Users</h2>
           <table className="w-full text-left text-sm">
-            <thead className="text-muted [&_th]:font-medium"><tr>
+            <thead className="text-muted-foreground [&_th]:font-medium"><tr>
               <th scope="col" className="py-2 pr-4">Name</th><th scope="col" className="py-2 pr-4">Email</th><th scope="col" className="py-2 pr-4">Role</th>
               <th scope="col" className="py-2 pr-4">Status</th><th scope="col" className="py-2">Action</th>
             </tr></thead>
@@ -172,12 +172,12 @@ export function AdminBatches() {
         <button className={btn} type="submit">Create batch</button>
       </form>
       <Status msg={msg} />
-      {batches?.length === 0 && <p role="status" className="text-muted">No batches yet.</p>}
+      {batches?.length === 0 && <p role="status" className="text-muted-foreground">No batches yet.</p>}
       {batches?.length > 0 && (
         <section aria-labelledby="h-batches" tabIndex={0} className={`${card} overflow-x-auto`}>
           <h2 id="h-batches" className="sr-only">Batches</h2>
           <table className="w-full text-left text-sm">
-            <thead className="text-muted [&_th]:font-medium"><tr>
+            <thead className="text-muted-foreground [&_th]:font-medium"><tr>
               <th scope="col" className="py-2 pr-4">Batch</th><th scope="col" className="py-2 pr-4">Year</th><th scope="col" className="py-2 pr-4">Students</th>
               <th scope="col" className="py-2 pr-4">Status</th><th scope="col" className="py-2">Action</th>
             </tr></thead>
@@ -244,12 +244,12 @@ export function AdminAssignments() {
         <button className={btn} type="submit">Assign</button>
       </form>
       <Status msg={msg} />
-      {assignments?.length === 0 && <p role="status" className="text-muted">No assignments yet.</p>}
+      {assignments?.length === 0 && <p role="status" className="text-muted-foreground">No assignments yet.</p>}
       {assignments?.length > 0 && (
         <section aria-labelledby="h-asg" tabIndex={0} className={`${card} overflow-x-auto`}>
           <h2 id="h-asg" className="sr-only">Assignments</h2>
           <table className="w-full text-left text-sm">
-            <thead className="text-muted [&_th]:font-medium"><tr>
+            <thead className="text-muted-foreground [&_th]:font-medium"><tr>
               <th scope="col" className="py-2 pr-4">Batch</th><th scope="col" className="py-2 pr-4">Subject</th><th scope="col" className="py-2 pr-4">Faculty</th><th scope="col" className="py-2">Action</th>
             </tr></thead>
             <tbody>

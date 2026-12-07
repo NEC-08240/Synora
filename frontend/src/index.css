@@ -1,95 +1,131 @@
 @import "tailwindcss";
 
-/* Self-hosted variable fonts (SIL OFL 1.1, licences in public/fonts). Display: Bricolage Grotesque; text: Geist. */
+/* Self-hosted variable fonts (SIL OFL 1.1, licences in public/fonts). Display: Bricolage Grotesque; text: Geist; code: JetBrains Mono. */
 @font-face { font-family: "Bricolage Grotesque"; src: url("/fonts/bricolage-grotesque.woff2") format("woff2"); font-weight: 200 800; font-display: swap; }
 @font-face { font-family: "Geist"; src: url("/fonts/geist.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "JetBrains Mono"; src: url("/fonts/jetbrains-mono.woff2") format("woff2"); font-weight: 100 800; font-display: swap; }
 
-/* docs/ui-design/design-tokens.md; grey theme per Synora-ops/design/light-redesign-plan.md */
+/* Direction E (Synora-ops/design/mockups/E-*.html, contrast table in shots_Design/11-mockup-E-v2/critique.md).
+   shadcn/ui names first; the older house names below are aliases so every page shares one palette. */
 @theme {
-  --color-canvas: #F2F3F5;
-  --color-sunken: #E9EBEE;
-  --color-primary-soft: #E4EFF2;
+  --color-background: #F1F3F5;
+  --color-foreground: #111B24;
+  --color-card: #FFFFFF;
+  --color-card-foreground: #111B24;
+  --color-muted: #EEF1F4;
+  --color-muted-foreground: #55636F;
+  --color-border: #E1E5EA;
+  --color-input: #D9DEE4;
+  --color-ring: #0B7A70;
+  --color-primary: #0B7A70;
+  --color-primary-foreground: #FFFFFF;
+  --color-primary-hover: #096A61;
+  --color-primary-soft: #D7EFEB;
+  --color-primary-ink: #075A53;
+  --color-secondary: #EEF1F4;
+  --color-secondary-foreground: #111B24;
+  --color-accent: #EEF1F4;
+  --color-accent-foreground: #111B24;
+  --color-destructive: #B42318;
+  --color-destructive-soft: #FDECEA;
+  /* Marigold: "you are here" and due-soon only. */
+  --color-mari: #F4B740;
+  --color-mari-soft: #FDF1D6;
+  --color-mari-ink: #7A4A00;
+
+  /* House aliases. input-border stays darker than --input so form fields keep 3:1 against white. */
+  --color-canvas: #F1F3F5;
+  --color-sunken: #E7EBEF;
   --color-surface: #FFFFFF;
-  --color-border: #E3E6EA;
+  --color-text: #111B24;
   --color-input-border: #8C959F;
-  --color-primary: #1D6678;
-  --color-primary-hover: #17535F;
   --color-success: #1A7F37;
-  --color-warning: #7D4F00;
-  --color-error: #CF222E;
-  --color-text: #1F2328;
-  --color-muted: #57606A;
-  --color-code-bg: #1E2227;
-  --color-code-text: #E6E8EB;
-  --color-code-muted: #9DA5AE;
-  --color-code-error: #FF7B72;
-  --color-code-success: #56D364;
-  --color-code-accent: #7CC4D6;
+  --color-warning: #7A4A00;
+  --color-error: #B42318;
+
+  /* Dark code panels. */
+  --color-code-bg: #151C23;
+  --color-code-bg-2: #1C252E;
+  --color-code-line: #2A3541;
+  --color-code-text: #DCE3EA;
+  --color-code-muted: #AEBBC7;
+  --color-code-error: #FF8A80;
+  --color-code-success: #4FD8C4;
+  --color-code-accent: #4FD8C4;
+
   --font-sans: "Geist", system-ui, sans-serif;
   --font-display: "Bricolage Grotesque", "Geist", system-ui, sans-serif;
-  --radius-card: 18px;
-  /* Layered, borderless elevation: a hairline ring plus a soft drop. */
-  --shadow-card: 0 0 0 1px rgb(16 24 40 / 0.05), 0 1px 2px rgb(16 24 40 / 0.04), 0 6px 16px -6px rgb(16 24 40 / 0.08);
-  --shadow-raised: 0 0 0 1px rgb(16 24 40 / 0.06), 0 2px 4px rgb(16 24 40 / 0.05), 0 16px 32px -12px rgb(16 24 40 / 0.16);
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --radius: 0.625rem;
+  --radius-card: 14px;
+  --shadow-card: 0 1px 2px rgb(17 27 36 / 0.05);
+  --shadow-raised: 0 6px 16px -6px rgb(17 27 36 / 0.12), 0 2px 4px -2px rgb(17 27 36 / 0.06);
+  --ease-spring: cubic-bezier(.2, 1.15, .3, 1);
 }
 
 :root { color-scheme: light; }
 html, body, #root { height: 100%; }
-body { @apply bg-canvas text-text font-sans antialiased; }
+body { @apply bg-background text-foreground font-sans antialiased; }
 
-/* Type scale: display face for headings, tight tracking; body text 15px Geist. */
-body { font-size: 0.9375rem; line-height: 1.55; font-feature-settings: "ss01", "cv11"; }
+/* Type scale: display face for headings, tight tracking; body text 14px Geist. */
+body { font-size: 0.875rem; line-height: 1.5; font-feature-settings: "ss01"; }
 h1, h2, h3 { font-family: var(--font-display); font-weight: 600; letter-spacing: -0.015em; line-height: 1.2; text-wrap: balance; }
-h1 { letter-spacing: -0.03em; font-weight: 650; }
-.eyebrow { font-family: var(--font-mono); font-size: 0.6875rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-muted); }
-:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+h1 { letter-spacing: -0.025em; font-weight: 700; }
+code, kbd, pre, .font-mono { font-variant-ligatures: none; }
+.eyebrow { font-size: 0.75rem; font-weight: 500; color: var(--color-muted-foreground); }
+:focus-visible { outline: 2px solid var(--color-ring); outline-offset: 2px; }
 
 /* Shared alert: white surface, 1px border, 4px left bar in the status colour. */
-.alert { background: var(--color-surface); color: var(--color-text); border: 1px solid var(--color-border); border-left: 4px solid var(--color-error); border-radius: 6px; padding: 0.5rem 0.75rem; font-size: 0.875rem; }
-.alert-warning { border-left-color: var(--color-warning); }
+.alert { background: var(--color-card); color: var(--color-foreground); border: 1px solid var(--color-border); border-left: 4px solid var(--color-destructive); border-radius: 8px; padding: 0.5rem 0.75rem; font-size: 0.875rem; }
+.alert-warning { border-left-color: var(--color-mari); }
 .alert-success { border-left-color: var(--color-success); }
 
 /* Interaction: short, calm transitions; none when the user prefers reduced motion. */
-a, button, input, select, textarea { transition: color 160ms ease, background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease; }
-.skeleton { background: linear-gradient(90deg, var(--color-sunken) 25%, #F7F8F9 50%, var(--color-sunken) 75%); background-size: 200% 100%; animation: skeleton 1.2s ease-in-out infinite; border-radius: 8px; }
+a, button, input, select, textarea { transition: color 150ms ease, background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease, transform 150ms ease; }
+button:not(:disabled):active { transform: scale(.98); }
+.skeleton { background: linear-gradient(90deg, var(--color-muted) 25%, #F7F8F9 50%, var(--color-muted) 75%); background-size: 200% 100%; animation: skeleton 1.2s ease-in-out infinite; border-radius: 8px; }
 @keyframes skeleton { from { background-position: 200% 0; } to { background-position: -200% 0; } }
-/* Synora orb (components/Orb.jsx). The violet-blue voice colour lives only here. */
-.orb { overflow: visible; flex: none; }
-.orb .orb-ring { fill: none; stroke: #6574F0; stroke-width: 1.5; opacity: 0.22; transform-box: fill-box; transform-origin: center; transition: opacity 180ms ease, stroke-width 180ms ease; }
-.orb .orb-ring-outer { opacity: 0.12; }
-.orb .orb-core { transform-box: fill-box; transform-origin: center; animation: orb-breathe 4.8s ease-in-out infinite; transition: filter 180ms ease, opacity 180ms ease; }
-.orb .orb-orbit { fill: #6574F0; opacity: 0; transform-origin: 60px 60px; }
-.orb[data-state="listening"] .orb-ring { opacity: 0.55; stroke-width: 2.5; animation: orb-ripple 1.8s ease-out infinite; }
-.orb[data-state="listening"] .orb-ring-outer { animation-delay: 0.45s; }
-.orb[data-state="thinking"] .orb-orbit { opacity: 0.9; animation: orb-spin 1.6s linear infinite; }
-.orb[data-state="thinking"] .orb-ring-inner { opacity: 0.4; stroke-dasharray: 6 8; }
-.orb[data-state="speaking"] .orb-core { animation: orb-speak 0.7s ease-in-out infinite alternate; }
-.orb[data-state="speaking"] .orb-ring { opacity: 0.4; stroke-width: 4; }
-.orb[data-state="error"] .orb-core { animation: none; filter: grayscale(1); opacity: 0.55; }
-.orb[data-state="error"] .orb-ring { stroke: #8C959F; }
-@keyframes orb-breathe { 50% { transform: scale(0.93); } }
-@keyframes orb-speak { from { transform: scale(0.94); } to { transform: scale(1.06); } }
-@keyframes orb-ripple { from { transform: scale(0.9); } 60% { opacity: 0.1; } to { transform: scale(1.12); opacity: 0; } }
+
+/* Synora orb (components/Orb.jsx): a teal sphere with a marigold glint. States: idle | listening | thinking | speaking | error. */
+.orb { position: relative; flex: none; border-radius: 50%;
+  background:
+    radial-gradient(circle at 33% 28%, rgb(255 255 255 / .95) 0 5%, rgb(255 255 255 / 0) 22%),
+    radial-gradient(circle at 70% 80%, rgb(244 183 64 / .55), rgb(244 183 64 / 0) 42%),
+    radial-gradient(circle at 40% 38%, #9CEFE2 0, #2DBFAA 32%, #0B7A70 62%, #053E3A 100%);
+  box-shadow: inset 0 -12px 30px rgb(3 40 37 / .45), inset 0 8px 20px rgb(255 255 255 / .25), 0 18px 36px -14px rgb(11 122 112 / .5);
+  animation: orb-breathe 5s ease-in-out infinite; transition: filter 180ms ease, opacity 180ms ease; }
+.orb::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(from 0deg, transparent 0 60%, rgb(255 255 255 / .22) 75%, transparent 90%); mix-blend-mode: soft-light; animation: orb-spin 9s linear infinite; }
+.orb-ring { position: absolute; inset: 0; border-radius: 50%; border: 2px solid var(--color-primary); opacity: 0; pointer-events: none; }
+.orb[data-state="listening"] { animation-duration: 1.6s; }
+.orb[data-state="listening"] .orb-ring { animation: orb-ripple 2.2s ease-out infinite; }
+.orb[data-state="listening"] .orb-ring + .orb-ring { animation-delay: .73s; }
+.orb[data-state="thinking"]::after { animation-duration: 1.4s; }
+.orb[data-state="thinking"] .orb-ring { opacity: .45; border-style: dashed; }
+.orb[data-state="speaking"] { animation: orb-speak .7s ease-in-out infinite alternate; }
+.orb[data-state="speaking"] .orb-ring { opacity: .35; border-width: 4px; }
+.orb[data-state="error"] { animation: none; filter: grayscale(1); opacity: .55; }
+@keyframes orb-breathe { 50% { transform: scale(.96); } }
+@keyframes orb-speak { from { transform: scale(.95); } to { transform: scale(1.05); } }
+@keyframes orb-ripple { from { transform: scale(1); opacity: .5; } to { transform: scale(1.45); opacity: 0; } }
 @keyframes orb-spin { to { transform: rotate(360deg); } }
 
-/* Code-flavoured dot grid: login and the hub hero only. */
-.dot-grid { background-image: radial-gradient(circle, rgb(31 35 40 / 0.09) 1px, transparent 1.2px); background-size: 18px 18px; }
+/* Dot grid behind the hub hero and the login brand panel. */
+.dot-grid { background-image: radial-gradient(circle, rgb(17 27 36 / 0.09) 1px, transparent 1.2px); background-size: 18px 18px; }
+/* Hero surface: soft teal wash, used once per screen. */
+.hero-wash { background: radial-gradient(120% 140% at 0% 0%, #E3F4F1 0%, #F3F8F7 45%, #FFFFFF 100%); }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }
 table th { font-weight: 600; }
-/* Dense staff tables: quiet uppercase headers, hairline rows, hover tint. */
-table thead th { font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--color-muted); }
+/* Dense staff tables: quiet headers, hairline rows, hover tint. */
+table thead th { font-size: 0.75rem; font-weight: 500; color: var(--color-muted-foreground); }
 table tbody tr { transition: background-color 120ms ease; }
 table tbody tr:hover { background: #F7F8FA; }
 
 /* Entrance: content rises in once per page; reduced motion removes it via the rule above. */
-.rise { animation: rise 420ms cubic-bezier(.2,.7,.2,1) both; }
-.rise-2 { animation-delay: 60ms; } .rise-3 { animation-delay: 120ms; }
-@keyframes rise { from { opacity: 0; transform: translateY(6px); } }
-.lift { transition: transform 180ms ease, box-shadow 180ms ease; }
-.lift:hover { transform: translateY(-2px); box-shadow: var(--shadow-raised); }
-/* Hero surface: teal wash over the grey canvas, used once per screen. */
-.hero-wash { background: radial-gradient(120% 140% at 0% 0%, #DCEBEF 0%, #EEF4F6 45%, #FFFFFF 100%); }
+.rise { animation: rise 600ms var(--ease-spring) both; }
+.rise-2 { animation-delay: 70ms; } .rise-3 { animation-delay: 140ms; }
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } }
+.lift { transition: transform 250ms var(--ease-spring), box-shadow 250ms ease, border-color 200ms ease; }
+.lift:hover { transform: translateY(-2px); box-shadow: var(--shadow-raised); border-color: #D3D9E0; }

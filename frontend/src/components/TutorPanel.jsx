@@ -268,12 +268,12 @@ export default function TutorPanel({ lessonId, lessonTitle, focusOnMount = false
         <Orb state={orbState({ micOn, playing, state })} size={56} />
         <div className="min-w-0 flex-1">
           <h2 className="text-sm font-semibold">Synora AI tutor</h2>
-          {lessonTitle && <p className="truncate text-xs text-muted">Talking about: <span className="font-medium text-text">{lessonTitle}</span></p>}
+          {lessonTitle && <p className="truncate text-xs text-muted-foreground">Talking about: <span className="font-medium text-text">{lessonTitle}</span></p>}
         </div>
-        <span role="status" className="text-xs font-medium text-muted">{status}</span>
+        <span role="status" className="text-xs font-medium text-muted-foreground">{status}</span>
       </div>
       <div className="min-h-0 flex-1 space-y-3 overflow-auto p-4 text-sm" aria-live="polite">
-        {messages.length === 0 && <p className="text-muted">Ask a question about this lesson. The tutor connects when you send your first message.</p>}
+        {messages.length === 0 && <p className="text-muted-foreground">Ask a question about this lesson. The tutor connects when you send your first message.</p>}
         {messages.map((m) => (
           <p key={m.id} className={`whitespace-pre-wrap max-w-[85%] rounded-2xl px-3.5 py-2.5 leading-relaxed ${m.role === 'user' ? 'ml-auto rounded-br-md bg-primary text-white' : 'mr-auto rounded-bl-md bg-sunken'}`}>
             {m.text}
@@ -283,7 +283,7 @@ export default function TutorPanel({ lessonId, lessonTitle, focusOnMount = false
         {explainer && (
           <div className="rounded-xl border border-border bg-surface p-3" role="group" aria-labelledby="mic-explainer-title">
             <p id="mic-explainer-title" className="font-semibold">Talk to the tutor</p>
-            <p className="mt-1 text-muted">
+            <p className="mt-1 text-muted-foreground">
               Your browser will ask for the microphone next. Synora listens only while the mic button is on. Your voice goes to Google Gemini to
               answer you and is not stored by Synora.
             </p>

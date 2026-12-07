@@ -21,8 +21,8 @@ function Section({ id, title, state, empty, children }) {
     <section aria-labelledby={id} className="mb-8">
       <h2 id={id} className="mb-3 text-lg font-semibold">{title}</h2>
       {error && <p role="alert" className="alert">{error}</p>}
-      {!data && !error && <p role="status" className="text-muted">Loading…</p>}
-      {data?.length === 0 && <p role="status" className="text-muted">{empty}</p>}
+      {!data && !error && <p role="status" className="text-muted-foreground">Loading…</p>}
+      {data?.length === 0 && <p role="status" className="text-muted-foreground">{empty}</p>}
       {data?.length > 0 && children(data)}
     </section>
   );
@@ -56,7 +56,7 @@ export default function Progress() {
             {rows.map((r) => (
               <li key={r.recommendationId} className={card}>
                 <p className="font-semibold">{ruleLabel(r.ruleCode)}: {r.topicTitle}</p>
-                <p className="text-sm text-muted">{r.reason}</p>
+                <p className="text-sm text-muted-foreground">{r.reason}</p>
                 <Link to={recommendationLink(r)} className="mt-2 inline-block text-sm text-primary hover:underline">
                   {r.activityId != null ? 'Open activity' : 'Go to topic activities'}
                 </Link>
