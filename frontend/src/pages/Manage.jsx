@@ -1,3 +1,4 @@
+import { ArrowRight } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api.js';
@@ -26,11 +27,31 @@ async function loadOverview(isAdmin) {
     .filter((r) => isAdmin || r.topics);
 }
 
+const RULE_TONE = { LOW_SCORE: 'bg-destructive-soft text-destructive', INACTIVE: 'bg-mari-soft text-mari-ink' };
+const initials = (name = '') => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('');
+const greeting = (h = new Date().getHours()) => (h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening');
+
+/** Stat strip from loaded data only; a tile hides until its number is known. */
+function Stats({ items }) {
+  const shown = items.filter(([, n]) => typeof n === 'number');
+  if (!shown.length) return null;
+  return (
+    <dl className={`${card} mb-6 grid grid-cols-2 gap-px overflow-hidden bg-border p-0 sm:grid-cols-4`}>
+      {shown.map(([label, n, hot]) => (
+        <div key={label} className="bg-card px-5 py-4">
+          <dt className="text-xs font-medium text-muted-foreground">{label}</dt>
+          <dd className={`mt-1 font-display text-3xl font-semibold tabular-nums ${hot && n > 0 ? 'text-primary' : ''}`}>{n}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
 function Card({ id, title, children, action }) {
   return (
     <section aria-labelledby={id} className={card}>
       <div className="mb-3 flex items-baseline justify-between gap-3">
-        <h2 id={id} className="text-base">{title}</h2>
+        <h2 id={id} className="text-lg">{title}</h2>
         {action}
       </div>
       {children}
@@ -43,12 +64,12 @@ function ToGrade({ queue }) {
   if (queue.length === 0) return <p role="status" className="text-muted-foreground">Nothing waiting. All caught up.</p>;
   return (
     <>
-      <p className="font-display text-5xl font-semibold tracking-tight tabular-nums">{queue.length}<span className="ml-2 text-base font-normal text-muted-foreground">{queue.length === 1 ? 'submission waiting' : 'submissions waiting'}</span></p>
-      <ul className="mt-3 divide-y divide-border">
+      <ul className="divide-y divide-border">
         {queue.slice(0, QUEUE_PREVIEW).map((q) => (
-          <li key={q.submissionId} className="py-2 text-sm">
-            <Link to={`/manage/submissions/${q.submissionId}`} className="font-medium text-primary hover:underline">{q.studentName}</Link>
-            <span className="text-muted-foreground"> · {q.activityTitle}</span>
+          <li key={q.submissionId} className="flex items-center gap-3 py-2.5 text-sm">
+            <span aria-hidden="true" className="flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-semibold">{initials(q.studentName)}</span>
+            <span className="min-w-0 flex-1"><span className="block truncate font-medium">{q.studentName}</span><span className="block truncate text-xs text-muted-foreground">{q.activityTitle}</span></span>
+            <Link to={`/manage/submissions/${q.submissionId}`} className="inline-flex h-8 shrink-0 items-center rounded-md border border-border bg-card px-3 text-sm font-medium hover:bg-muted">Grade<span className="sr-only"> {q.studentName}, {q.activityTitle}</span></Link>
           </li>
         ))}
       </ul>
@@ -66,9 +87,10 @@ function Attention({ rows }) {
         <ul className="divide-y divide-border">
           {flagged.slice(0, 5).map((a) => (
             <li key={`${a.studentId}-${a.rule}-${a.batchName}`} className="py-2 text-sm">
-              <span className="font-medium">{a.studentName}</span>
-              <span className="text-muted-foreground"> · {a.batchName} · </span>
-              <span className="font-medium">{facultyRuleLabel(a.rule)}</span>
+              <span className="flex flex-wrap items-center justify-between gap-2">
+                <span><span className="font-medium">{a.studentName}</span><span className="text-muted-foreground"> · {a.batchName}</span></span>
+                <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${RULE_TONE[a.rule] ?? 'bg-muted text-foreground'}`}>{facultyRuleLabel(a.rule)}</span>
+              </span>
             </li>
           ))}
         </ul>
@@ -114,6 +136,7 @@ function Batches({ rows }) {
 export default function Manage() {
   const { user } = useAuth();
   const isAdmin = user?.role === 'Administrator';
+  const firstName = user?.name?.split(' ')[0] ?? '';
   const [subjects, setSubjects] = useState(null);
   const [queue, setQueue] = useState(null);
   const [rows, setRows] = useState(null);
@@ -129,9 +152,15 @@ export default function Manage() {
   }, [isAdmin]);
   return (
     <Shell title="Manage">
-      <PageHeader title="Overview" actions={<Link to="/manage/grading" className={btn}>Open grading queue</Link>}>
-        Who needs your attention today.
+      <PageHeader title={`${greeting()}${firstName ? `, ${firstName}` : ''}`} actions={<Link to="/manage/grading" className={btn}>Open grading queue<ArrowRight aria-hidden="true" /></Link>}>
+        Overview · {new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}
       </PageHeader>
+      <Stats items={[
+        ['To grade', queue?.length, true],
+        ['Students flagged', rows && flaggedStudents(rows.map(({ batch, alerts }) => ({ batchName: batch.name, alerts }))).length],
+        ['Batches', rows?.length],
+        ['Subjects', subjects?.length],
+      ]} />
       <div className="mb-8 grid gap-4 lg:grid-cols-2">
         <Card id="h-grade" title="To grade" action={<Link to="/manage/grading" className="text-sm font-medium text-primary hover:underline">View all</Link>}><ToGrade queue={queue} /></Card>
         <Card id="h-attn" title="Needs attention" action={<Link to="/manage/analytics" className="text-sm font-medium text-primary hover:underline">Analytics</Link>}><Attention rows={rows} /></Card>
@@ -145,12 +174,12 @@ export default function Manage() {
           </ul>
         </Card>
       </div>
-      <h2 className="mb-3 text-base">Subjects</h2>
+      <h2 className="mb-3 text-lg">Subjects</h2>
       {error && <p role="alert" className="alert">{error}</p>}
       {!subjects && !error && <Skeleton rows={1} className="h-40" />}
       {subjects?.length === 0 && <p role="status" className="text-muted-foreground">No subjects yet.</p>}
       {subjects?.length > 0 && (
-        <div className={`${card.replace('p-5', '')} overflow-x-auto`}>
+        <div className={`${card} overflow-x-auto p-0`}>
           <table className="w-full text-left text-sm">
             <thead className="border-b border-border">
               <tr>
@@ -161,9 +190,9 @@ export default function Manage() {
             </thead>
             <tbody>
               {subjects.map((s) => (
-                <tr key={s.subjectId} className="border-t border-border hover:bg-canvas">
+                <tr key={s.subjectId} className="border-t border-border">
                   <th scope="row" className="px-5 py-3 font-medium"><Link to={`/manage/subjects/${s.subjectId}`} className="text-primary hover:underline">{s.title}</Link></th>
-                  <td className="px-5 py-3"><span className="rounded-full bg-sunken px-2.5 py-0.5 text-xs font-medium">{s.status}</span></td>
+                  <td className="px-5 py-3"><span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${s.status === 'Published' ? 'bg-primary-soft text-primary-ink' : 'bg-muted text-foreground'}`}>{s.status}</span></td>
                   <td className="px-5 py-3 text-right tabular-nums">{s.topicCount}</td>
                 </tr>
               ))}
