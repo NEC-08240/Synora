@@ -36,7 +36,7 @@ function Stats({ items }) {
   const shown = items.filter(([, n]) => typeof n === 'number');
   if (!shown.length) return null;
   return (
-    <dl className={`${card} mb-6 grid grid-cols-2 gap-px overflow-hidden bg-border p-0 sm:grid-cols-4`}>
+    <dl className="mb-6 grid grid-cols-2 gap-px overflow-hidden rounded-[var(--radius-card)] border border-border bg-border shadow-[var(--shadow-card)] sm:grid-cols-4">
       {shown.map(([label, n, hot]) => (
         <div key={label} className="bg-card px-5 py-4">
           <dt className="text-xs font-medium text-muted-foreground">{label}</dt>
@@ -136,7 +136,8 @@ function Batches({ rows }) {
 export default function Manage() {
   const { user } = useAuth();
   const isAdmin = user?.role === 'Administrator';
-  const firstName = user?.name?.split(' ')[0] ?? '';
+  // Skip honorifics such as "Dr." so the greeting uses the given name.
+  const firstName = user?.name?.split(/\s+/).find((w) => w && !w.endsWith('.')) ?? '';
   const [today] = useState(() => new Date());
   const [subjects, setSubjects] = useState(null);
   const [queue, setQueue] = useState(null);
@@ -180,7 +181,7 @@ export default function Manage() {
       {!subjects && !error && <Skeleton rows={1} className="h-40" />}
       {subjects?.length === 0 && <p role="status" className="text-muted-foreground">No subjects yet.</p>}
       {subjects?.length > 0 && (
-        <div className={`${card} overflow-x-auto p-0`}>
+        <div className={`${card.replace('p-5', 'p-0')} overflow-x-auto`}>
           <table className="w-full text-left text-sm">
             <thead className="border-b border-border">
               <tr>
@@ -193,7 +194,7 @@ export default function Manage() {
               {subjects.map((s) => (
                 <tr key={s.subjectId} className="border-t border-border">
                   <th scope="row" className="px-5 py-3 font-medium"><Link to={`/manage/subjects/${s.subjectId}`} className="text-primary hover:underline">{s.title}</Link></th>
-                  <td className="px-5 py-3"><span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${s.status === 'Published' ? 'bg-primary-soft text-primary-ink' : 'bg-muted text-foreground'}`}>{s.status}</span></td>
+                  <td className="px-5 py-3"><span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${s.status === 'Active' ? 'bg-primary-soft text-primary-ink' : 'bg-muted text-foreground'}`}>{s.status}</span></td>
                   <td className="px-5 py-3 text-right tabular-nums">{s.topicCount}</td>
                 </tr>
               ))}
