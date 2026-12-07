@@ -23,7 +23,7 @@ export default class ErrorBoundary extends Component {
       <div className="flex h-full items-center justify-center p-6">
         <div role="alert" className={`${card} max-w-sm space-y-4 text-center`}>
           <h1 className="text-xl font-bold">Something went wrong</h1>
-          <p className="text-sm text-muted">The page could not be displayed. Try again, or reload if it keeps happening.</p>
+          <p className="text-sm text-muted-foreground">The page could not be displayed. Try again, or reload if it keeps happening.</p>
           <div className="flex justify-center gap-3">
             <button onClick={() => this.setState(boundaryState.ok)} className={btn}>Try again</button>
             <button onClick={() => window.location.reload()} className={btn}>Reload</button>

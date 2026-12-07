@@ -43,17 +43,17 @@ function QuizTake({ activityId }) {
     <Shell title="Quiz">
       <p className="mb-4"><Link to={activity ? `/learn/topics/${activity.topicId}/activities` : '/learn'} className="text-sm text-primary hover:underline">Back to assessments</Link></p>
       {error && <p role="alert" className="alert">{error}</p>}
-      {!activity && !error && <p role="status" className="text-muted">Loading quiz…</p>}
+      {!activity && !error && <p role="status" className="text-muted-foreground">Loading quiz…</p>}
       {activity && CODE_TYPES.includes(activity.activityType) && (result ? (
         <section className={card} aria-labelledby="h-done">
           <h1 id="h-done" className="text-2xl font-semibold">Submitted</h1>
-          <p role="status" className="mt-2 text-muted">{resultSummary(result, activity.maxScore)}</p>
+          <p role="status" className="mt-2 text-muted-foreground">{resultSummary(result, activity.maxScore)}</p>
           <button className={`${btn} mt-4`} onClick={() => setResult(null)}>Try again</button>
         </section>
       ) : (
         <section aria-labelledby="h-task">
           <h1 id="h-task" className="text-3xl font-semibold">{activity.title}</h1>
-          {activity.instructions && <p className="mb-4 text-muted">{activity.instructions}</p>}
+          {activity.instructions && <p className="mb-4 text-muted-foreground">{activity.instructions}</p>}
           <div className="h-[32rem] overflow-hidden rounded border border-border">
             <PracticePanel task={{ activity, onSubmit: async (source) => {
               setError('');
@@ -62,16 +62,16 @@ function QuizTake({ activityId }) {
           </div>
         </section>
       ))}
-      {activity && !CODE_TYPES.includes(activity.activityType) && activity.activityType !== 'Quiz' && <p className="text-muted">This activity is not a quiz. Go back and open it from the topic's assessments.</p>}
+      {activity && !CODE_TYPES.includes(activity.activityType) && activity.activityType !== 'Quiz' && <p className="text-muted-foreground">This activity is not a quiz. Go back and open it from the topic's assessments.</p>}
       {activity?.activityType === 'Quiz' && (result ? (
         <section className={card} aria-labelledby="h-done">
           <h1 id="h-done" className="text-2xl font-semibold">Submitted</h1>
-          <p role="status" className="mt-2 text-muted">{resultSummary(result, activity.maxScore)}</p>
+          <p role="status" className="mt-2 text-muted-foreground">{resultSummary(result, activity.maxScore)}</p>
         </section>
       ) : (
         <form onSubmit={submit} className="space-y-4">
           <h1 className="text-3xl font-semibold">{activity.title}</h1>
-          {activity.instructions && <p className="text-muted">{activity.instructions}</p>}
+          {activity.instructions && <p className="text-muted-foreground">{activity.instructions}</p>}
           {questions.map((q, i) => (
             <fieldset key={q.questionId} className={card}>
               <legend className="px-1 font-semibold">{i + 1}. {q.questionText}</legend>

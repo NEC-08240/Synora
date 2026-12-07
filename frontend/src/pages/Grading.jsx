@@ -23,7 +23,7 @@ function SubmissionTable({ rows, showActivity }) {
     <section aria-labelledby="h-sub" tabIndex={0} className={`${card} overflow-x-auto`}>
       <h2 id="h-sub" className="sr-only">Submissions</h2>
       <table className="w-full text-left text-sm">
-        <thead className="text-muted [&_th]:font-medium">
+        <thead className="text-muted-foreground [&_th]:font-medium">
           <tr>
             <th scope="col" className="py-2 pr-4">Student</th>
             {showActivity && <th scope="col" className="py-2 pr-4">Activity</th>}
@@ -54,8 +54,8 @@ function SubmissionTable({ rows, showActivity }) {
 
 function ListStates({ data, error, empty, loadingText }) {
   if (error) return <p role="alert" className="alert">{error}</p>;
-  if (!data) return <p role="status" className="text-muted">{loadingText}</p>;
-  if (data.length === 0) return <p role="status" className="text-muted">{empty}</p>;
+  if (!data) return <p role="status" className="text-muted-foreground">{loadingText}</p>;
+  if (data.length === 0) return <p role="status" className="text-muted-foreground">{empty}</p>;
   return null;
 }
 
@@ -100,7 +100,7 @@ export function GradeSubmission() {
     <Shell title="Grade">
       <PageHeader title={`Submission ${submissionId}`} back={['/manage/grading', 'Back to the grading queue']} />
       {error && <p role="alert" className="alert">{error}</p>}
-      {!fetched && !error && <p role="status" className="text-muted">Loading submission…</p>}
+      {!fetched && !error && <p role="status" className="text-muted-foreground">Loading submission…</p>}
       {fetched && <GradeForm key={fetched.submissionId} row={fetched} />}
     </Shell>
   );
@@ -133,7 +133,7 @@ function GradeForm({ row }) {
     <div className="grid gap-4 md:grid-cols-2">
       <section aria-labelledby="h-content" className={card}>
         <h2 id="h-content" className="mb-1 font-semibold">{row.activityTitle ?? 'Submitted work'}</h2>
-        <p className="mb-3 text-sm text-muted">{row.studentName ?? `Student ${row.studentId}`} · attempt {row.attemptNo} · {row.status} · {when(row.submittedAt)}</p>
+        <p className="mb-3 text-sm text-muted-foreground">{row.studentName ?? `Student ${row.studentId}`} · attempt {row.attemptNo} · {row.status} · {when(row.submittedAt)}</p>
         <pre tabIndex={0} aria-label="Submitted content" className="max-h-96 overflow-auto whitespace-pre-wrap rounded-md bg-code-bg p-3 text-sm text-code-text">{row.submittedContent || 'No content submitted.'}</pre>
       </section>
       <section aria-labelledby="h-grade" className={card}>

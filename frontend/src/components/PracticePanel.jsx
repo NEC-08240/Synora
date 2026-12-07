@@ -1,3 +1,4 @@
+import { Play, SquareTerminal } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { api } from '../api.js';
 import { btn } from './Shell.jsx';
@@ -67,20 +68,20 @@ export default function PracticePanel({ task = null, lesson = null }) {
 
   return (
     <section className="flex h-full min-h-0 flex-col" aria-label="Practice workspace">
-      <div className="flex items-center gap-2 border-b border-border bg-surface px-3 py-2">
-        <label className="text-xs text-muted" htmlFor="practice-language">Language</label>
+      <div className="flex items-center gap-2 border-b border-code-line bg-code-bg-2 px-3 py-2">
+        <label className="flex items-center gap-1.5 text-xs text-code-muted" htmlFor="practice-language"><SquareTerminal aria-hidden="true" className="size-4" />Language</label>
         <select
           id="practice-language"
           value={language}
           onChange={(e) => { setLanguage(e.target.value); setResult(null); setError(''); }}
-          className="rounded-lg border border-input-border bg-surface px-2 py-1 text-sm"
+          className="rounded-md border border-code-muted/50 bg-code-bg px-2 py-1 text-sm text-code-text"
         >
           {Object.keys(LABELS).filter((k) => !task || (taskSql ? k === 'sql' : k !== 'sql')).map((k) => <option key={k} value={k}>{LABELS[k]}</option>)}
         </select>
-        <button onClick={run} disabled={busy || !available} className={`${btn} ml-auto py-1.5`}>
-          {busy ? 'Running…' : 'Run'}
+        <button onClick={run} disabled={busy || !available} className="ml-auto inline-flex h-8 items-center gap-1.5 rounded-md bg-code-accent px-3 text-sm font-semibold text-[#062B27] hover:brightness-110 disabled:opacity-50">
+          <Play aria-hidden="true" className="size-3.5" />{busy ? 'Running…' : 'Run'}
         </button>
-        {task && <button onClick={submit} disabled={submitting} className={`${btn} py-1.5`}>{submitting ? 'Submitting…' : 'Submit'}</button>}
+        {task && <button onClick={submit} disabled={submitting} className={`${btn} h-8`}>{submitting ? 'Submitting…' : 'Submit'}</button>}
       </div>
       {status && !available && (
         <p role="status" className="border-b border-border px-3 py-2 text-xs text-warning">
@@ -92,7 +93,7 @@ export default function PracticePanel({ task = null, lesson = null }) {
         spellCheck={false}
         value={sources[language]}
         onChange={(e) => setSources({ ...sources, [language]: e.target.value })}
-        className="min-h-0 flex-1 resize-none bg-code-bg p-3 font-mono text-sm text-code-text outline-none"
+        className="min-h-0 flex-1 resize-none bg-code-bg p-4 font-mono text-sm leading-6 text-code-text outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-code-accent"
       />
       {!isSql && (
         <input
