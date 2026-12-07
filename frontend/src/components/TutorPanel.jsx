@@ -2,13 +2,14 @@ import { Mic, SendHorizontal, Square } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { api } from '../api.js';
 import { stateAfterErrorFrame, tutorSendAction } from '../uiState.js';
-import { REPLY_RATE, base64ToFloat32, bytesToBase64, markLastDone as doneLast, messagesAfterFrame, orbState, stopsPlayback, toPcm16, voiceStatus } from '../voice.js';
+import { REPLY_RATE, base64ToFloat32, bytesToBase64, markLastDone as doneLast, messagesAfterFrame, micErrorMessage, orbState, scheduleAt, stopsPlayback, toPcm16, voiceStatus } from '../voice.js';
 import Orb from './Orb.jsx';
 import { btn, input } from './Shell.jsx';
 
 const CONNECT_TIMEOUT_MS = 15000;
 const REPLY_TIMEOUT_MS = 60000; // idle limit: re-armed on every text or audio frame, never on the student's own transcript
 const MIC_EXPLAINED_KEY = 'synora_mic_explained';
+const MAX_EARLY_CHUNKS = 50; // 2 s of 40 ms mic chunks held while the socket connects, so the first words are not lost
 const canUseMic = typeof window !== 'undefined' && !!navigator.mediaDevices?.getUserMedia && 'AudioWorkletNode' in window;
 
 /** Detaches handlers before closing so a discarded socket cannot update state afterwards. */
@@ -39,7 +40,9 @@ export default function TutorPanel({ lessonId, lessonTitle, focusOnMount = false
   useEffect(() => { if (focusOnMount) sectionRef.current?.focus(); }, [focusOnMount]);
   const audioCtx = useRef(null); // one AudioContext for mic capture and reply playback
   const mic = useRef(null); // { stream, node, source }
-  const ready = useRef(false); // socket has said 'ready': mic chunks before that are dropped
+  const ready = useRef(false); // socket has said 'ready': mic chunks before that wait in `early`
+  const early = useRef([]); // mic frames captured before 'ready', flushed on 'ready'
+  const micGen = useRef(0); // bumped by stopMic so a getUserMedia still pending when the student stops is released
   const playback = useRef({ sources: new Set(), at: 0 });
 
   const stopPlayback = () => {
@@ -58,8 +61,9 @@ export default function TutorPanel({ lessonId, lessonTitle, focusOnMount = false
     const src = ctx.createBufferSource();
     src.buffer = buffer;
     src.connect(ctx.destination);
+    if (ctx.state === 'suspended') ctx.resume();
     const q = playback.current;
-    q.at = Math.max(q.at, ctx.currentTime);
+    q.at = scheduleAt(q.at, ctx.currentTime);
     src.start(q.at);
     q.at += buffer.duration;
     q.sources.add(src);
@@ -71,10 +75,13 @@ export default function TutorPanel({ lessonId, lessonTitle, focusOnMount = false
   };
 
   const stopMic = () => {
+    micGen.current++;
+    early.current = [];
     const m = mic.current;
     mic.current = null;
     if (m) {
       m.node.port.onmessage = null;
+      m.stream.getTracks().forEach((t) => { t.onended = null; });
       m.source.disconnect();
       m.node.disconnect();
       m.stream.getTracks().forEach((t) => t.stop());
@@ -130,6 +137,8 @@ export default function TutorPanel({ lessonId, lessonTitle, focusOnMount = false
       stopTimer();
       ready.current = true;
       setState('ready');
+      early.current.forEach((f) => socket.current?.send(f));
+      early.current = [];
       const queued = pending.current;
       if (queued) {
         pending.current = null;
@@ -221,26 +230,37 @@ export default function TutorPanel({ lessonId, lessonTitle, focusOnMount = false
 
   const startMic = async () => {
     setExplainer(false);
+    setNotice('');
     const ctx = ensureAudio();
     stopPlayback();
     if (state === 'idle') connect();
+    const gen = ++micGen.current;
+    let stream;
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } });
+      stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
       await ctx.audioWorklet.addModule(`${import.meta.env.BASE_URL}mic-worklet.js`);
+      if (gen !== micGen.current) throw new DOMException('Mic stopped while starting', 'AbortError');
       const source = ctx.createMediaStreamSource(stream);
       const node = new AudioWorkletNode(ctx, 'mic-capture');
       node.port.onmessage = (e) => {
+        const frame = JSON.stringify({ type: 'audio', data: bytesToBase64(toPcm16(e.data, ctx.sampleRate)) });
         const ws = socket.current;
-        if (ready.current && ws?.readyState === WebSocket.OPEN) {
-          ws.send(JSON.stringify({ type: 'audio', data: bytesToBase64(toPcm16(e.data, ctx.sampleRate)) }));
-        }
+        if (ready.current && ws?.readyState === WebSocket.OPEN) ws.send(frame);
+        else if (!ready.current && early.current.length < MAX_EARLY_CHUNKS) early.current.push(frame);
       };
       source.connect(node);
       node.connect(ctx.destination); // the worklet outputs silence; connecting keeps it processing
+      stream.getTracks().forEach((t) => {
+        t.onended = () => { // device unplugged or revoked
+          stopMic();
+          setNotice('The microphone was disconnected. You can keep typing, or press Mic to try again.');
+        };
+      });
       mic.current = { stream, node, source };
       setMicOn(true);
     } catch (e) {
-      setNotice(e?.name === 'NotAllowedError' ? 'Microphone access is blocked. Allow it in the browser address bar, or keep typing.' : 'The microphone could not start. You can keep typing.');
+      stream?.getTracks().forEach((t) => t.stop()); // never leave the mic light on after a failed start
+      if (gen === micGen.current) setNotice(micErrorMessage(e?.name));
     }
   };
 

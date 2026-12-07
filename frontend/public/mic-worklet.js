@@ -1,8 +1,8 @@
-// Collects mic samples into ~100 ms blocks and posts them to the tutor panel (which downsamples to 16 kHz PCM16).
+// Collects mic samples into 40 ms blocks (Live API guidance: 20-100 ms chunks) and posts them to the tutor panel (which downsamples to 16 kHz PCM16).
 class MicCapture extends AudioWorkletProcessor {
   constructor() {
     super();
-    this.block = new Float32Array(Math.round(sampleRate / 10));
+    this.block = new Float32Array(Math.round(sampleRate / 25));
     this.filled = 0;
   }
 

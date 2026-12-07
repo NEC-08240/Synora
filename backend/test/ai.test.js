@@ -140,8 +140,9 @@ async function until(fn, what) {
   }
 }
 
-/** Fake Gemini upstream + relay; `onMessage(ws, msg)` handles non-setup frames. Setup always gets setupComplete. */
+/** Fake Gemini upstream + relay; `onMessage(ws, msg)` handles non-setup frames. Setup always gets setupComplete and is kept in `relay.setup`. */
 async function startRelay(onMessage, options = {}) {
+  let setup;
   const fake = new WebSocketServer({ port: 0 });
   const relayServer = http.createServer((req, res) => res.end());
   const stop = async () => {
@@ -153,7 +154,10 @@ async function startRelay(onMessage, options = {}) {
     fake.on('connection', (ws) => {
       ws.on('message', (data) => {
         const msg = JSON.parse(data.toString());
-        if (msg.setup) return ws.send(JSON.stringify({ setupComplete: {} }));
+        if (msg.setup) {
+          setup = msg.setup;
+          return ws.send(JSON.stringify({ setupComplete: {} }));
+        }
         onMessage?.(ws, msg);
       });
     });
@@ -163,7 +167,7 @@ async function startRelay(onMessage, options = {}) {
     await stop();
     throw err;
   }
-  return { url: () => `ws://127.0.0.1:${relayServer.address().port}`, port: () => relayServer.address().port, stop };
+  return { url: () => `ws://127.0.0.1:${relayServer.address().port}`, port: () => relayServer.address().port, setup: () => setup, stop };
 }
 
 const mint = async () => (await api('POST', '/api/v1/ai/sessions', { cookie: student, body: {} })).body.wsPath;
@@ -412,6 +416,26 @@ test('a client that resets the socket during the auth lookup neither crashes the
     open.push(await openLive(relay.url()), await openLive(relay.url()));
   } finally {
     open.forEach((ws) => ws.terminate());
+    await relay.stop();
+  }
+});
+
+test('the setup instruction anchors the tutor to the session lesson and topic and sets the scope rules', T, async () => {
+  const topic = (await api('GET', '/api/v1/subjects/1/topics', { cookie: student })).body.topics[0];
+  const lesson = (await api('GET', `/api/v1/topics/${topic.topicId}/lessons`, { cookie: student })).body.lessons[0];
+  const relay = await startRelay();
+  try {
+    const { body } = await api('POST', '/api/v1/ai/sessions', { cookie: student, body: { lessonId: lesson.lessonId } });
+    const ws = await openPath(relay.url(), body.wsPath);
+    ws.close();
+    await closed(ws);
+    const text = relay.setup().systemInstruction.parts[0].text;
+    assert.ok(text.includes(`"${lesson.title}"`), 'lesson title is in the instruction');
+    assert.ok(text.includes(`"${topic.title}"`), 'topic title is in the instruction');
+    assert.match(text, /Stay on the current lesson/);
+    assert.match(text, /only help with this course/);
+    assert.match(text, /Never give complete solutions/);
+  } finally {
     await relay.stop();
   }
 });
