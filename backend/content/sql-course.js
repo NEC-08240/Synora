@@ -30,7 +30,7 @@ export const SQL_COURSE = [
       examples: [
         ex('All students', 'SELECT * FROM Student ORDER BY StudentId;', [['StudentId', 'Name', 'DeptId', 'Score'], [1, 'Asha', 1, 91], [2, 'Ben', 1, 72], [3, 'Cara', 2, 85], [4, 'Dev', 2, 64], [5, 'Esha', 'NULL', 78]]),
         ex('All departments', 'SELECT * FROM Dept ORDER BY DeptId;', [['DeptId', 'DeptName'], [1, 'CSE'], [2, 'ECE'], [3, 'MECH']])],
-      practice: pr('List every row of the Course table ordered by CourseId.', 'SELECT /* TODO */ FROM Course;') },
+      practice: pr('List every row of the Course table ordered by CourseId.', "SELECT 'Hello, Synora!' AS greeting;\n-- Replace this with your own query on Course.") },
     { title: 'Primary keys and foreign keys',
       objectives: ['Explain what a primary key guarantees', 'Explain how a foreign key links two tables'],
       theory: ['A primary key (PK) uniquely identifies each row and cannot be NULL. Student.StudentId is the PK of Student.', 'A foreign key (FK) is a column whose values must exist in another table\'s key: Student.DeptId refers to Dept.DeptId.', 'A composite key uses more than one column: Enrol(StudentId, CourseId).', 'A FK column may be NULL when the link is optional (Esha has no department).'],

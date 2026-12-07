@@ -1,11 +1,12 @@
 import { createElement as h } from 'react';
 
-// Tiny Markdown subset for lesson theory: headings (#, ##, ###), paragraphs, "- " lists,
-// `inline code` and ``` fenced blocks. Output is React elements only (no HTML), so content stays inert.
+// Tiny Markdown subset for lesson theory: headings (#, ##, ###), paragraphs, "- "/"* " and "1. " lists,
+// `inline code`, **bold**, *italic* and ``` fenced blocks. Output is React elements only (no HTML), so content stays inert.
 
 const HEADING = /^(#{1,3})\s+(.*)$/;
-const BULLET = /^-\s+(.*)$/;
-const INLINE_CODE = /(`[^`\n]+`)/;
+const BULLET = /^[-*]\s+(.*)$/;
+const ORDERED = /^\d+[.)]\s+(.*)$/;
+const INLINE = /(`[^`\n]+`|\*\*[^*\n]+\*\*|\*[^*\s][^*\n]*\*)/;
 
 /** Parse Markdown into plain block descriptors. Pure, so it can be tested without React rendering. */
 export function parseLessonMarkdown(source) {
@@ -13,9 +14,10 @@ export function parseLessonMarkdown(source) {
   const blocks = [];
   let paragraph = null;
   let items = null;
+  let listType = 'ul';
   const endRun = () => {
     if (paragraph) blocks.push({ type: 'p', text: paragraph.join(' ') });
-    if (items) blocks.push({ type: 'ul', items });
+    if (items) blocks.push({ type: listType, items });
     paragraph = null;
     items = null;
   };
@@ -23,6 +25,7 @@ export function parseLessonMarkdown(source) {
     const line = lines[i];
     const heading = HEADING.exec(line);
     const bullet = BULLET.exec(line);
+    const ordered = ORDERED.exec(line);
     if (line.startsWith('```')) {
       endRun();
       const code = [];
@@ -35,10 +38,12 @@ export function parseLessonMarkdown(source) {
     } else if (heading) {
       endRun();
       blocks.push({ type: 'h', level: heading[1].length, text: heading[2].trim() });
-    } else if (bullet) {
-      if (paragraph) endRun();
+    } else if (bullet || ordered) {
+      const type = bullet ? 'ul' : 'ol';
+      if (paragraph || (items && listType !== type)) endRun();
+      listType = type;
       items = items ?? [];
-      items.push(bullet[1].trim());
+      items.push((bullet ?? ordered)[1].trim());
     } else if (line.trim() === '') {
       endRun();
     } else {
@@ -51,11 +56,15 @@ export function parseLessonMarkdown(source) {
   return blocks;
 }
 
-/** Split text on `code` spans; odd parts of the split are the code spans. */
+/** Inline spans: odd parts of the split are `code`, **bold** or *italic*; bold/italic nest, code does not. */
 function renderInline(text, keyPrefix) {
-  return text.split(INLINE_CODE).map((part, i) => (i % 2 === 1
-    ? h('code', { key: `${keyPrefix}-${i}`, className: 'rounded bg-surface px-1 font-mono text-[0.85em]' }, part.slice(1, -1))
-    : part));
+  return text.split(INLINE).map((part, i) => {
+    if (i % 2 === 0) return part;
+    const key = `${keyPrefix}-${i}`;
+    if (part.startsWith('`')) return h('code', { key, className: 'rounded bg-surface px-1 font-mono text-[0.85em]' }, part.slice(1, -1));
+    if (part.startsWith('**')) return h('strong', { key, className: 'font-semibold' }, renderInline(part.slice(2, -2), key));
+    return h('em', { key }, renderInline(part.slice(1, -1), key));
+  });
 }
 
 const HEADING_TAGS = { 1: 'h2', 2: 'h3', 3: 'h4' }; // the page h1 is the lesson title
@@ -78,8 +87,8 @@ export function renderLessonMarkdown(source, { title = '' } = {}) {
       prevLevel = clampHeading(block.level, prevLevel);
       return h(HEADING_TAGS[prevLevel], { key, className: 'mb-2 mt-4 font-semibold' }, renderInline(block.text, key));
     }
-    if (block.type === 'ul') {
-      return h('ul', { key, className: 'mb-3 list-disc space-y-1 pl-5' },
+    if (block.type === 'ul' || block.type === 'ol') {
+      return h(block.type, { key, className: `mb-3 ${block.type === 'ul' ? 'list-disc' : 'list-decimal'} space-y-1 pl-5` },
         block.items.map((item, j) => h('li', { key: `${key}-${j}` }, renderInline(item, `${key}-${j}`))));
     }
     if (block.type === 'code') {

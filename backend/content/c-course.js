@@ -25,7 +25,8 @@ export const C_COURSE = [
 }
 `, expected: 'Line one\nLine two\n' }],
       practice: { task: 'Print your name on the first line and your course on the second line.', starter: INC + r`int main(void) {
-    /* TODO: two printf calls */
+    printf("Hello, Synora!\n");
+    /* Change the text, then add a second printf for your course. */
     return 0;
 }
 ` } },
