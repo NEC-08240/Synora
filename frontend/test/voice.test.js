@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { appendDelta, base64ToFloat32, bytesToBase64, messagesAfterFrame, stopsPlayback, toPcm16, voiceStatus } from '../src/voice.js';
+import { JITTER_LEAD_S, appendDelta, base64ToFloat32, bytesToBase64, messagesAfterFrame, micErrorMessage, scheduleAt, stopsPlayback, toPcm16, voiceStatus } from '../src/voice.js';
 
 test('input transcript and model text stream into separate bubbles in order', () => {
   let m = [];
@@ -32,16 +32,43 @@ test('audio, ready and unknown frames leave the transcript alone', () => {
   for (const type of ['audio', 'ready', 'mystery']) assert.equal(messagesAfterFrame(m, { type, data: 'AAAA' }, 2), m);
 });
 
-test('barge-in: student speech, interruption and errors stop playback; reply frames do not', () => {
-  for (const type of ['interrupted', 'input_text', 'error']) assert.equal(stopsPlayback({ type }), true, type);
-  for (const type of ['audio', 'text', 'turn_complete', 'ready']) assert.equal(stopsPlayback({ type }), false, type);
+test('barge-in: only an interrupted frame stops playback; a late student transcript or a non-fatal error does not', () => {
+  assert.equal(stopsPlayback({ type: 'interrupted' }), true);
+  for (const type of ['input_text', 'error', 'audio', 'text', 'turn_complete', 'ready']) assert.equal(stopsPlayback({ type }), false, type);
 });
 
-test('48 kHz and 44.1 kHz mic blocks become 100 ms of 16 kHz PCM16 (under the relay 8 KB frame cap)', () => {
-  assert.equal(toPcm16(new Float32Array(4800).fill(0.5), 48000).length, 3200);
-  assert.equal(toPcm16(new Float32Array(4410).fill(0.5), 44100).length, 3200);
+test('40 ms mic blocks at any context rate (incl. 8/16 kHz Bluetooth) become exactly 640 samples of 16 kHz PCM16', () => {
+  for (const rate of [8000, 11025, 16000, 22050, 24000, 32000, 44100, 48000, 96000]) {
+    const block = Math.round(rate / 25); // as mic-worklet.js
+    assert.equal(toPcm16(new Float32Array(block).fill(0.5), rate).length, 1280, `${rate} Hz`);
+  }
   const view = new DataView(toPcm16(Float32Array.from([1, 1, 1, -1, -1, -1, 2, 2, 2]), 48000).buffer);
   assert.deepEqual([view.getInt16(0, true), view.getInt16(2, true), view.getInt16(4, true)], [32767, -32768, 32767], 'clipped, little-endian');
+});
+
+test('resampling keeps a 440 Hz tone at 440 Hz and its level (no pitch shift, no dropped samples)', () => {
+  const tone = Float32Array.from({ length: 1920 }, (_, i) => Math.sin((2 * Math.PI * 440 * i) / 48000));
+  const view = new DataView(toPcm16(tone, 48000).buffer);
+  const out = Array.from({ length: 640 }, (_, i) => view.getInt16(i * 2, true) / 0x7fff);
+  let crossings = 0;
+  for (let i = 1; i < out.length; i++) if (out[i - 1] < 0 && out[i] >= 0) crossings++;
+  assert.ok(crossings >= 17 && crossings <= 18, `440 Hz over 40 ms has ~17.6 upward crossings, got ${crossings}`);
+  assert.ok(Math.max(...out) > 0.95, 'amplitude kept');
+});
+
+test('reply scheduler: first chunk waits a jitter lead, later chunks butt up with no gap or overlap, an underrun re-buffers', () => {
+  assert.equal(scheduleAt(0, 5), 5 + JITTER_LEAD_S, 'fresh start');
+  let at = scheduleAt(0, 5);
+  const start2 = scheduleAt((at += 0.04), 5.01);
+  assert.equal(start2, at, 'queued chunk starts exactly where the previous ends');
+  assert.equal(scheduleAt(6, 7), 7 + JITTER_LEAD_S, 'queue ran dry: lead again instead of starting in the past');
+});
+
+test('mic errors give the student a specific message', () => {
+  assert.match(micErrorMessage('NotAllowedError'), /blocked/);
+  assert.match(micErrorMessage('NotFoundError'), /No microphone/);
+  assert.match(micErrorMessage('NotReadableError'), /in use/);
+  assert.match(micErrorMessage('TypeError'), /could not start/);
 });
 
 test('PCM16 base64 round-trips to Float32 for playback', () => {

@@ -24,7 +24,7 @@ const MAX_USER_TEXT = 4000;
 const IDLE_CLOSE_MS = 10 * 60 * 1000;
 const MAX_LIVE_SOCKETS_PER_USER = 2; // open relay sockets per student; each one is a live Gemini session
 const MAX_MESSAGES_PER_MIN = 30; // per connection; a student cannot run up Gemini quota with a tight loop
-// Mic audio is exempt from the message rate limit (about 10 frames/s) and capped by these instead.
+// Mic audio is exempt from the message rate limit (about 25 frames/s of 40 ms) and capped by these instead.
 const MAX_AUDIO_FRAME_BYTES = 8192; // decoded PCM per frame (256 ms); base64 + JSON stays under maxPayload
 const AUDIO_BYTES_PER_SECOND = 16000 * 2; // 16 kHz, 16-bit mono
 const MAX_AUDIO_SECONDS = 300; // per session

@@ -21,7 +21,7 @@ Browser ◀─(5) { text delta } … { turn_complete } ──┘  ◀── serv
 `POST /api/v1/ai/sessions` (Student). Body `{ lessonId? }`.
 If a `lessonId` is given it must be a Published lesson in a subject allocated to the student's
 batch (else `404`); its title, topic and objectives are folded into the system instruction so the
-tutor knows what the student is reading.
+tutor knows what the student is reading. The instruction (`buildSystemInstruction` in `backend/src/ai/sessions.js`) puts firm rules first: stay on the current lesson and the course (C, C++, databases and SQL), answer off-topic or rule-bending requests with one sentence and a question back to the lesson, never give complete solutions to graded work, keep spoken answers short.
 
 Response `201`:
 
@@ -46,7 +46,7 @@ before the session is consumed, so a refused attempt leaves the session usable o
 | Direction | Frame | Meaning |
 |---|---|---|
 | client → relay | `{ "type": "user_text", "text": "…" }` | One user turn, ≤ 4000 chars. |
-| client → relay | `{ "type": "audio", "data": "<base64>" }` | Mic chunk: 16 kHz, 16-bit little-endian PCM, mono. Decoded size even and ≤ 8192 bytes (256 ms); the browser sends about 100 ms per frame. |
+| client → relay | `{ "type": "audio", "data": "<base64>" }` | Mic chunk: 16 kHz, 16-bit little-endian PCM, mono. Decoded size even and ≤ 8192 bytes (256 ms); the browser sends 40 ms per frame. |
 | client → relay | `{ "type": "audio_end" }` | The student switched the mic off. |
 | relay → client | `{ "type": "ready" }` | Gemini accepted the setup; the client may send. |
 | relay → client | `{ "type": "text", "delta": "…" }` | Streamed partial model text; append to the current reply. |
@@ -83,10 +83,14 @@ Idle sockets are closed after 10 minutes. Closing the browser socket closes the 
 
 ## Browser voice path
 
-`frontend/public/mic-worklet.js` (AudioWorklet) collects ~100 ms mic blocks; `frontend/src/voice.js`
-downsamples them to 16 kHz PCM16 and decodes reply audio; `TutorPanel.jsx` sends chunks only after
-`ready`, plays replies through one `AudioContext` queue (created on the mic click), and stops
-playback on `interrupted`, on the student's own transcript, on errors and when the socket closes.
+`frontend/public/mic-worklet.js` (AudioWorklet) collects 40 ms mic blocks (echo cancellation, noise
+suppression and auto gain on); `frontend/src/voice.js` downsamples them to 16 kHz PCM16 and decodes reply
+audio; `TutorPanel.jsx` holds up to 2 s of chunks captured before `ready` and flushes them on `ready`, plays
+replies through one `AudioContext` queue scheduled back-to-back with a 120 ms jitter lead on the first chunk
+(and after an underrun), and stops playback only on `interrupted` and when the socket closes or fails. The
+student's own transcript and non-fatal errors do not stop playback: the transcript arrives asynchronously,
+often after the reply has started. Mic errors (blocked, no device, device busy, unplugged) are shown in the
+panel, and the tracks are released on every stop or failed start.
 Before the first microphone prompt the panel explains that audio goes to Gemini and is not stored.
 
 ## Configuration

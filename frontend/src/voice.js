@@ -20,10 +20,26 @@ export function messagesAfterFrame(messages, frame, id) {
   return messages;
 }
 
-/** Barge-in: the student talking (or the model saying it was interrupted) stops reply playback at once. */
-export const stopsPlayback = (frame) => ['interrupted', 'input_text', 'error'].includes(frame.type);
+/**
+ * Barge-in: only Gemini's own `interrupted` stops reply playback. The student's transcript (input_text) arrives
+ * asynchronously, often after the reply has started, and non-fatal errors are not barge-in; fatal ones close the socket.
+ */
+export const stopsPlayback = (frame) => frame.type === 'interrupted';
 
-/** Mic block at the device rate -> 16 kHz PCM16 little-endian bytes; box-averages each output sample (also handles 44.1 kHz). */
+export const JITTER_LEAD_S = 0.12; // buffered before the first chunk (or after an underrun) so network jitter does not cause gaps
+
+/** Start time for the next reply buffer: back-to-back with the queue, or `lead` ahead of now when the queue ran dry. */
+export const scheduleAt = (queuedUntil, now, lead = JITTER_LEAD_S) => (queuedUntil > now ? queuedUntil : now + lead);
+
+/** User-facing text for a getUserMedia / mic start failure, by DOMException name. */
+export function micErrorMessage(name) {
+  if (name === 'NotAllowedError' || name === 'SecurityError') return 'Microphone access is blocked. Allow it in the browser address bar, or keep typing.';
+  if (name === 'NotFoundError' || name === 'OverconstrainedError') return 'No microphone was found. Plug one in and try again, or keep typing.';
+  if (name === 'NotReadableError' || name === 'AbortError') return 'The microphone is in use by another app or could not be opened. Close the other app and try again, or keep typing.';
+  return 'The microphone could not start. You can keep typing.';
+}
+
+/** Mic block at the device rate -> 16 kHz PCM16 little-endian bytes; box-averages each output sample. Blocks are 40 ms, a whole number of output samples at common rates, so no phase carries between blocks. */
 export function toPcm16(samples, inRate, outRate = MIC_RATE) {
   const ratio = inRate / outRate;
   const n = Math.floor(samples.length / ratio);
