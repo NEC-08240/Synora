@@ -29,7 +29,7 @@ async function loadOverview(isAdmin) {
 
 const RULE_TONE = { LOW_SCORE: 'bg-destructive-soft text-destructive', INACTIVE: 'bg-mari-soft text-mari-ink' };
 const initials = (name = '') => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('');
-const greeting = (h = new Date().getHours()) => (h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening');
+const greeting = (h) => (h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening');
 
 /** Stat strip from loaded data only; a tile hides until its number is known. */
 function Stats({ items }) {
@@ -137,6 +137,7 @@ export default function Manage() {
   const { user } = useAuth();
   const isAdmin = user?.role === 'Administrator';
   const firstName = user?.name?.split(' ')[0] ?? '';
+  const [today] = useState(() => new Date());
   const [subjects, setSubjects] = useState(null);
   const [queue, setQueue] = useState(null);
   const [rows, setRows] = useState(null);
@@ -152,8 +153,8 @@ export default function Manage() {
   }, [isAdmin]);
   return (
     <Shell title="Manage">
-      <PageHeader title={`${greeting()}${firstName ? `, ${firstName}` : ''}`} actions={<Link to="/manage/grading" className={btn}>Open grading queue<ArrowRight aria-hidden="true" /></Link>}>
-        Overview · {new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}
+      <PageHeader title={`${greeting(today.getHours())}${firstName ? `, ${firstName}` : ''}`} actions={<Link to="/manage/grading" className={btn}>Open grading queue<ArrowRight aria-hidden="true" /></Link>}>
+        Overview · {today.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}
       </PageHeader>
       <Stats items={[
         ['To grade', queue?.length, true],
