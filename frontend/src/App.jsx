@@ -12,6 +12,8 @@ import { GradingQueue, ActivitySubmissions, GradeSubmission } from './pages/Grad
 import { SubjectTopics, TopicActivities, ActivityEditor } from './pages/Authoring.jsx';
 import { AdminUsers, AdminBatches, AdminAssignments } from './pages/Admin.jsx';
 import NotFound from './pages/NotFound.jsx';
+import { CourseList, CourseDetail } from './pages/Courses.jsx';
+import Assessments from './pages/Assessments.jsx';
 import ErrorBoundary from './components/ErrorBoundary.jsx';
 
 function Root() {
@@ -28,6 +30,9 @@ export default function App() {
         <Route path="/" element={<Root />} />
         <Route path="/login" element={<Login />} />
         <Route path="/learn" element={<RequireRole roles={['Student']}><Hub /></RequireRole>} />
+        <Route path="/learn/courses" element={<RequireRole roles={['Student']}><CourseList /></RequireRole>} />
+        <Route path="/learn/courses/:subjectId" element={<RequireRole roles={['Student']}><CourseDetail /></RequireRole>} />
+        <Route path="/learn/assessments" element={<RequireRole roles={['Student']}><Assessments /></RequireRole>} />
         <Route path="/learn/lessons/:lessonId" element={<RequireRole roles={['Student']}><Workspace /></RequireRole>} />
         <Route path="/learn/topics/:topicId/activities" element={<RequireRole roles={['Student']}><Activities /></RequireRole>} />
         <Route path="/learn/activities/:activityId" element={<RequireRole roles={['Student']}><Quiz /></RequireRole>} />

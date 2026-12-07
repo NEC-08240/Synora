@@ -38,8 +38,8 @@ function LessonNav({ lesson }) {
   return (
     <nav aria-label="Lesson navigation" className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-border px-4 py-2.5 text-sm">
       <ol className="flex min-w-0 items-center gap-1.5 text-muted-foreground">
-        <li><Link to="/learn" className="hover:text-foreground">Courses</Link></li>
-        {lesson.subjectTitle && <li className="flex min-w-0 items-center gap-1.5"><ChevronRight aria-hidden="true" className="size-3.5 shrink-0" /><span className="truncate">{lesson.subjectTitle}</span></li>}
+        <li><Link to="/learn/courses" className="hover:text-foreground">Courses</Link></li>
+        {lesson.subjectTitle && <li className="flex min-w-0 items-center gap-1.5"><ChevronRight aria-hidden="true" className="size-3.5 shrink-0" />{lesson.subjectId != null ? <Link to={`/learn/courses/${lesson.subjectId}`} className="truncate hover:text-foreground">{lesson.subjectTitle}</Link> : <span className="truncate">{lesson.subjectTitle}</span>}</li>}
       </ol>
       {i >= 0 && lessons.length > 1 && (
         <p className="flex items-center gap-2 text-xs text-muted-foreground">

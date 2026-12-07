@@ -2,14 +2,14 @@ import { useEffect, useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import { useAuth } from '../auth.jsx';
 import { loadQueue } from '../grading.js';
-import { ArrowLeft, ChartColumn, ClipboardCheck, House, Layers, Link2, LogOut, Users } from 'lucide-react';
+import { ArrowLeft, BookOpen, ChartColumn, ClipboardCheck, House, Layers, Link2, LogOut, Users } from 'lucide-react';
 
 /** Sets the browser tab title for the current screen. */
 export function usePageTitle(title) {
   useEffect(() => { document.title = title ? `${title} · Synora` : 'Synora'; }, [title]);
 }
 
-const STUDENT_NAV = [['/learn', 'Learning hub', House], ['/learn/progress', 'My progress', ChartColumn]];
+const STUDENT_NAV = [['/learn', 'Dashboard', House], ['/learn/courses', 'Courses', BookOpen], ['/learn/assessments', 'Assessments', ClipboardCheck], ['/learn/progress', 'Progress', ChartColumn]];
 const STAFF_NAV = [['/manage', 'Overview', House], ['/manage/grading', 'Grading queue', ClipboardCheck], ['/manage/analytics', 'Analytics', ChartColumn]];
 const ADMIN_NAV = [['/manage/users', 'Users', Users], ['/manage/batches', 'Batches', Layers], ['/manage/assignments', 'Assignments', Link2]];
 
@@ -67,7 +67,7 @@ function Topbar({ user, logout }) {
           <ul className="flex gap-0.5">
             {items.map(([to, label, IconC]) => (
               <li key={to}>
-                <NavLink to={to} end className={navItem}>
+                <NavLink to={to} end={to === '/learn' || to === '/manage'} className={navItem}>
                   <IconC aria-hidden="true" className="size-4" />{label}
                   {to === '/manage/grading' && count > 0 && <span className="ml-1 rounded-md bg-mari-soft px-1.5 text-xs font-semibold tabular-nums text-mari-ink">{count}<span className="sr-only"> to grade</span></span>}
                 </NavLink>
