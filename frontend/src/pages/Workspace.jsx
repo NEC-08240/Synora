@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { api, safeUrl } from '../api.js';
+import { ArrowRight, ChevronRight } from 'lucide-react';
 import Shell from '../components/Shell.jsx';
 import PracticePanel from '../components/PracticePanel.jsx';
 import TutorPanel from '../components/TutorPanel.jsx';
@@ -21,25 +22,37 @@ export default function Workspace() {
   return <WorkspaceLesson key={lessonId} lessonId={lessonId} />;
 }
 
-/** Back to the hub plus a next step: the next lesson in the topic, or the topic assessments after the last one. */
+/** Trail: Courses / subject / lesson n of m as segments (teal done, marigold here), then the next step. */
 function LessonNav({ lesson }) {
-  const [next, setNext] = useState(undefined); // undefined = loading, null = last lesson
+  const [lessons, setLessons] = useState(undefined); // undefined = loading, null = failed
   useEffect(() => {
     let ignore = false;
     api('GET', `/topics/${lesson.topicId}/lessons`)
-      .then((d) => {
-        const i = d.lessons.findIndex((l) => l.lessonId === lesson.lessonId);
-        if (!ignore) setNext(d.lessons[i + 1] ?? null);
-      })
-      .catch(() => { if (!ignore) setNext(null); }); // optional shortcut: the hub still works
+      .then((d) => { if (!ignore) setLessons(d.lessons); })
+      .catch(() => { if (!ignore) setLessons(null); }); // optional shortcut: the hub still works
     return () => { ignore = true; };
   }, [lesson.topicId, lesson.lessonId]);
-  const link = 'rounded-full px-2.5 py-1 font-medium text-primary hover:bg-primary-soft';
+  const i = lessons ? lessons.findIndex((l) => l.lessonId === lesson.lessonId) : -1;
+  const next = lessons === undefined ? undefined : (i >= 0 ? lessons[i + 1] : undefined) ?? null;
+  const link = 'inline-flex items-center gap-1 rounded-md px-2 py-1 font-medium text-primary hover:bg-primary-soft';
   return (
-    <nav aria-label="Lesson navigation" className="flex flex-wrap justify-between gap-x-4 gap-y-1 border-b border-border px-3 py-2 text-sm">
-      <Link to="/learn" className={link}>Back to the hub</Link>
-      {next && <Link to={`/learn/lessons/${next.lessonId}`} className={link}>Next lesson: {next.title}</Link>}
-      {next === null && <Link to={`/learn/topics/${lesson.topicId}/activities`} className={link}>Done? Try the topic assessments</Link>}
+    <nav aria-label="Lesson navigation" className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-border px-4 py-2.5 text-sm">
+      <ol className="flex min-w-0 items-center gap-1.5 text-muted-foreground">
+        <li><Link to="/learn" className="hover:text-foreground">Courses</Link></li>
+        {lesson.subjectTitle && <li className="flex min-w-0 items-center gap-1.5"><ChevronRight aria-hidden="true" className="size-3.5 shrink-0" /><span className="truncate">{lesson.subjectTitle}</span></li>}
+      </ol>
+      {i >= 0 && lessons.length > 1 && (
+        <p className="flex items-center gap-2 text-xs text-muted-foreground">
+          <span aria-hidden="true" className="flex gap-1">
+            {lessons.map((l, n) => <span key={l.lessonId} className={`h-1.5 w-5 rounded-full ${n < i ? 'bg-primary' : n === i ? 'bg-mari' : 'bg-muted'}`} />)}
+          </span>
+          Lesson {i + 1} of {lessons.length}
+        </p>
+      )}
+      <span className="ml-auto">
+        {next && <Link to={`/learn/lessons/${next.lessonId}`} className={link}>Next lesson: {next.title}<ArrowRight aria-hidden="true" className="size-4" /></Link>}
+        {next === null && <Link to={`/learn/topics/${lesson.topicId}/activities`} className={link}>Done? Try the topic assessments<ArrowRight aria-hidden="true" className="size-4" /></Link>}
+      </span>
     </nav>
   );
 }
@@ -77,35 +90,19 @@ function WorkspaceLesson({ lessonId }) {
 
   return (
     <Shell title={lesson.title} full>
-      <div className="flex h-full min-h-0 flex-col lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_minmax(0,0.8fr)] lg:gap-2 lg:p-2">
+      <div className="flex h-full min-h-0 flex-col lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_minmax(0,0.8fr)] lg:gap-3 lg:p-3">
         {/* One h1 that stays in the outline whichever pane or tab is showing (the visible title below repeats it). */}
         <h1 className="sr-only">{lesson.title}</h1>
-        {/* Below lg the three panes become full-height tabs; at lg and up they sit side by side. */}
-        <div role="tablist" aria-label="Lesson panes" className="flex border-b border-border bg-surface lg:hidden">
-          {PANES.map((p) => (
-            <button
-              key={p}
-              role="tab"
-              id={`pane-tab-${p}`}
-              aria-selected={pane === p}
-              aria-controls={`pane-${p}`}
-              onClick={() => setPane(p)}
-              className={`flex-1 py-3 text-sm ${pane === p ? 'border-b-2 border-primary font-semibold text-primary' : 'border-b-2 border-transparent text-muted-foreground hover:text-text'}`}
-            >
-              {p}
-            </button>
-          ))}
-        </div>
-        <section id="pane-Lesson" role="tabpanel" aria-labelledby="pane-tab-Lesson" className={`${paneClass(pane, 'Lesson')} bg-surface lg:overflow-hidden lg:rounded-2xl lg:shadow-[var(--shadow-card)]`} aria-label="Lesson content">
+        <section id="pane-Lesson" role="tabpanel" aria-labelledby="pane-tab-Lesson" className={`${paneClass(pane, 'Lesson')} bg-card lg:overflow-hidden lg:rounded-[var(--radius-card)] lg:border lg:border-border lg:shadow-[var(--shadow-card)]`} aria-label="Lesson content">
           <LessonNav lesson={lesson} />
-          <div role="tablist" className="flex gap-2 border-b border-border px-5">
+          <div role="tablist" aria-label="Lesson sections" className="mx-4 mt-3 inline-flex w-fit gap-1 rounded-lg bg-muted p-[3px]">
             {TABS.map((t) => (
               <button
                 key={t}
                 role="tab"
                 aria-selected={tab === t}
                 onClick={() => setTab(t)}
-                className={`px-1 py-3 text-sm ${tab === t ? 'border-b-2 border-primary font-semibold text-primary' : 'border-b-2 border-transparent text-muted-foreground hover:text-text'}`}
+                className={`rounded-md px-3 py-1 text-sm font-medium ${tab === t ? 'bg-card text-foreground shadow-[var(--shadow-card)]' : 'text-muted-foreground hover:text-foreground'}`}
               >
                 {t}
               </button>
@@ -138,11 +135,27 @@ function WorkspaceLesson({ lessonId }) {
             )}
           </div>
         </section>
-        <div id="pane-Practice" role="tabpanel" aria-labelledby="pane-tab-Practice" className={`${paneClass(pane, 'Practice')} bg-surface lg:overflow-hidden lg:rounded-2xl lg:shadow-[var(--shadow-card)]`}>
+        <div id="pane-Practice" role="tabpanel" aria-labelledby="pane-tab-Practice" className={`${paneClass(pane, 'Practice')} bg-card lg:overflow-hidden lg:rounded-[var(--radius-card)] lg:border lg:border-border lg:shadow-[var(--shadow-card)]`}>
           <PracticePanel lesson={lesson} />
         </div>
-        <div id="pane-Tutor" role="tabpanel" aria-labelledby="pane-tab-Tutor" className={`${paneClass(pane, 'Tutor')} bg-surface lg:overflow-hidden lg:rounded-2xl lg:shadow-[var(--shadow-card)]`}>
+        <div id="pane-Tutor" role="tabpanel" aria-labelledby="pane-tab-Tutor" className={`${paneClass(pane, 'Tutor')} bg-card lg:overflow-hidden lg:rounded-[var(--radius-card)] lg:border lg:border-border lg:shadow-[var(--shadow-card)]`}>
           <TutorPanel key={lessonId} lessonId={Number(lessonId)} lessonTitle={lesson.title} focusOnMount={openTutor} />
+        </div>
+        {/* Below lg the three panes become full-height tabs (bottom bar, after the panes in DOM and on screen); at lg and up they sit side by side. */}
+        <div role="tablist" aria-label="Lesson panes" className="flex border-t border-border bg-card lg:hidden">
+          {PANES.map((p) => (
+            <button
+              key={p}
+              role="tab"
+              id={`pane-tab-${p}`}
+              aria-selected={pane === p}
+              aria-controls={`pane-${p}`}
+              onClick={() => setPane(p)}
+              className={`flex-1 py-3 text-sm ${pane === p ? 'border-t-2 border-mari font-semibold text-foreground' : 'border-t-2 border-transparent text-muted-foreground hover:text-foreground'}`}
+            >
+              {p}
+            </button>
+          ))}
         </div>
       </div>
     </Shell>
