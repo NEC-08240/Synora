@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { api } from '../api.js';
 import Shell, { Skeleton, card } from '../components/Shell.jsx';
 import Bar from '../components/Bar.jsx';
+import { ArrowRight, ChevronDown, Mic, Play } from 'lucide-react';
 import Orb from '../components/Orb.jsx';
 import { lastLessonKey, parseLessonId } from '../uiState.js';
 import { useAuth } from '../auth.jsx';
@@ -71,12 +72,12 @@ function HubSummary({ subjects, firstLesson, progress }) {
         <ol className={`${card} divide-y divide-border p-0`}>
           {cards.map((r, i) => (
             <li key={r.recommendationId} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-4">
-              <span aria-hidden="true" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary-soft font-mono text-xs font-semibold text-primary">{String(i + 1).padStart(2, '0')}</span>
+              <span aria-hidden="true" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-mari-soft font-mono text-xs font-semibold text-mari-ink">{String(i + 1).padStart(2, '0')}</span>
               <div className="min-w-0 flex-1 basis-48">
                 <p className="font-semibold">{ruleLabel(r.ruleCode)}: {r.topicTitle}</p>
                 <p className="text-sm text-muted-foreground">{r.reason}</p>
               </div>
-              <Link to={recommendationLink(r)} className="rounded-full bg-sunken px-3.5 py-1.5 text-sm font-medium text-primary hover:bg-primary-soft">
+              <Link to={recommendationLink(r)} className="inline-flex h-8 items-center rounded-md border border-border bg-card px-3 text-sm font-medium text-foreground hover:bg-muted">
                 {r.activityId != null ? 'Open activity' : 'Go to topic activities'}
               </Link>
             </li>
@@ -106,7 +107,7 @@ function ProgressCard({ progress, failed }) {
       {overall !== null && <Bar value={overall} label={`Overall progress: ${pctText(overall)}`} />}
       {!progress && !failed && <div className="skeleton h-2" />}
       {failed && <p className="text-xs text-muted-foreground">Your progress could not be loaded. Reload the page to try again.</p>}
-      <Link to="/learn/progress" className="text-sm font-medium text-primary hover:underline">See progress by topic →</Link>
+      <Link to="/learn/progress" className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline">See progress by topic<ArrowRight aria-hidden="true" className="size-4" /></Link>
     </section>
   );
 }
@@ -150,22 +151,23 @@ function TalkToSynora({ userId, firstLesson, firstName }) {
   try { last = parseLessonId(localStorage.getItem(lastLessonKey(userId))); } catch { /* storage off */ }
   const lessonId = last ?? firstLesson?.lessonId;
   return (
-    <section aria-labelledby="h-welcome" className="hero-wash rise relative flex flex-col gap-6 overflow-hidden rounded-[var(--radius-card)] p-6 shadow-[var(--shadow-card)] sm:flex-row sm:items-center sm:p-8">
-      <div aria-hidden="true" className="dot-grid pointer-events-none absolute inset-y-0 right-0 w-1/2 [mask-image:linear-gradient(to_left,black,transparent)]" />
+    <section aria-labelledby="h-welcome" className="rise relative flex flex-col gap-6 overflow-hidden rounded-[var(--radius-card)] border border-border bg-card p-6 shadow-[var(--shadow-card)] sm:flex-row-reverse sm:items-center sm:p-10">
+      <div aria-hidden="true" className="dot-grid pointer-events-none absolute inset-0 [mask-image:linear-gradient(110deg,black,transparent_60%)]" />
       <div className="relative min-w-0 flex-1">
         <p className="eyebrow">{last != null ? 'Continue learning' : 'Voice tutor'}</p>
-        <h1 id="h-welcome" className="mt-2 text-3xl sm:text-[2.5rem]">Welcome back{firstName ? `, ${firstName}` : ''}</h1>
+        <h1 id="h-welcome" className="mt-2 text-[2rem] leading-[1.05] sm:text-[3.25rem]">Welcome back{firstName && <>, <span className="text-primary">{firstName}</span></>}</h1>
         <p className="mt-2 max-w-md text-muted-foreground">
           <span className="font-semibold text-text">Talk to Synora</span>: ask about any lesson, by voice or text.
         </p>
         {lessonId != null && (
-        <Link to={`/learn/lessons/${lessonId}`} state={{ tutor: true }} className="mt-6 inline-flex items-center gap-2 rounded-full bg-primary px-5 py-3 text-sm font-semibold text-white shadow-[0_6px_16px_-6px_rgb(29_102_120/0.6)] hover:bg-primary-hover">
-          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></svg>
+        <Link to={`/learn/lessons/${lessonId}`} state={{ tutor: true }} className="mt-6 inline-flex h-11 items-center gap-2 rounded-md bg-primary px-5 text-sm font-semibold text-primary-foreground shadow-[0_8px_18px_-8px_rgb(11_122_112/0.7)] hover:bg-primary-hover">
+          <Mic aria-hidden="true" className="size-4" />
           {last != null ? 'Open my last lesson' : 'Start talking'}
         </Link>
         )}
       </div>
-      <Orb size={120} className="relative mx-auto hidden sm:mx-0 sm:block" />
+      <Orb size={72} className="relative sm:hidden" />
+      <Orb size={168} className="relative hidden shrink-0 sm:block" />
     </section>
   );
 }
@@ -179,7 +181,7 @@ function StartHere({ subject, lesson }) {
         <p className="eyebrow">First lesson · {subject.title}</p>
         <p className="text-lg font-semibold">{lesson.title}</p>
       </div>
-      <Link to={`/learn/lessons/${lesson.lessonId}`} className="rounded-full bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-hover">Start lesson</Link>
+      <Link to={`/learn/lessons/${lesson.lessonId}`} className="inline-flex h-9 items-center gap-2 rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary-hover"><Play aria-hidden="true" className="size-4" />Start lesson</Link>
     </div>
   );
 }
@@ -194,7 +196,7 @@ function badgeFor(subject) {
 }
 
 /** Badge tints per course card (decorative; the title carries the meaning). Text colours keep AA on their tint. */
-const TONES = ['bg-[#E1EEF1] text-[#1D6678]', 'bg-[#ECE8F8] text-[#5338A8]', 'bg-[#F6EBDD] text-[#8A4B0F]'];
+const TONES = ['bg-primary-soft text-primary-ink', 'bg-mari-soft text-mari-ink', 'bg-muted text-foreground'];
 
 function SubjectCard({ subject, tone = 0, progress }) {
   const { graded, pct } = subjectProgress(progress, subject.subjectId);
@@ -230,7 +232,7 @@ function SubjectCard({ subject, tone = 0, progress }) {
         <p className="mt-1 text-sm text-muted-foreground">{subject.description}</p>
         <span className="order-first mb-4 flex items-center justify-between">
           <span aria-hidden="true" className={`flex h-11 w-11 items-center justify-center rounded-xl font-display text-sm font-bold ${TONES[tone]}`}>{badgeFor(subject)}</span>
-          <span className="rounded-full bg-sunken px-2.5 py-1 text-xs font-medium text-muted-foreground">{subject.topicCount} topics <span aria-hidden="true">{open ? '▲' : '▼'}</span></span>
+          <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2.5 py-1 text-xs font-medium text-muted-foreground">{subject.topicCount} topics <ChevronDown aria-hidden="true" className={`size-3.5 transition-transform ${open ? 'rotate-180' : ''}`} /></span>
         </span>
       </button>
       <div className="px-5 pb-5">
@@ -247,13 +249,13 @@ function SubjectCard({ subject, tone = 0, progress }) {
           {topics?.map((t) => (
             <li key={t.topicId}>
               <p className="text-sm font-semibold">{t.title}</p>
-              <ul className="ml-3 mt-1 space-y-1">
+              <ul className="ml-1 mt-1.5 space-y-1 border-l-2 border-border pl-3">
                 {t.lessons.map((l) => (
                   <li key={l.lessonId}>
-                    <Link to={`/learn/lessons/${l.lessonId}`} className="text-sm text-muted-foreground hover:text-primary">› {l.title}</Link>
+                    <Link to={`/learn/lessons/${l.lessonId}`} className="text-sm text-muted-foreground hover:text-primary">{l.title}</Link>
                   </li>
                 ))}
-                <li><Link to={`/learn/topics/${t.topicId}/activities`} className="text-sm text-muted-foreground hover:text-primary">› Assessments</Link></li>
+                <li><Link to={`/learn/topics/${t.topicId}/activities`} className="text-sm font-medium text-primary hover:underline">Assessments</Link></li>
                 {t.lessonsFailed && <li role="alert" className="alert">Could not load the lessons for this topic. Close and reopen the subject to retry.</li>}
                 {!t.lessonsFailed && t.lessons.length === 0 && <li className="text-xs text-muted-foreground">No lessons here yet. Check back soon.</li>}
               </ul>

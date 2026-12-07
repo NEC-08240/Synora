@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { Wordmark, btn, input, usePageTitle } from '../components/Shell.jsx';
+import { ArrowRight } from 'lucide-react';
 import Orb from '../components/Orb.jsx';
 import { homeFor, useAuth } from '../auth.jsx';
 import { SESSION_EXPIRED_MESSAGE } from '../uiState.js';
@@ -42,36 +43,39 @@ export default function Login() {
   };
 
   return (
-    <main className="grid min-h-full lg:grid-cols-[1.1fr_1fr]">
-      {/* Brand panel: teal wash and dot grid on large screens, a compact header on phones. */}
-      <div className="hero-wash relative flex flex-col items-center justify-center overflow-hidden px-6 pb-4 pt-10 text-center lg:items-start lg:p-16 lg:text-left">
-        <div aria-hidden="true" className="dot-grid pointer-events-none absolute inset-0 [mask-image:radial-gradient(70%_60%_at_30%_40%,black,transparent)]" />
-        <div className="relative flex max-w-md flex-col items-center lg:items-start">
-          <Wordmark size={28} className="text-base" />
-          <Orb size={168} className="mb-8 mt-12 hidden lg:block" />
-          <Orb size={72} className="my-5 lg:hidden" />
-          <p className="eyebrow">Voice tutor · Practice · Progress</p>
-          <p className="mt-3 font-display text-2xl font-semibold leading-tight tracking-tight lg:text-[2.75rem]">Learn to code with a tutor that knows your lesson.</p>
+    <main className="grid min-h-full gap-4 p-4 sm:p-6 lg:grid-cols-[1.15fr_1fr] lg:gap-6">
+      {/* Brand panel: white card with the dot grid and the orb; compact on phones. */}
+      <div className="relative flex flex-col overflow-hidden rounded-[var(--radius-card)] border border-border bg-card px-6 py-6 shadow-[var(--shadow-card)] lg:justify-between lg:p-14">
+        <div aria-hidden="true" className="dot-grid pointer-events-none absolute inset-0 [mask-image:linear-gradient(120deg,black,transparent_65%)]" />
+        <Wordmark size={26} className="relative" />
+        <div className="relative mt-6 flex items-center gap-5 lg:mt-0 lg:block">
+          <Orb size={200} className="mb-10 hidden lg:block" />
+          <Orb size={64} className="lg:hidden" />
+          <div>
+            <p className="eyebrow">Voice tutor · Practice · Progress</p>
+            <p className="mt-2 max-w-[16ch] font-display text-2xl font-bold leading-[1.05] tracking-tight lg:text-[3.25rem]">Learn to code with a tutor that <span className="text-primary">knows your lesson.</span></p>
+          </div>
         </div>
+        <p className="relative mt-4 hidden text-xs text-muted-foreground lg:block">Voice is processed by Google Gemini. Synora listens only while the mic is on.</p>
       </div>
-      <div className="flex items-start justify-center p-4 sm:p-6 lg:items-center lg:bg-surface">
-      <form onSubmit={submit} className="rise w-full max-w-sm space-y-5 rounded-[var(--radius-card)] bg-surface p-6 shadow-[var(--shadow-raised)] sm:p-8 lg:bg-transparent lg:p-0 lg:shadow-none">
-        <div>
-          <h1 className="text-[1.75rem]">Sign in</h1>
-          <p className="mt-1 text-sm text-muted-foreground">Use your institute account to continue learning or managing courses.</p>
-        </div>
-        <label className="block text-sm">
-          <span className="mb-1.5 block font-medium">Email</span>
-          <input className={input} type="email" required autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} />
-        </label>
-        <label className="block text-sm">
-          <span className="mb-1.5 block font-medium">Password</span>
-          <input className={input} type="password" required autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
-        </label>
-        {expired && !error && <p role="status" className="alert alert-warning">{SESSION_EXPIRED_MESSAGE}</p>}
-        {error && <p role="alert" className="alert">{error}</p>}
-        <button className={`${btn} w-full`} disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
-      </form>
+      <div className="flex items-start justify-center lg:items-center">
+        <form onSubmit={submit} className="rise w-full max-w-sm space-y-5 rounded-[var(--radius-card)] border border-border bg-card p-6 shadow-[var(--shadow-raised)] sm:p-8">
+          <div>
+            <h1 className="text-[1.75rem]">Sign in</h1>
+            <p className="mt-1 text-sm text-muted-foreground">Use your institute account to continue learning or managing courses.</p>
+          </div>
+          <label className="block text-sm">
+            <span className="mb-1.5 block font-medium">Email</span>
+            <input className={input} type="email" required autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} />
+          </label>
+          <label className="block text-sm">
+            <span className="mb-1.5 block font-medium">Password</span>
+            <input className={input} type="password" required autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+          </label>
+          {expired && !error && <p role="status" className="alert alert-warning">{SESSION_EXPIRED_MESSAGE}</p>}
+          {error && <p role="alert" className="alert">{error}</p>}
+          <button className={`${btn} h-10 w-full`} disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}{!busy && <ArrowRight aria-hidden="true" />}</button>
+        </form>
       </div>
     </main>
   );
