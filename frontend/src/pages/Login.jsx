@@ -1,7 +1,11 @@
 import { useState } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
-import { Wordmark, btn, input, usePageTitle } from '../components/Shell.jsx';
-import { ArrowRight } from 'lucide-react';
+import { Wordmark, usePageTitle } from '../components/Shell.jsx';
+import { Button } from '@/components/ui/button.jsx';
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card.jsx';
+import { Input } from '@/components/ui/input.jsx';
+import { Label } from '@/components/ui/label.jsx';
+import { ArrowRight, CircleAlert, Clock } from 'lucide-react';
 import Orb from '../components/Orb.jsx';
 import { homeFor, useAuth } from '../auth.jsx';
 import { SESSION_EXPIRED_MESSAGE } from '../uiState.js';
@@ -59,23 +63,28 @@ export default function Login() {
         <p className="relative mt-4 hidden text-xs text-muted-foreground lg:block">Voice is processed by Google Gemini. Synora listens only while the mic is on.</p>
       </div>
       <div className="flex items-start justify-center lg:items-center">
-        <form onSubmit={submit} className="rise w-full max-w-sm space-y-5 rounded-[var(--radius-card)] border border-border bg-card p-6 shadow-[var(--shadow-raised)] sm:p-8">
-          <div>
-            <h1 className="text-[1.75rem]">Sign in</h1>
-            <p className="mt-1 text-sm text-muted-foreground">Use your institute account to continue learning or managing courses.</p>
-          </div>
-          <label className="block text-sm">
-            <span className="mb-1.5 block font-medium">Email</span>
-            <input className={input} type="email" required autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} />
-          </label>
-          <label className="block text-sm">
-            <span className="mb-1.5 block font-medium">Password</span>
-            <input className={input} type="password" required autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
-          </label>
-          {expired && !error && <p role="status" className="alert alert-warning">{SESSION_EXPIRED_MESSAGE}</p>}
-          {error && <p role="alert" className="alert">{error}</p>}
-          <button className={`${btn} h-10 w-full`} disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}{!busy && <ArrowRight aria-hidden="true" />}</button>
-        </form>
+        <Card className="rise w-full max-w-sm gap-5 rounded-[var(--radius-card)] shadow-[var(--shadow-raised)]">
+          <CardHeader className="px-6 sm:px-8">
+            <CardTitle><h1 className="text-[1.75rem]">Sign in</h1></CardTitle>
+            <CardDescription>Use your institute account to continue learning or managing courses.</CardDescription>
+          </CardHeader>
+          <CardContent className="px-6 sm:px-8">
+            <form onSubmit={submit} className="space-y-4">
+              <div className="space-y-1.5">
+                <Label htmlFor="login-email">Email</Label>
+                <Input id="login-email" className="h-10 bg-card" type="email" required autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="login-password">Password</Label>
+                <Input id="login-password" className="h-10 bg-card" type="password" required autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+              </div>
+              {expired && !error && <p role="status" className="alert alert-warning flex items-start gap-2"><Clock aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-mari-ink" />{SESSION_EXPIRED_MESSAGE}</p>}
+              {error && <p role="alert" className="alert flex items-start gap-2"><CircleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-destructive" />{error}</p>}
+              <Button type="submit" className="h-10 w-full" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}{!busy && <ArrowRight aria-hidden="true" />}</Button>
+            </form>
+          </CardContent>
+          <CardFooter className="border-t border-border px-6 pt-5 text-sm text-muted-foreground sm:px-8 [.border-t]:pt-5">Need access? Contact your administrator.</CardFooter>
+        </Card>
       </div>
     </main>
   );
