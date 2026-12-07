@@ -4,6 +4,7 @@ import { api } from '../api.js';
 import Shell, { Skeleton, card } from '../components/Shell.jsx';
 import Bar from '../components/Bar.jsx';
 import { ArrowRight, ChevronDown, Mic, Play } from 'lucide-react';
+import * as m from 'motion/react-m';
 import Orb from '../components/Orb.jsx';
 import { lastLessonKey, parseLessonId } from '../uiState.js';
 import { useAuth } from '../auth.jsx';
@@ -44,7 +45,11 @@ export default function Hub() {
       {!subjects && !error && <Skeleton className="h-44" />}
       {subjects && subjects.length === 0 && <p className="text-muted-foreground">No subjects are assigned to your batch yet. Ask your faculty or administrator to add them, then reload.</p>}
       <div className="grid items-start gap-4 [grid-template-columns:repeat(auto-fill,minmax(17rem,1fr))]">
-        {subjects?.map((s, i) => <SubjectCard key={s.subjectId} subject={s} tone={i % TONES.length} progress={progress} />)}
+        {subjects?.map((s, i) => (
+          <m.div key={s.subjectId} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ type: 'spring', stiffness: 260, damping: 26, delay: Math.min(i, 6) * 0.05 }}>
+            <SubjectCard subject={s} tone={i % TONES.length} progress={progress} />
+          </m.div>
+        ))}
       </div>
     </Shell>
   );
