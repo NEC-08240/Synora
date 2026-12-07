@@ -1,72 +1,67 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
-import Shell, { PageHeader, btn, card, input } from '../components/Shell.jsx';
+import { ArrowRight } from 'lucide-react';
+import Shell from '../components/Shell.jsx';
+import { ErrorState, ListState, Panel, RowsSkeleton, StaffHeader, StatusBadge, useLoad } from '../components/staff.jsx';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useAuth } from '../auth.jsx';
 import { STATUS_FILTERS, loadQueue, loadSubmission, loadSubmissions, saveGrade, validateGrade } from '../grading.js';
 
-const when = (t) => (t ? new Date(t).toLocaleString() : '-');
-
-/** Loads a list with loading/error state; `load` identity changes re-fetch. */
-function useLoad(load, key) {
-  const [state, setState] = useState({ data: null, error: '' });
-  useEffect(() => {
-    let ignore = false;
-    setState({ data: null, error: '' });
-    load().then((data) => { if (!ignore) setState({ data, error: '' }); }).catch((e) => { if (!ignore) setState({ data: null, error: e.message }); });
-    return () => { ignore = true; };
-  }, [key]); // eslint-disable-line -- load is rebuilt each render; key is the real dependency
-  return state;
-}
+const when = (t) => (t ? new Date(t).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) : '-');
+const CRUMBS = [['/manage', 'Overview']];
+const QUEUE_CRUMBS = [...CRUMBS, ['/manage/grading', 'Grading queue']];
+const textarea = 'w-full rounded-md border border-input bg-card px-3 py-2 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50';
 
 function SubmissionTable({ rows, showActivity }) {
   return (
-    <section aria-labelledby="h-sub" tabIndex={0} className={`${card} overflow-x-auto`}>
-      <h2 id="h-sub" className="sr-only">Submissions</h2>
-      <table className="w-full text-left text-sm">
-        <thead className="text-muted-foreground [&_th]:font-medium">
-          <tr>
-            <th scope="col" className="py-2 pr-4">Student</th>
-            {showActivity && <th scope="col" className="py-2 pr-4">Activity</th>}
-            <th scope="col" className="py-2 pr-4">Attempt</th>
-            <th scope="col" className="py-2 pr-4">Status</th>
-            <th scope="col" className="py-2 pr-4">Score</th>
-            <th scope="col" className="py-2 pr-4">Submitted</th>
-            <th scope="col" className="py-2">Action</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((r) => (
-            <tr key={r.submissionId} className="border-t border-border">
-              <th scope="row" className="py-3 pr-4 font-medium">{r.studentName ?? `Student ${r.studentId}`}</th>
-              {showActivity && <td className="py-3 pr-4">{r.activityTitle}</td>}
-              <td className="py-3 pr-4">{r.attemptNo}</td>
-              <td className="py-3 pr-4">{r.status}</td>
-              <td className="py-3 pr-4">{r.score ?? '-'}{r.maxScore != null ? ` / ${r.maxScore}` : ''}</td>
-              <td className="py-3 pr-4">{when(r.submittedAt)}</td>
-              <td className="py-3"><Link to={`/manage/submissions/${r.submissionId}`} state={{ row: r }} aria-label={`Open submission ${r.submissionId} by ${r.studentName ?? r.studentId}`} className="text-primary hover:underline">Open</Link></td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </section>
+    <Table label="Submissions">
+      <TableHeader>
+        <TableRow>
+          <TableHead scope="col">Student</TableHead>
+          {showActivity && <TableHead scope="col">Activity</TableHead>}
+          <TableHead scope="col" className="text-right">Attempt</TableHead>
+          <TableHead scope="col">Status</TableHead>
+          <TableHead scope="col" className="text-right">Score</TableHead>
+          <TableHead scope="col">Submitted</TableHead>
+          <TableHead scope="col" className="text-right"><span className="sr-only">Action</span></TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {rows.map((r) => (
+          <TableRow key={r.submissionId}>
+            <TableCell as="th" scope="row" className="font-medium whitespace-nowrap">{r.studentName ?? `Student ${r.studentId}`}</TableCell>
+            {showActivity && <TableCell>{r.activityTitle}</TableCell>}
+            <TableCell className="text-right tabular-nums">{r.attemptNo}</TableCell>
+            <TableCell><StatusBadge status={r.status} /></TableCell>
+            <TableCell className="text-right whitespace-nowrap tabular-nums">{r.score ?? '-'}{r.maxScore != null ? ` / ${r.maxScore}` : ''}</TableCell>
+            <TableCell className="whitespace-nowrap text-muted-foreground">{when(r.submittedAt)}</TableCell>
+            <TableCell className="text-right">
+              <Button asChild variant="outline" size="sm">
+                <Link to={`/manage/submissions/${r.submissionId}`} state={{ row: r }} aria-label={`Open submission ${r.submissionId} by ${r.studentName ?? r.studentId}`}>Open</Link>
+              </Button>
+            </TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
   );
-}
-
-function ListStates({ data, error, empty, loadingText }) {
-  if (error) return <p role="alert" className="alert">{error}</p>;
-  if (!data) return <p role="status" className="text-muted-foreground">{loadingText}</p>;
-  if (data.length === 0) return <p role="status" className="text-muted-foreground">{empty}</p>;
-  return null;
 }
 
 /** Queue of ungraded submissions (faculty: assigned only; admin: all, read-only). */
 export function GradingQueue() {
-  const { data, error } = useLoad(loadQueue, 'queue');
+  const { data, error, reload } = useLoad(loadQueue, 'queue');
   return (
     <Shell title="Grading queue">
-      <PageHeader title="Grading queue" back={['/manage', 'Back to manage']}>Submissions waiting for a manual grade, oldest first.</PageHeader>
-      <ListStates data={data} error={error} empty="Nothing to grade right now." loadingText="Loading the grading queue…" />
-      {data?.length > 0 && <SubmissionTable rows={data} showActivity />}
+      <StaffHeader title="Grading queue" crumbs={CRUMBS}>Submissions waiting for a manual grade, oldest first.</StaffHeader>
+      <Panel id="h-queue" title={data ? `Waiting (${data.length})` : 'Waiting'}>
+        <ListState data={data} error={error} onRetry={reload} loading="Loading the grading queue" empty="Nothing to grade right now." emptyHint="New submissions that need a manual grade show up here." />
+        {data?.length > 0 && <SubmissionTable rows={data} showActivity />}
+      </Panel>
     </Shell>
   );
 }
@@ -75,18 +70,25 @@ export function GradingQueue() {
 export function ActivitySubmissions() {
   const { activityId } = useParams();
   const [filter, setFilter] = useState('pending');
-  const { data, error } = useLoad(() => loadSubmissions(activityId, filter), `${activityId}/${filter}`);
+  const { data, error, reload } = useLoad(() => loadSubmissions(activityId, filter), `${activityId}/${filter}`);
+  const filterControl = (
+    <div className="flex items-center gap-2">
+      <Label htmlFor="status-filter" className="font-normal text-muted-foreground">Status</Label>
+      <Select value={filter} onValueChange={setFilter}>
+        <SelectTrigger id="status-filter" size="sm" className="w-32 bg-card"><SelectValue /></SelectTrigger>
+        <SelectContent>
+          {Object.entries(STATUS_FILTERS).map(([v, l]) => <SelectItem key={v} value={v}>{l}</SelectItem>)}
+        </SelectContent>
+      </Select>
+    </div>
+  );
   return (
     <Shell title="Submissions">
-      <PageHeader title="Submissions" back={['/manage/grading', 'Back to the grading queue']} />
-      <div className="mb-4 max-w-xs">
-        <label htmlFor="status-filter" className="mb-1 block text-sm font-medium">Status</label>
-        <select id="status-filter" className={input} value={filter} onChange={(e) => setFilter(e.target.value)}>
-          {Object.entries(STATUS_FILTERS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-        </select>
-      </div>
-      <ListStates data={data} error={error} empty="No submissions match this filter." loadingText="Loading submissions…" />
-      {data?.length > 0 && <SubmissionTable rows={data} />}
+      <StaffHeader title="Submissions" crumbs={QUEUE_CRUMBS}>Every attempt for this activity.</StaffHeader>
+      <Panel id="h-sub" title="Submissions" action={filterControl}>
+        <ListState data={data} error={error} onRetry={reload} loading="Loading submissions" empty="No submissions match this filter." emptyHint="Try another status." />
+        {data?.length > 0 && <SubmissionTable rows={data} />}
+      </Panel>
     </Shell>
   );
 }
@@ -95,12 +97,14 @@ export function ActivitySubmissions() {
 export function GradeSubmission() {
   const { submissionId } = useParams();
   const passed = useLocation().state?.row;
-  const { data: fetched, error } = useLoad(() => (passed ? Promise.resolve(passed) : loadSubmission(submissionId)), `${submissionId}/${passed ? 'p' : 'f'}`);
+  const { data: fetched, error, reload } = useLoad(() => (passed ? Promise.resolve(passed) : loadSubmission(submissionId)), `${submissionId}/${passed ? 'p' : 'f'}`);
   return (
     <Shell title="Grade">
-      <PageHeader title={`Submission ${submissionId}`} back={['/manage/grading', 'Back to the grading queue']} />
-      {error && <p role="alert" className="alert">{error}</p>}
-      {!fetched && !error && <p role="status" className="text-muted-foreground">Loading submission…</p>}
+      <StaffHeader title={`Submission ${submissionId}`} crumbs={QUEUE_CRUMBS}>
+        {fetched ? `${fetched.studentName ?? `Student ${fetched.studentId}`} · ${fetched.activityTitle ?? 'Activity'}` : 'Review the work and record a grade.'}
+      </StaffHeader>
+      {error && <Card className="py-0"><ErrorState error={error} onRetry={reload} /></Card>}
+      {!fetched && !error && <Card className="py-0"><RowsSkeleton rows={6} label="Loading submission" /></Card>}
       {fetched && <GradeForm key={fetched.submissionId} row={fetched} />}
     </Shell>
   );
@@ -130,24 +134,34 @@ function GradeForm({ row }) {
   };
 
   return (
-    <div className="grid gap-4 md:grid-cols-2">
-      <section aria-labelledby="h-content" className={card}>
-        <h2 id="h-content" className="mb-1 font-semibold">{row.activityTitle ?? 'Submitted work'}</h2>
-        <p className="mb-3 text-sm text-muted-foreground">{row.studentName ?? `Student ${row.studentId}`} · attempt {row.attemptNo} · {row.status} · {when(row.submittedAt)}</p>
-        <pre tabIndex={0} aria-label="Submitted content" className="max-h-96 overflow-auto whitespace-pre-wrap rounded-md bg-code-bg p-3 text-sm text-code-text">{row.submittedContent || 'No content submitted.'}</pre>
-      </section>
-      <section aria-labelledby="h-grade" className={card}>
-        <h2 id="h-grade" className="mb-3 font-semibold">Grade</h2>
-        {readOnly && <p className="alert alert-warning mb-3">Administrators can review submissions but only faculty can grade them.</p>}
-        <form onSubmit={submit} noValidate>
-          <label htmlFor="score" className="mb-1 block text-sm font-medium">Score{row.maxScore != null ? ` (0 to ${row.maxScore})` : ''}</label>
-          <input id="score" ref={scoreRef} type="number" step="any" min="0" max={row.maxScore ?? undefined} className={`${input} mb-3`} value={score} onChange={(e) => setScore(e.target.value)} readOnly={readOnly} aria-invalid={status.kind === 'error'} aria-describedby="grade-status" />
-          <label htmlFor="feedback" className="mb-1 block text-sm font-medium">Feedback</label>
-          <textarea id="feedback" rows={5} className={`${input} mb-3`} value={feedback} onChange={(e) => setFeedback(e.target.value)} readOnly={readOnly} />
-          <p id="grade-status" role="status" aria-live="polite" className={status.kind === 'error' ? 'alert' : status.kind === 'saved' ? 'alert alert-success' : 'sr-only'}>{status.text}</p>
-          {!readOnly && <button type="submit" className={`${btn} mt-3`} disabled={saving}>{saving ? 'Saving…' : 'Save grade'}</button>}
-        </form>
-      </section>
+    <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
+      <Panel id="h-content" title={row.activityTitle ?? 'Submitted work'}>
+        <dl className="flex flex-wrap items-center gap-x-6 gap-y-1 border-b border-border px-5 py-3 text-sm">
+          <div><dt className="sr-only">Student</dt><dd className="font-medium">{row.studentName ?? `Student ${row.studentId}`}</dd></div>
+          <div className="flex gap-1"><dt className="text-muted-foreground">Attempt</dt><dd className="tabular-nums">{row.attemptNo}</dd></div>
+          <div><dt className="sr-only">Status</dt><dd><StatusBadge status={row.status} /></dd></div>
+          <div className="flex gap-1"><dt className="text-muted-foreground">Submitted</dt><dd>{when(row.submittedAt)}</dd></div>
+        </dl>
+        <pre tabIndex={0} aria-label="Submitted content" className="max-h-[32rem] min-h-48 overflow-auto whitespace-pre-wrap bg-code-bg p-4 font-mono text-[0.8125rem] leading-relaxed text-code-text">{row.submittedContent || 'No content submitted.'}</pre>
+      </Panel>
+      <Panel id="h-grade" title="Grade" className="lg:sticky lg:top-20">
+        <div className="p-5">
+          {readOnly && <p className="alert alert-warning mb-4">Administrators can review submissions but only faculty can grade them.</p>}
+          <form onSubmit={submit} noValidate className="grid gap-4">
+            <div className="grid gap-1.5">
+              <Label htmlFor="score">Score{row.maxScore != null ? ` (0 to ${row.maxScore})` : ''}</Label>
+              <Input id="score" ref={scoreRef} type="number" step="any" min="0" max={row.maxScore ?? undefined} className="bg-card tabular-nums" value={score} onChange={(e) => setScore(e.target.value)} readOnly={readOnly} aria-invalid={status.kind === 'error'} aria-describedby="grade-status" />
+            </div>
+            <div className="grid gap-1.5">
+              <Label htmlFor="feedback">Feedback</Label>
+              <textarea id="feedback" rows={6} className={textarea} value={feedback} onChange={(e) => setFeedback(e.target.value)} readOnly={readOnly} />
+            </div>
+            <p id="grade-status" role="status" aria-live="polite" className={status.kind === 'error' ? 'alert' : status.kind === 'saved' ? 'alert alert-success' : 'sr-only'}>{status.text}</p>
+            {!readOnly && <Button type="submit" disabled={saving}>{saving ? 'Saving…' : 'Save grade'}</Button>}
+            {status.kind === 'saved' && <Link to="/manage/grading" className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline">Back to the queue<ArrowRight aria-hidden="true" className="size-4" /></Link>}
+          </form>
+        </div>
+      </Panel>
     </div>
   );
 }

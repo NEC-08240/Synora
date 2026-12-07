@@ -1,73 +1,67 @@
-import { useEffect, useState } from 'react';
-import Shell, { PageHeader, card, input } from '../components/Shell.jsx';
+import { useState } from 'react';
+import { BarChart3 } from 'lucide-react';
+import Shell from '../components/Shell.jsx';
 import Bar from '../components/Bar.jsx';
+import { EmptyState, ListState, Panel, StaffHeader, useLoad } from '../components/staff.jsx';
+import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { loadBatchTopics, loadBatches, pctText } from '../progress.js';
+
+const CRUMBS = [['/manage', 'Overview']];
 
 /** Faculty/Admin analytics: pick a batch, see per-topic average score and submission count. */
 export default function Analytics() {
-  const [batches, setBatches] = useState({ data: null, error: '' });
+  const batches = useLoad(loadBatches, 'batches');
   const [batchId, setBatchId] = useState('');
-  const [topics, setTopics] = useState({ data: null, error: '' });
+  const topics = useLoad(() => (batchId ? loadBatchTopics(batchId) : Promise.resolve(null)), batchId);
 
-  useEffect(() => {
-    let ignore = false;
-    loadBatches().then((data) => { if (!ignore) setBatches({ data, error: '' }); }).catch((e) => { if (!ignore) setBatches({ data: null, error: e.message }); });
-    return () => { ignore = true; };
-  }, []);
-
-  useEffect(() => {
-    if (!batchId) return undefined;
-    let ignore = false;
-    setTopics({ data: null, error: '' });
-    loadBatchTopics(batchId).then((data) => { if (!ignore) setTopics({ data, error: '' }); }).catch((e) => { if (!ignore) setTopics({ data: null, error: e.message }); });
-    return () => { ignore = true; };
-  }, [batchId]);
+  const picker = batches.data?.length > 0 && (
+    <div className="flex items-center gap-2">
+      <Label htmlFor="batch" className="font-normal text-muted-foreground">Batch</Label>
+      <Select value={batchId} onValueChange={setBatchId}>
+        <SelectTrigger id="batch" size="sm" className="w-56 bg-card"><SelectValue placeholder="Select a batch" /></SelectTrigger>
+        <SelectContent>
+          {batches.data.map((b) => <SelectItem key={b.batchId} value={String(b.batchId)}>{b.name} ({b.academicYear})</SelectItem>)}
+        </SelectContent>
+      </Select>
+    </div>
+  );
 
   return (
     <Shell title="Analytics">
-      <PageHeader title="Batch analytics" back={['/manage', 'Back to manage']} />
-      {batches.error && <p role="alert" className="alert">{batches.error}</p>}
-      {!batches.data && !batches.error && <p role="status" className="text-muted-foreground">Loading batches…</p>}
-      {batches.data?.length === 0 && <p role="status" className="text-muted-foreground">No batches yet.</p>}
-      {batches.data?.length > 0 && (
-        <div className="mb-6 max-w-sm">
-          <label htmlFor="batch" className="mb-1 block text-sm font-medium">Batch</label>
-          <select id="batch" className={input} value={batchId} onChange={(e) => setBatchId(e.target.value)}>
-            <option value="">Select a batch</option>
-            {batches.data.map((b) => <option key={b.batchId} value={b.batchId}>{b.name} ({b.academicYear})</option>)}
-          </select>
-        </div>
-      )}
-      {batchId && topics.error && <p role="alert" className="alert">{topics.error}</p>}
-      {batchId && !topics.data && !topics.error && <p role="status" className="text-muted-foreground">Loading analytics…</p>}
-      {topics.data?.length === 0 && <p role="status" className="text-muted-foreground">No published topics for this batch yet.</p>}
-      {batchId && topics.data?.length > 0 && (
-        <section aria-labelledby="h-an" tabIndex={0} className={`${card} overflow-x-auto`}>
-          <h2 id="h-an" className="sr-only">Topic results</h2>
-          <table className="w-full text-left text-sm">
-            <thead className="text-muted-foreground">
-              <tr>
-                <th scope="col" className="py-2 pr-4">Subject</th>
-                <th scope="col" className="py-2 pr-4">Topic</th>
-                <th scope="col" className="py-2 pr-4">Average score</th>
-                <th scope="col" className="py-2 pr-4">Average (bar)</th>
-                <th scope="col" className="py-2">Submissions</th>
-              </tr>
-            </thead>
-            <tbody>
+      <StaffHeader title="Batch analytics" crumbs={CRUMBS}>Average score and submission count per published topic.</StaffHeader>
+      <Panel id="h-an" title="Topic results" action={picker}>
+        <ListState data={batches.data} error={batches.error} onRetry={batches.reload} loading="Loading batches" empty="No batches yet." emptyHint="Batches created by an administrator show up here." />
+        {batches.data?.length > 0 && !batchId && <EmptyState title="Pick a batch" icon={BarChart3}>Choose a batch above to see its topic results.</EmptyState>}
+        {batches.data?.length > 0 && batchId && (
+          <ListState data={topics.data} error={topics.error} onRetry={topics.reload} loading="Loading analytics" empty="No published topics for this batch yet." />
+        )}
+        {batchId && topics.data?.length > 0 && (
+          <Table label="Topic results">
+            <TableHeader>
+              <TableRow>
+                <TableHead scope="col">Topic</TableHead>
+                <TableHead scope="col">Subject</TableHead>
+                <TableHead scope="col" className="text-right">Average score</TableHead>
+                <TableHead scope="col" className="w-48"><span className="sr-only">Average (bar)</span></TableHead>
+                <TableHead scope="col" className="text-right">Submissions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {topics.data.map((t) => (
-                <tr key={t.topicId} className="border-t border-border">
-                  <td className="py-3 pr-4">{t.subjectTitle}</td>
-                  <th scope="row" className="py-3 pr-4 font-medium">{t.topicTitle}</th>
-                  <td className="py-3 pr-4">{pctText(t.avgScorePct)}</td>
-                  <td className="min-w-24 py-3 pr-4"><Bar value={t.avgScorePct} label={`${t.topicTitle}: ${pctText(t.avgScorePct)}`} /></td>
-                  <td className="py-3">{t.submissionCount}</td>
-                </tr>
+                <TableRow key={t.topicId}>
+                  <TableCell as="th" scope="row" className="font-medium">{t.topicTitle}</TableCell>
+                  <TableCell className="text-muted-foreground">{t.subjectTitle}</TableCell>
+                  <TableCell className="text-right tabular-nums">{pctText(t.avgScorePct)}</TableCell>
+                  <TableCell className="min-w-24"><Bar value={t.avgScorePct} label={`${t.topicTitle}: ${pctText(t.avgScorePct)}`} /></TableCell>
+                  <TableCell className="text-right tabular-nums">{t.submissionCount}</TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
-        </section>
-      )}
+            </TableBody>
+          </Table>
+        )}
+      </Panel>
     </Shell>
   );
 }
