@@ -48,3 +48,19 @@ test('headings never skip a level after the duplicate title h1 is dropped', () =
   const tags = renderLessonMarkdown('# Pointers\n\n## Basics\n\n### Detail\n\n# Next', { title: 'Pointers' }).map((e) => e.type);
   assert.deepEqual(tags, ['h2', 'h3', 'h2']);
 });
+
+test('renders **bold**, *italic* and nested code as elements, never literal markers', () => {
+  const [para] = renderLessonMarkdown('A **bold `x`** and *soft* word, 2 * 3 stays.', { title: 'x' });
+  const kids = para.props.children;
+  assert.equal(kids[1].type, 'strong');
+  assert.equal(kids[1].props.children[1].type, 'code');
+  assert.equal(kids[3].type, 'em');
+  assert.equal(kids[4], ' word, 2 * 3 stays.');
+});
+
+test('parses * bullets and numbered lists', () => {
+  assert.deepEqual(parseLessonMarkdown('* a\n* b\n\n1. one\n2. two'), [
+    { type: 'ul', items: ['a', 'b'] },
+    { type: 'ol', items: ['one', 'two'] },
+  ]);
+});

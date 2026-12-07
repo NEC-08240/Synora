@@ -30,7 +30,8 @@ int main() {
 `, expected: 'Total: 5\nDone\n' }],
       practice: { task: 'Print your name on the first line and your course on the second line using std::cout.', starter: IO + r`
 int main() {
-    // TODO: two lines of output
+    std::cout << "Hello, Synora!" << std::endl;
+    // Change the text, then add a second line for your course.
     return 0;
 }
 ` } },
