@@ -158,14 +158,14 @@ export function AdminUsers() {
       {users?.length > 0 && (
         <Table label="Users">
           <TableHeader><TableRow>
-            <TableHead scope="col">Name</TableHead><TableHead scope="col">Email</TableHead><TableHead scope="col">Role</TableHead>
+            <TableHead scope="col">Name</TableHead><TableHead scope="col" className="hidden sm:table-cell">Email</TableHead><TableHead scope="col">Role</TableHead>
             <TableHead scope="col">Status</TableHead><TableHead scope="col" className="text-right">Action</TableHead>
           </TableRow></TableHeader>
           <TableBody>
             {users.map((u) => (
               <TableRow key={u.userId}>
                 <TableCell as="th" scope="row" className="font-medium whitespace-nowrap">{u.name}</TableCell>
-                <TableCell className="text-muted-foreground">{u.email}</TableCell><TableCell>{u.role}</TableCell><TableCell><StatusBadge status={u.status} /></TableCell>
+                <TableCell className="hidden text-muted-foreground sm:table-cell">{u.email}</TableCell><TableCell>{u.role}</TableCell><TableCell><StatusBadge status={u.status} /></TableCell>
                 <TableCell className="text-right">
                   {u.status !== 'Archived' && (
                     <Button variant="outline" size="sm" onClick={() => toggle(u)} aria-label={`${u.status === 'Active' ? 'Deactivate' : 'Reactivate'} ${u.name}`}>
