@@ -34,7 +34,7 @@ export default function Progress() {
   const recs = useOnce(loadMyRecommendations);
   return (
     <Shell title="My progress">
-      <PageHeader title="My progress" back={['/learn', 'Back to the hub']} />
+      <PageHeader title="My progress" back={['/learn', 'Back to dashboard']} />
       <Section id="h-topics" title="Topic scores" state={progress} empty="No graded work yet. Finish an assessment and your progress will show here.">
         {(rows) => (
           <ul className={`${card} space-y-4`}>
