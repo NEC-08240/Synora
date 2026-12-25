@@ -7,6 +7,7 @@ import { config } from '../config.js';
 import { findForbiddenStatement, isSqlSandboxAvailable, runSql } from '../practice/sql.js';
 import { assertCanAuthorActivity, assertCanReadActivity, loadActivity } from './access.js';
 import { activityFaculty, activityStudent } from './project.js';
+import { codingLanguage } from './grader.js';
 
 /*
  * Authoring (M3-1, endpoints 1-8). Declares ONLY method+path pairs (no router.use): this router is mounted ahead of
@@ -151,7 +152,9 @@ activitiesRouter.get('/activities/:id', async (req, res) => {
   const activity = await loadActivity(idParam(req.params.id));
   await assertCanReadActivity(req.user, activity);
   const details = await loadDetails(activity);
-  res.json({ activity: isStudent(req.user) ? activityStudent(activity, details) : activityFaculty(activity, details) });
+  const view = isStudent(req.user) ? activityStudent(activity, details) : activityFaculty(activity, details);
+  if (activity.ActivityType === 'Coding') view.language = await codingLanguage(activity.SubjectId);
+  res.json({ activity: view });
 });
 
 const PATCH_COLUMNS = { title: 'Title', instructions: 'Instructions', maxScore: 'MaxScore', starterCode: 'StarterCode', hints: 'Hints', timeLimitMs: 'TimeLimitMs' };
@@ -196,8 +199,7 @@ async function assertPublishable(activity) {
     }
     case 'Coding': {
       if (!details.testCases.length) fail('add at least one test case');
-      const subject = await queryOne('SELECT Title FROM dbo.Subjects WHERE SubjectId = @id', { id: activity.SubjectId });
-      if (!/^c(\+\+)?(\s|$)/i.test(subject?.Title ?? '')) fail('Coding activities are only supported for C and C++ subjects');
+      if (!(await codingLanguage(activity.SubjectId))) fail('Coding activities are only supported for C and C++ subjects');
       break;
     }
     case 'SQL': {
