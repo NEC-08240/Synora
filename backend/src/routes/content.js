@@ -65,7 +65,6 @@ async function assertCanReadSubject(user, subjectId) {
  */
 async function assertCanAuthorSubject(user, subjectId) {
   await assertAssignedToSubject(user, subjectId);
-  if (user.RoleName === ROLE.ADMIN) return;
   const other = await queryOne(
     `SELECT 1 AS ok FROM dbo.FacultyAssignments WHERE SubjectId = @subjectId AND FacultyId <> @facultyId`,
     { subjectId, facultyId: user.UserId },
@@ -126,7 +125,7 @@ contentRouter.get('/subjects/:id/topics', async (req, res) => {
   res.json({ topics: rows.map(topicDto) });
 });
 
-contentRouter.post('/subjects/:id/topics', requireRole(ROLE.FACULTY, ROLE.ADMIN), async (req, res) => {
+contentRouter.post('/subjects/:id/topics', requireRole(ROLE.FACULTY), async (req, res) => {
   const subjectId = idParam(req.params.id, 'subject id');
   await assertCanAuthorSubject(req.user, subjectId);
   const body = validate(req.body, {
@@ -142,7 +141,7 @@ contentRouter.post('/subjects/:id/topics', requireRole(ROLE.FACULTY, ROLE.ADMIN)
   res.status(201).json({ topic: topicDto({ ...(await loadTopic(inserted.TopicId)), LessonCount: 0 }) });
 });
 
-contentRouter.patch('/topics/:id', requireRole(ROLE.FACULTY, ROLE.ADMIN), async (req, res) => {
+contentRouter.patch('/topics/:id', requireRole(ROLE.FACULTY), async (req, res) => {
   const topicId = idParam(req.params.id, 'topic id');
   const topic = await loadTopic(topicId);
   await assertCanAuthorSubject(req.user, topic.SubjectId);
@@ -206,7 +205,7 @@ contentRouter.post('/lessons/:id/events', requireRole(ROLE.STUDENT), async (req,
   res.status(201).json({ recorded: true });
 });
 
-contentRouter.post('/topics/:id/lessons', requireRole(ROLE.FACULTY, ROLE.ADMIN), async (req, res) => {
+contentRouter.post('/topics/:id/lessons', requireRole(ROLE.FACULTY), async (req, res) => {
   const topicId = idParam(req.params.id, 'topic id');
   const topic = await loadTopic(topicId);
   await assertCanAuthorSubject(req.user, topic.SubjectId);
@@ -233,7 +232,7 @@ contentRouter.post('/topics/:id/lessons', requireRole(ROLE.FACULTY, ROLE.ADMIN),
   res.status(201).json({ lesson: { ...lessonDto(lesson), contentBody: lesson.ContentBody, resources: [] } });
 });
 
-contentRouter.patch('/lessons/:id', requireRole(ROLE.FACULTY, ROLE.ADMIN), async (req, res) => {
+contentRouter.patch('/lessons/:id', requireRole(ROLE.FACULTY), async (req, res) => {
   const lessonId = idParam(req.params.id, 'lesson id');
   const existing = await loadLesson(lessonId);
   await assertCanAuthorSubject(req.user, existing.SubjectId);
@@ -262,7 +261,7 @@ contentRouter.patch('/lessons/:id', requireRole(ROLE.FACULTY, ROLE.ADMIN), async
   res.json({ lesson: { ...lessonDto(lesson), contentBody: lesson.ContentBody, resources: resources.map(resourceDto) } });
 });
 
-contentRouter.post('/lessons/:id/resources', requireRole(ROLE.FACULTY, ROLE.ADMIN), async (req, res) => {
+contentRouter.post('/lessons/:id/resources', requireRole(ROLE.FACULTY), async (req, res) => {
   const lessonId = idParam(req.params.id, 'lesson id');
   const lesson = await loadLesson(lessonId);
   await assertCanAuthorSubject(req.user, lesson.SubjectId);

@@ -8,8 +8,8 @@ Student (in an allocated batch), Faculty (assigned), Other (faculty with no assi
 |---|---|---|---|---|---|
 | GET /subjects/:id/topics, GET /lessons/:id, GET /activities/:id, GET /submissions/:id | 200 | 200 | 403 | 200 | 401 |
 | GET missing /lessons, /activities, /submissions | 404 | 404 | 404 | 404 | 401 |
-| POST /subjects/:id/topics | 403 | 400 | 403 | 400 | 401 |
-| PATCH /lessons/:id | 403 | 200 | 403 | 200 | 401 |
+| POST /subjects/:id/topics (admin does not author) | 403 | 400 | 403 | 403 | 401 |
+| PATCH /lessons/:id (admin does not author) | 403 | 200 | 403 | 403 | 401 |
 | POST /topics/:id/activities, PATCH /activities/:id (D1: admin read-only) | 403 | 400 | 403 | 403 | 401 |
 | PATCH /submissions/:id/grade | 403 | 400 | 403 | 403 | 401 |
 | GET /activities/:id/submissions, GET /submissions/:id/results | 403 | 200 | 403 | 200 | 401 |

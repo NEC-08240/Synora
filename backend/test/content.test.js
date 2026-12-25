@@ -150,5 +150,5 @@ test('shared subject: faculty may author only when assigned in every batch that 
   assert.equal((await author(f1.cookie)).status, 403, 'a second batch has someone else: refused');
   assert.equal((await author(f2.cookie)).status, 403, 'and vice versa');
   assert.equal((await api('GET', `/api/v1/subjects/${subject.subjectId}/topics`, { cookie: f1.cookie })).status, 200, 'read access is unchanged');
-  assert.equal((await author(admin, 2)).status, 201, 'admin always allowed');
+  assert.equal((await author(admin, 2)).status, 403, 'admin does not author');
 });
