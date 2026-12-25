@@ -1,4 +1,6 @@
 import process from 'node:process';
+import { existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { createApp } from './app.js';
 import { config } from './config.js';
 import { getPool, closePool } from './db.js';
@@ -12,7 +14,8 @@ process.on('uncaughtException', (err) => {
   process.exit(1);
 });
 
-const app = createApp();
+const dist = fileURLToPath(new URL('../../frontend/dist', import.meta.url));
+const app = createApp({ webRoot: existsSync(`${dist}/index.html`) ? dist : undefined });
 await getPool(); // fail fast if the database is unreachable
 const server = app.listen(config.port, () => console.log(`Synora API listening on http://localhost:${config.port}`));
 attachAiRelay(server);

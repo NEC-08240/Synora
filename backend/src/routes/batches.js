@@ -21,7 +21,13 @@ const toDto = (b) => ({
 });
 
 batchesRouter.get('/', requireRole('Administrator', 'Faculty'), async (req, res) => {
-  const rows = await query(`${SELECT_BATCH} ORDER BY b.AcademicYear DESC, b.Name`);
+  // Faculty see only the batches they are allocated to; NULL means no restriction (Administrator).
+  const rows = await query(
+    `${SELECT_BATCH}
+      WHERE @f IS NULL OR EXISTS (SELECT 1 FROM dbo.FacultyAssignments fa WHERE fa.BatchId = b.BatchId AND fa.FacultyId = @f)
+      ORDER BY b.AcademicYear DESC, b.Name`,
+    { f: req.user.RoleName === 'Faculty' ? req.user.UserId : null },
+  );
   res.json({ batches: rows.map(toDto) });
 });
 
