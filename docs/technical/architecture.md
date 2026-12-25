@@ -55,7 +55,7 @@ Student opens an activity, optionally posts `TabSwitch` events, then submits (`a
    - caps 2 open sockets per user (429);
    - takes the session (`takeSession`, single use, owner only).
 4. The relay opens an upstream WebSocket to the Gemini Live endpoint with the server-side API key and sends the setup message with `models/${GEMINI_MODEL}` and the system instruction built from the student name and lesson.
-5. Messages from the browser: max payload 16 KB, text max 4000 characters, max 30 messages per minute per connection. Upstream model text is streamed to the browser as `{ type: 'text', delta }`. Audio parts are dropped; the output transcript is the text.
+5. Messages from the browser: max payload 32 KB, text max 4000 characters, optional editor context max 4000 characters (typed turns only), max 30 messages per minute per connection. Upstream model text is streamed to the browser as `{ type: 'text', delta }`. Audio parts are dropped; the output transcript is the text.
 6. Idle close after 10 minutes. Gemini close codes other than 1000 are surfaced to the UI so it can fall back.
 
 The transcript is not stored (locked decision 10 in the database design).

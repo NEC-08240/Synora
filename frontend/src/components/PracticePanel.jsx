@@ -1,5 +1,6 @@
 import { Play, SquareTerminal } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { editorContext } from '../tutorContext.js';
 import { api } from '../api.js';
 import { btn } from './Shell.jsx';
 import { OUTPUT_LIMIT_NOTICE, runErrorMessage } from '../practiceMessages.js';
@@ -15,7 +16,7 @@ const LABELS = { c: 'C', cpp: 'C++', sql: 'SQL' };
 const languageForSubject = (title = '') => (/c\+\+/i.test(title) ? 'cpp' : /sql/i.test(title) ? 'sql' : 'c');
 
 /** Workspace centre pane: editor, run button, output. Execution happens server-side (see practice-execution.md). */
-export default function PracticePanel({ task = null, lesson = null }) {
+export default function PracticePanel({ task = null, lesson = null, onContext = null }) {
   // task (graded activity view): { activity, onSubmit(source, language) }. Starter code seeds the editor; SQL tasks are SQL only.
   // lesson (workspace view): { subjectTitle, starter: { language, code } | null }. Language defaults to the subject; the starter seeds the editor.
   const taskSql = task?.activity.activityType === 'SQL';
@@ -32,6 +33,11 @@ export default function PracticePanel({ task = null, lesson = null }) {
   const [result, setResult] = useState(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+
+  // The tutor reads this when a question is sent, so a ref is enough (no re-render per keystroke).
+  useEffect(() => {
+    onContext?.(editorContext({ language, source: sources[language], result, error }));
+  });
 
   useEffect(() => {
     let ignore = false;
