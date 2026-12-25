@@ -6,14 +6,14 @@
  * failure per window, so a known victim can be kept out of sign-in for as long as the attacker keeps trying.
  * We accept that because the alternative (no per-email scope) lets an attacker rotate IPs to brute-force one
  * password indefinitely.
- * The per-IP scope can likewise lock out a shared classroom NAT after 30 failures across all accounts.
+ * The per-IP scope can likewise lock out a shared classroom NAT after 200 failures across all accounts.
  *
  * shortcut: in-process memory only; move to a shared store before running multiple API instances.
  */
 export const LOCK_MS = 15 * 60 * 1000;
 /** Quiet period after the last failure (or the end of a lock) before counts start again from zero. */
 const WINDOW_MS = LOCK_MS;
-export const LOCKOUT_LIMITS = Object.freeze({ pair: 5, email: 20, ip: 30 });
+export const LOCKOUT_LIMITS = Object.freeze({ pair: 5, email: 20, ip: 200 });
 export const MAX_TRACKED = 10000;
 /** Locked entries are kept past MAX_TRACKED (so rotating IPs cannot evict a lock) up to this hard bound. */
 const MAX_LOCKED_TRACKED = MAX_TRACKED * 2;
