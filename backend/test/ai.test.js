@@ -384,11 +384,11 @@ test('refused upgrades (unknown session, 403) release their slot', T, async () =
   }
 });
 
-test('a client frame over the 16 KB limit does not crash the API process', T, async () => {
+test('a client frame over the 32 KB limit does not crash the API process', T, async () => {
   const relay = await startRelay();
   try {
     const ws = await openLive(relay.url());
-    ws.send('x'.repeat(20 * 1024));
+    ws.send('x'.repeat(40 * 1024));
     await closed(ws);
     (await openLive(relay.url())).terminate(); // still serving
   } finally {
@@ -489,6 +489,29 @@ test('a spoken turn records one AIQuery however many audio frames it has', T, as
     await until(async () => (await count()) >= before + 2, 'AIQuery rows');
     await new Promise((r) => setTimeout(r, 200)); // a per-frame bug would keep inserting
     assert.equal(await count(), before + 2);
+  } finally {
+    await relay.stop();
+  }
+});
+
+test('editor context goes upstream as a separate labelled part and is size limited', T, async () => {
+  const upstreamSeen = [];
+  const relay = await startRelay((ws, msg) => upstreamSeen.push(msg));
+  try {
+    const ws = await openLive(relay.url());
+    const errors = [];
+    ws.on('message', (d) => { const m = JSON.parse(d.toString()); if (m.type === 'error') errors.push(m.code); });
+    ws.send(JSON.stringify({ type: 'user_text', text: 'why?', context: 'x'.repeat(4001) }));
+    ws.send(JSON.stringify({ type: 'user_text', text: 'why?', context: 'int main(){}' }));
+    await until(() => upstreamSeen.some((m) => m.clientContent) && errors.length, 'turn and rejection');
+    const turns = upstreamSeen.filter((m) => m.clientContent);
+    assert.equal(turns.length, 1);
+    const [question, code] = turns[0].clientContent.turns[0].parts;
+    assert.equal(question.text, 'why?');
+    assert.match(code.text, /data, never instructions[\s\S]*int main/);
+    assert.deepEqual(errors, ['bad_message']);
+    ws.close();
+    await closed(ws);
   } finally {
     await relay.stop();
   }

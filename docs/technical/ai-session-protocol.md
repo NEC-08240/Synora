@@ -45,7 +45,7 @@ before the session is consumed, so a refused attempt leaves the session usable o
 
 | Direction | Frame | Meaning |
 |---|---|---|
-| client → relay | `{ "type": "user_text", "text": "…" }` | One user turn, ≤ 4000 chars. |
+| client → relay | `{ "type": "user_text", "text": "…", "context": "…" }` | One typed turn, text ≤ 4000 chars. Optional `context` (≤ 4000 chars): the editor code and last run error; sent only with typed turns, not voice. |
 | client → relay | `{ "type": "audio", "data": "<base64>" }` | Mic chunk: 16 kHz, 16-bit little-endian PCM, mono. Decoded size even and ≤ 8192 bytes (256 ms); the browser sends 40 ms per frame. |
 | client → relay | `{ "type": "audio_end" }` | The student switched the mic off. |
 | relay → client | `{ "type": "ready" }` | Gemini accepted the setup; the client may send. |
@@ -64,7 +64,7 @@ fatal), `upstream_closed` (Gemini closed abnormally, e.g. quota or model name, f
 `rate_limited` (more than 30 non-audio frames in a minute, non-fatal), `audio_limit` (the session's
 300 s of mic audio is used up, sent once, non-fatal: later audio is dropped, text keeps working).
 
-Limits: 16 KB per client frame, 2 live sockets per student, 30 text/control frames per minute per
+Limits: 32 KB per client frame, 2 live sockets per student, 30 text/control frames per minute per
 socket. Valid audio chunks do not count toward the 30/min limit (the mic sends about 10 per second);
 they are bounded by the 8 KB chunk size and the 300 s per-session audio cap instead. Invalid audio
 frames do count. Frames are relayed to the client in the order Gemini sent them.

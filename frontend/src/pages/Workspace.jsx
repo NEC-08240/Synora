@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { api, safeUrl } from '../api.js';
 import { ArrowRight, ChevronRight } from 'lucide-react';
@@ -58,6 +58,7 @@ function LessonNav({ lesson }) {
 }
 
 function WorkspaceLesson({ lessonId }) {
+  const editorRef = useRef('');
   const [lesson, setLesson] = useState(null);
   const [error, setError] = useState('');
   const [tab, setTab] = useState('Theory');
@@ -136,10 +137,10 @@ function WorkspaceLesson({ lessonId }) {
           </div>
         </section>
         <div id="pane-Practice" role="tabpanel" aria-labelledby="pane-tab-Practice" className={`${paneClass(pane, 'Practice')} bg-card lg:overflow-hidden lg:rounded-[var(--radius-card)] lg:border lg:border-border lg:shadow-[var(--shadow-card)]`}>
-          <PracticePanel lesson={lesson} />
+          <PracticePanel lesson={lesson} onContext={(text) => { editorRef.current = text; }} />
         </div>
         <div id="pane-Tutor" role="tabpanel" aria-labelledby="pane-tab-Tutor" className={`${paneClass(pane, 'Tutor')} bg-card lg:overflow-hidden lg:rounded-[var(--radius-card)] lg:border lg:border-border lg:shadow-[var(--shadow-card)]`}>
-          <TutorPanel key={lessonId} lessonId={Number(lessonId)} lessonTitle={lesson.title} focusOnMount={openTutor} />
+          <TutorPanel key={lessonId} lessonId={Number(lessonId)} lessonTitle={lesson.title} focusOnMount={openTutor} contextRef={editorRef} />
         </div>
         {/* Below lg the three panes become full-height tabs (bottom bar, after the panes in DOM and on screen); at lg and up they sit side by side. */}
         <div role="tablist" aria-label="Lesson panes" className="flex border-t border-border bg-card lg:hidden">
