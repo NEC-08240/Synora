@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ChevronRight, Plus } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import Shell, { input } from '../components/Shell.jsx';
 import { ErrorState, ListState, Panel, RowsSkeleton, StaffHeader, StatusBadge, useLoad } from '../components/staff.jsx';
 import { Button } from '@/components/ui/button';
@@ -12,7 +12,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { useAuth } from '../auth.jsx';
 import {
   ACTIVITY_TYPES, canArchive, canPublish, createActivity, emptyOption, emptyQuestion, errorText, expectedResultText, fromQuestions,
-  isEditable, isGradedType, loadActivityForEdit, loadTopicActivities, loadTopics, questionPointsTotal, saveQuestions, saveSqlSpec,
+  createTopic, isEditable, isGradedType, nextOrder, setTopicStatus, loadActivityForEdit, loadTopicActivities, loadTopics, questionPointsTotal, saveQuestions, saveSqlSpec,
   saveTestCases, setStatus, toActivityBody, toQuestionsBody, toTestCasesBody, updateActivity, validateActivity, validateQuestions,
   validateSqlSpec, validateTestCases,
 } from '../authoring.js';
@@ -36,24 +36,55 @@ function Status({ status, error }) {
 export function SubjectTopics() {
   const { subjectId } = useParams();
   const { data, error, reload } = useLoad(() => loadTopics(subjectId), subjectId);
+  const faculty = useAuth().user?.role === 'Faculty';
+  const [msg, setMsg] = useState({ status: '', error: '' });
+  const run = async (action, done) => {
+    setMsg({ status: 'Saving', error: '' });
+    try {
+      await action();
+      setMsg({ status: done, error: '' });
+      reload();
+    } catch (e) {
+      setMsg({ status: '', error: errorText(e) });
+    }
+  };
+  const add = (e) => {
+    e.preventDefault();
+    const el = e.currentTarget;
+    const title = new FormData(el).get('title');
+    run(async () => { await createTopic(subjectId, { title, orderIndex: nextOrder(data) }); el.reset(); }, 'Topic added as a draft.');
+  };
   return (
     <Shell title="Topics">
-      <StaffHeader title="Topics" crumbs={CRUMBS}>Pick a topic to manage its activities.</StaffHeader>
+      <StaffHeader title="Topics" crumbs={CRUMBS}>Manage each topic's lessons and activities.</StaffHeader>
       <Panel id="h-topics" title={data ? `Topics (${data.length})` : 'Topics'}>
         <ListState data={data} error={error} onRetry={reload} loading="Loading topics" empty="This subject has no topics yet." />
         {data?.length > 0 && (
           <ul className="divide-y divide-border">
             {data.map((t) => (
-              <li key={t.topicId}>
-                <Link to={`/manage/topics/${t.topicId}/activities`} className="flex items-center justify-between gap-3 px-5 py-3 hover:bg-muted/50 focus-visible:bg-muted/50">
-                  <span className="font-medium">{t.title}</span>
-                  <span className="flex items-center gap-3"><StatusBadge status={t.status} /><span className="text-sm text-primary">Activities</span><ChevronRight aria-hidden="true" className="size-4 text-muted-foreground" /></span>
-                </Link>
+              <li key={t.topicId} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
+                <span className="font-medium">{t.title}</span>
+                <span className="flex flex-wrap items-center gap-3">
+                  <StatusBadge status={t.status} />
+                  {['lessons', 'activities'].map((kind) => (
+                    <Link key={kind} to={`/manage/topics/${t.topicId}/${kind}`} className="text-sm capitalize text-primary underline" aria-label={`${kind} of ${t.title}`}>{kind}</Link>
+                  ))}
+                  {faculty && (t.status === 'Published'
+                    ? <Button variant="outline" size="sm" onClick={() => run(() => setTopicStatus(t.topicId, 'Archived'), 'Topic archived.')}>Archive</Button>
+                    : <Button variant="outline" size="sm" onClick={() => run(() => setTopicStatus(t.topicId, 'Published'), 'Topic published.')}>Publish</Button>)}
+                </span>
               </li>
             ))}
           </ul>
         )}
+        {faculty && data && (
+          <form className="flex flex-wrap items-end gap-3 border-t border-border px-5 py-4" onSubmit={add}>
+            <label className="grow text-sm font-medium">New topic title<input className={`${input} mt-1`} name="title" required maxLength={150} /></label>
+            <Button type="submit">Add topic</Button>
+          </form>
+        )}
       </Panel>
+      <Status status={msg.status} error={msg.error} />
     </Shell>
   );
 }
