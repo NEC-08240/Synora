@@ -9,6 +9,19 @@ export const executeRouter = Router();
 // Piston runs jobs one at a time, so cap in-flight code runs per user: one student's loops must not queue everyone.
 export const MAX_CODE_IN_FLIGHT_PER_USER = 2;
 const inFlight = new Map();
+const sqlInFlight = new Map();
+
+async function withUserSlot(map, uid, run) {
+  const n = map.get(uid) ?? 0;
+  if (n >= MAX_CODE_IN_FLIGHT_PER_USER) throw tooManyRequests('You already have runs in progress. Wait for them to finish.');
+  map.set(uid, n + 1);
+  try {
+    return await run();
+  } finally {
+    const left = map.get(uid) - 1;
+    if (left <= 0) map.delete(uid); else map.set(uid, left);
+  }
+}
 
 
 executeRouter.get('/status', (req, res) => {
@@ -22,16 +35,7 @@ executeRouter.post('/code', async (req, res, next) => {
       source: { type: 'string', max: 64 * 1024, required: true },
       stdin: { type: 'string', max: 16 * 1024 },
     });
-    const uid = req.user.UserId;
-    const n = inFlight.get(uid) ?? 0;
-    if (n >= MAX_CODE_IN_FLIGHT_PER_USER) throw tooManyRequests('You already have runs in progress. Wait for them to finish.');
-    inFlight.set(uid, n + 1);
-    try {
-      res.json(await runCode(body));
-    } finally {
-      const left = inFlight.get(uid) - 1;
-      if (left <= 0) inFlight.delete(uid); else inFlight.set(uid, left);
-    }
+    res.json(await withUserSlot(inFlight, req.user.UserId, () => runCode(body)));
   } catch (err) {
     next(err);
   }
@@ -43,7 +47,7 @@ executeRouter.post('/sql', async (req, res, next) => {
       sql: { type: 'string', max: 16 * 1024, required: true },
       setupScript: { type: 'string', max: 64 * 1024 },
     });
-    res.json(await runSql(body));
+    res.json(await withUserSlot(sqlInFlight, req.user.UserId, () => runSql(body)));
   } catch (err) {
     next(err);
   }
