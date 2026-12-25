@@ -47,7 +47,7 @@ Select **Back to the hub** to leave the workspace.
 
 ### AI tutor
 
-- The tutor answers in text only. Voice is planned and is not available.
+- The tutor answers typed questions in text, and the **Mic** button lets you talk to it. Typed questions include the code in your editor and the last run error. Questions and voice are sent to Google Gemini.
 - The tutor is off when the server has no AI key. The page then shows "The AI tutor is not configured on this server yet."
 
 ## 4. Take a quiz or submit an assessment
