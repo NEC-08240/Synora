@@ -15,6 +15,10 @@ export const submitQuiz = (id, selected) => api('POST', `/activities/${encodeURI
 export const submitCode = (activity, text) =>
   api('POST', `/activities/${encodeURIComponent(activity.activityId)}/submissions`, activity.activityType === 'SQL' ? { sql: text } : { source: text });
 
+export const submitAssignment = (id, content) => api('POST', `/activities/${encodeURIComponent(id)}/submissions`, { content });
+
+export const loadAttempts = (id) => api('GET', `/activities/${encodeURIComponent(id)}/submissions/mine`);
+
 /** SCR-04 result line: score and passed/total counts only, never answers. */
 export const resultSummary = (result, maxScore) => {
   const parts = [];

@@ -22,7 +22,7 @@ function closeSocket(ws) {
 }
 
 /** Workspace right pane: text and voice chat with the AI tutor over the relay (docs/technical/ai-session-protocol.md). */
-export default function TutorPanel({ lessonId, lessonTitle, focusOnMount = false }) {
+export default function TutorPanel({ lessonId, lessonTitle, focusOnMount = false, contextRef = null }) {
   const [messages, setMessages] = useState([]); // { id, role: 'user' | 'ai', text }
   const [draft, setDraft] = useState('');
   const [state, setState] = useState('idle'); // idle | connecting | ready | replying | closed | error
@@ -123,7 +123,7 @@ export default function TutorPanel({ lessonId, lessonTitle, focusOnMount = false
 
   const sendText = (text) => {
     append('user', text);
-    socket.current.send(JSON.stringify({ type: 'user_text', text }));
+    socket.current.send(JSON.stringify({ type: 'user_text', text, context: contextRef?.current ?? '' }));
     setState('replying');
     armReplyTimer();
   };
@@ -318,7 +318,9 @@ export default function TutorPanel({ lessonId, lessonTitle, focusOnMount = false
       {retryLabel ? (
         <button onClick={connect} className={`${btn} m-3`}>{retryLabel}</button>
       ) : (
-        <form onSubmit={send} className="flex gap-2 border-t border-border bg-card p-3">
+        <>
+        {contextRef && <p className="border-t border-border bg-card px-3 pt-2 text-xs text-muted-foreground">Typed questions include the code in your editor and the last run error.</p>}
+        <form onSubmit={send} className="flex gap-2 bg-card p-3">
           <input
             aria-label="Message to the tutor"
             className={input}
@@ -342,6 +344,7 @@ export default function TutorPanel({ lessonId, lessonTitle, focusOnMount = false
           )}
           <button className={`${btn} shrink-0`} disabled={sendDisabled}><SendHorizontal aria-hidden="true" />Send</button>
         </form>
+        </>
       )}
     </section>
   );
