@@ -102,6 +102,8 @@ Needs Node.js 22 or newer (developed on 24), SQL Server and, for C/C++ runs only
    ```
 4. Sign in with a demo account from `backend/README.md`.
 
+**One address.** After `npm run build` in `frontend/`, restart the backend: it serves the built site and the API together on port 4000. Add that address to `CORS_ORIGINS`, or the AI tutor is refused.
+
 Optional services, both off by default:
 
 | Feature | Setting in `backend/.env` | Details |

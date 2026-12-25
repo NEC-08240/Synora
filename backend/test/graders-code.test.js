@@ -59,3 +59,11 @@ test('code: payload and activity validation', async () => {
   await assert.rejects(grade({ ...activity, language: 'java' }, { source: 's' }, { runCode: echoUpper }), { status: 500 });
   await assert.rejects(grade({ ...activity, testCases: [] }, { source: 's' }, { runCode: echoUpper }), { status: 500 });
 });
+
+test('code: once runs have used 20 s, the remaining cases fail without running', async () => {
+  let calls = 0;
+  const runCode = async () => { calls += 1; return { ...ok(''), timedOut: true, durationMs: 11000 }; };
+  const out = await grade(activity, { source: 's' }, { runCode });
+  assert.equal(calls, 2);
+  assert.deepEqual([out.passed, out.total, out.results.length, out.timedOut], [0, 3, 3, true]);
+});

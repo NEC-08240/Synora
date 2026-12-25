@@ -34,7 +34,7 @@ Frontend and backend are separate processes. In development, Vite proxies `/api`
 5. Route handler validates input (`backend/src/validate.js`) and calls `query` / `queryOne` (`db.js`).
 6. Errors go through `http.js` `HttpError`; unknown routes return `404 { error: 'Route not found' }`.
 
-Rate limits per minute, from `config.js` defaults: code and SQL execute 30 (per user), AI session creation 10 (per user), login 20 (per IP), assessment submit 10 (per user). Each is overridable by an env var.
+Rate limits per minute, from `config.js` defaults: code and SQL execute 30 (per user), AI session creation 10 (per user), login 300 (per IP), assessment submit 10 (per user). Each is overridable by an env var.
 
 ## 4. Practice execution flow
 
@@ -55,7 +55,7 @@ Student opens an activity, optionally posts `TabSwitch` events, then submits (`a
    - caps 2 open sockets per user (429);
    - takes the session (`takeSession`, single use, owner only).
 4. The relay opens an upstream WebSocket to the Gemini Live endpoint with the server-side API key and sends the setup message with `models/${GEMINI_MODEL}` and the system instruction built from the student name and lesson.
-5. Messages from the browser: max payload 16 KB, text max 4000 characters, max 30 messages per minute per connection. Upstream model text is streamed to the browser as `{ type: 'text', delta }`. Audio parts are dropped; the output transcript is the text.
+5. Messages from the browser: max payload 32 KB, text max 4000 characters, optional editor context max 4000 characters (typed turns only), max 30 messages per minute per connection. Upstream model text is streamed to the browser as `{ type: 'text', delta }`. Audio parts are dropped; the output transcript is the text.
 6. Idle close after 10 minutes. Gemini close codes other than 1000 are surfaced to the UI so it can fall back.
 
 The transcript is not stored (locked decision 10 in the database design).
@@ -64,7 +64,7 @@ The transcript is not stored (locked decision 10 in the database design).
 
 - Roles (`dbo.Roles`, constants in `backend/src/auth/roles.js`): Administrator, Faculty, Student.
 - Login: bcrypt password hash, JWT (8 h TTL) in an `httpOnly` cookie named `synora_token`. Logout clears the cookie.
-- Lockout (`auth/lockout.js`): 5 failures per email+IP pair, 20 per email, 30 per IP, 15-minute lock.
+- Lockout (`auth/lockout.js`): 5 failures per email+IP pair, 20 per email, 200 per IP, 15-minute lock.
 - Students see only published content for batches they are allocated to. Faculty see only subjects they are assigned to. Administrators manage users, batches and assignments; they are read-only for activity authoring (decision D1 in `docs/technical/rbac-matrix.md`).
 - Full route-by-role matrix and known gaps (403 vs 404 for not-yours resources): [rbac-matrix.md](rbac-matrix.md).
 

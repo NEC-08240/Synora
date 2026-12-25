@@ -51,8 +51,8 @@ const MATRIX = [
   ['GET', (i) => `/lessons/${i.lessonId}`, [200, 200, 403, 200, 401]],
   ['GET', () => `/lessons/${MISSING}`, [404, 404, 404, 404, 401]],
   // content: authoring
-  ['POST', (i) => `/subjects/${i.subjectId}/topics`, [403, 400, 403, 400, 401]],
-  ['PATCH', (i) => `/lessons/${i.lessonId}`, [403, 200, 403, 200, 401]],
+  ['POST', (i) => `/subjects/${i.subjectId}/topics`, [403, 400, 403, 403, 401]],
+  ['PATCH', (i) => `/lessons/${i.lessonId}`, [403, 200, 403, 403, 401]],
   // assessment: read / author
   ['GET', (i) => `/activities/${i.activityId}`, [200, 200, 403, 200, 401]],
   ['GET', () => `/activities/${MISSING}`, [404, 404, 404, 404, 401]],

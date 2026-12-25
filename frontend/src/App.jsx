@@ -1,4 +1,4 @@
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { RequireRole, homeFor, useAuth } from './auth.jsx';
 import Login from './pages/Login.jsx';
 import Hub from './pages/Hub.jsx';
@@ -10,6 +10,7 @@ import Analytics from './pages/Analytics.jsx';
 import Manage from './pages/Manage.jsx';
 import { GradingQueue, ActivitySubmissions, GradeSubmission } from './pages/Grading.jsx';
 import { SubjectTopics, TopicActivities, ActivityEditor } from './pages/Authoring.jsx';
+import TopicLessons from './pages/LessonAuthoring.jsx';
 import { AdminUsers, AdminBatches, AdminAssignments } from './pages/Admin.jsx';
 import NotFound from './pages/NotFound.jsx';
 import { CourseList, CourseDetail } from './pages/Courses.jsx';
@@ -24,8 +25,10 @@ function Root() {
 
 // Role boundaries are enforced server-side; RequireRole only redirects. Faculty and Administrator share /manage.
 export default function App() {
+  const { pathname } = useLocation();
   return (
-    <ErrorBoundary>
+    // Keyed so that moving to another page clears a crashed screen.
+    <ErrorBoundary key={pathname}>
       <Routes>
         <Route path="/" element={<Root />} />
         <Route path="/login" element={<Login />} />
@@ -43,6 +46,7 @@ export default function App() {
         <Route path="/manage/activities/:activityId/submissions" element={<RequireRole roles={['Faculty', 'Administrator']}><ActivitySubmissions /></RequireRole>} />
         <Route path="/manage/submissions/:submissionId" element={<RequireRole roles={['Faculty', 'Administrator']}><GradeSubmission /></RequireRole>} />
         <Route path="/manage/subjects/:subjectId" element={<RequireRole roles={['Faculty', 'Administrator']}><SubjectTopics /></RequireRole>} />
+        <Route path="/manage/topics/:topicId/lessons" element={<RequireRole roles={['Faculty', 'Administrator']}><TopicLessons /></RequireRole>} />
         <Route path="/manage/topics/:topicId/activities" element={<RequireRole roles={['Faculty', 'Administrator']}><TopicActivities /></RequireRole>} />
         <Route path="/manage/topics/:topicId/activities/new" element={<RequireRole roles={['Faculty', 'Administrator']}><ActivityEditor /></RequireRole>} />
         <Route path="/manage/activities/:activityId/edit" element={<RequireRole roles={['Faculty', 'Administrator']}><ActivityEditor /></RequireRole>} />

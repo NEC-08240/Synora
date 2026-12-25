@@ -62,6 +62,15 @@ test('coding timeLimitMs defaults; PATCH edits, null clears hints, status ignore
   assert.equal((await api('PATCH', `/api/v1/activities/${id}`, { cookie: faculty, body: {} })).status, 400);
 });
 
+test('a coding activity reports the language of its subject', async () => {
+  for (const [subject, language] of [['C Programming', 'c'], ['C++ Programming', 'cpp']]) {
+    const { activityId } = await createActivityFixture({ type: 'Coding', subject });
+    for (const cookie of [student, faculty]) {
+      assert.equal((await api('GET', `/api/v1/activities/${activityId}`, { cookie })).body.activity.language, language);
+    }
+  }
+});
+
 test('quiz questions: validation, replace, maxScore sum, wrong type', async () => {
   const { topicId } = await draftFixture();
   const id = (await create(topicId, base())).body.activity.activityId;

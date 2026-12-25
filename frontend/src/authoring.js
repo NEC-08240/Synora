@@ -138,3 +138,14 @@ export const expectedResultText = (er) => {
 
 /** Server message for a failed save, with field details appended when present. */
 export const errorText = (e) => (e?.details && typeof e.details === 'object' ? `${e.message}: ${Object.values(e.details).join('; ')}` : e?.message ?? 'Something went wrong.');
+
+/* Topics and lessons (FR4.2-4.4). Nothing is deleted: status moves Draft, Published, Archived. */
+export const nextOrder = (items) => Math.max(0, ...items.map((i) => i.orderIndex)) + 1;
+export const createTopic = (subjectId, body) => api('POST', `/subjects/${id(subjectId)}/topics`, body);
+export const setTopicStatus = (topicId, status) => api('PATCH', `/topics/${id(topicId)}`, { status });
+export const loadLessons = async (topicId) => (await api('GET', `/topics/${id(topicId)}/lessons`)).lessons;
+export const loadLesson = async (lessonId) => (await api('GET', `/lessons/${id(lessonId)}`)).lesson;
+/** Creates when lessonId is null, otherwise updates. */
+export const saveLesson = async ({ topicId, lessonId }, body) =>
+  (await (lessonId ? api('PATCH', `/lessons/${id(lessonId)}`, body) : api('POST', `/topics/${id(topicId)}/lessons`, body))).lesson;
+export const addResource = async (lessonId, body) => (await api('POST', `/lessons/${id(lessonId)}/resources`, body)).resource;
