@@ -1,4 +1,4 @@
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { RequireRole, homeFor, useAuth } from './auth.jsx';
 import Login from './pages/Login.jsx';
 import Hub from './pages/Hub.jsx';
@@ -24,8 +24,10 @@ function Root() {
 
 // Role boundaries are enforced server-side; RequireRole only redirects. Faculty and Administrator share /manage.
 export default function App() {
+  const { pathname } = useLocation();
   return (
-    <ErrorBoundary>
+    // Keyed so that moving to another page clears a crashed screen.
+    <ErrorBoundary key={pathname}>
       <Routes>
         <Route path="/" element={<Root />} />
         <Route path="/login" element={<Login />} />
