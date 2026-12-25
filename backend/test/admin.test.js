@@ -1,5 +1,6 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
+import { queryOne } from '../src/db.js';
 import { api, login, startServer, stopServer, unique } from './helpers.js';
 
 let admin;
@@ -112,4 +113,27 @@ test('faculty sees only their own allocations', async () => {
   assert.equal(res.status, 200);
   assert.ok(res.body.assignments.length >= 3, 'seed allocates all three subjects to the demo faculty');
   assert.ok(res.body.assignments.every((a) => a.facultyName === 'Dr. Priya Nair'));
+});
+
+test('faculty list only the batches they are allocated to', async () => {
+  const tag = unique();
+  const create = async (path, body) => {
+    const res = await api('POST', `/api/v1/${path}`, { cookie: admin, body });
+    assert.equal(res.status, 201);
+    return res.body;
+  };
+  const { batch } = await create('batches', { name: `Mine ${tag}`, academicYear: '2026-27' });
+  await create('batches', { name: `Other ${tag}`, academicYear: '2026-27' });
+  const email = `scope-${tag}@synora.local`;
+  const { user } = await create('users', { name: 'Scoped Faculty', email, password: 'Password123', role: 'Faculty' });
+  // Its own subject: a second faculty on a seeded subject would block the demo faculty in other tests.
+  const { SubjectId: subjectId } = await queryOne(
+    "INSERT INTO dbo.Subjects (Title, Status) OUTPUT INSERTED.SubjectId VALUES (@t, N'Active')",
+    { t: `Scope ${tag}` },
+  );
+  await create('assignments', { batchId: batch.batchId, subjectId, facultyId: user.userId });
+
+  const signedIn = await api('POST', '/api/v1/auth/login', { body: { email, password: 'Password123' } });
+  const seen = await api('GET', '/api/v1/batches', { cookie: signedIn.cookie });
+  assert.deepEqual(seen.body.batches.map((b) => b.batchId), [batch.batchId]);
 });
