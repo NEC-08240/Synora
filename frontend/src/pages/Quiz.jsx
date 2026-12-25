@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import Shell, { btn, card, input } from '../components/Shell.jsx';
 import PracticePanel from '../components/PracticePanel.jsx';
+import { useDraft, useTabSwitch } from '../activityHooks.js';
+import { useAuth } from '../auth.jsx';
 import { activityError, loadActivity, loadAttempts, resultSummary, submitAssignment, submitQuiz, submitCode } from '../assessment.js';
 
 const CODE_TYPES = ['Coding', 'SQL'];
@@ -18,6 +20,9 @@ function QuizTake({ activityId }) {
   const [selected, setSelected] = useState({}); // questionId -> optionId[]
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState(null);
+  const { user } = useAuth();
+  const tracked = user?.role === 'Student' && activity && activity.activityType !== 'Practice';
+  useTabSwitch(tracked ? activity.activityId : null);
 
   useEffect(() => {
     let ignore = false;
@@ -44,6 +49,7 @@ function QuizTake({ activityId }) {
       <p className="mb-4"><Link to={activity ? `/learn/topics/${activity.topicId}/activities` : '/learn'} className="text-sm text-primary hover:underline">Back to assessments</Link></p>
       {error && <p role="alert" className="alert">{error}</p>}
       {!activity && !error && <p role="status" className="text-muted-foreground">Loading quiz…</p>}
+      {tracked && <p className="mb-4 text-xs text-muted-foreground">Leaving this tab is noted for your faculty. It does not change your score.</p>}
       {activity && CODE_TYPES.includes(activity.activityType) && (result ? (
         <section className={card} aria-labelledby="h-done">
           <h1 id="h-done" className="text-2xl font-semibold">Submitted</h1>
@@ -103,6 +109,7 @@ function AssignmentForm({ activity, result, onResult }) {
   const [content, setContent] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const draft = useDraft(activity.activityId, setContent);
 
   const submit = async (e) => {
     e.preventDefault();
@@ -124,7 +131,8 @@ function AssignmentForm({ activity, result, onResult }) {
       ) : (
         <form onSubmit={submit} className="space-y-3">
           <label htmlFor="answer" className="block text-sm font-medium">Your answer</label>
-          <textarea id="answer" rows={12} className={input} value={content} onChange={(e) => setContent(e.target.value)} />
+          <textarea id="answer" rows={12} className={input} value={content} onChange={(e) => { setContent(e.target.value); draft.edit(e.target.value); }} />
+          <p role="status" className="text-xs text-muted-foreground">{draft.note}</p>
           {error && <p role="alert" className="alert">{error}</p>}
           <button type="submit" disabled={busy || !content.trim()} className={btn}>{busy ? 'Submitting…' : 'Submit assignment'}</button>
         </form>
