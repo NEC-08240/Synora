@@ -1,6 +1,7 @@
 import { Play, SquareTerminal } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { editorContext } from '../tutorContext.js';
+import { useDraft } from '../activityHooks.js';
 import { api } from '../api.js';
 import { btn } from './Shell.jsx';
 import { OUTPUT_LIMIT_NOTICE, runErrorMessage } from '../practiceMessages.js';
@@ -21,7 +22,7 @@ export default function PracticePanel({ task = null, lesson = null, onContext = 
   // lesson (workspace view): { subjectTitle, starter: { language, code } | null }. Language defaults to the subject; the starter seeds the editor.
   const taskSql = task?.activity.activityType === 'SQL';
   const lessonLanguage = lesson ? (lesson.starter?.language ?? languageForSubject(lesson.subjectTitle)) : null;
-  const startLanguage = task ? (taskSql ? 'sql' : 'c') : (lessonLanguage ?? 'c');
+  const startLanguage = task ? (taskSql ? 'sql' : (task.activity.language ?? 'c')) : (lessonLanguage ?? 'c');
   const [language, setLanguage] = useState(startLanguage);
   const [sources, setSources] = useState(() => {
     const starter = task ? task.activity.starterCode : lesson?.starter?.code;
@@ -46,6 +47,8 @@ export default function PracticePanel({ task = null, lesson = null, onContext = 
       .catch(() => { if (!ignore) setStatus({ code: false, sql: false }); });
     return () => { ignore = true; };
   }, []);
+
+  const draft = useDraft(task?.activity.activityId, (content) => setSources((s) => ({ ...s, [startLanguage]: content })));
 
   const isSql = language === 'sql';
   // Run stays disabled until the runner status is known, so a click cannot race the status check.
@@ -79,12 +82,14 @@ export default function PracticePanel({ task = null, lesson = null, onContext = 
         <select
           id="practice-language"
           value={language}
+          disabled={busy}
           onChange={(e) => { setLanguage(e.target.value); setResult(null); setError(''); }}
           className="rounded-md border border-code-muted/50 bg-code-bg px-2 py-1 text-sm text-code-text"
         >
-          {Object.keys(LABELS).filter((k) => !task || (taskSql ? k === 'sql' : k !== 'sql')).map((k) => <option key={k} value={k}>{LABELS[k]}</option>)}
+          {Object.keys(LABELS).filter((k) => !task || k === startLanguage).map((k) => <option key={k} value={k}>{LABELS[k]}</option>)}
         </select>
-        <button onClick={run} disabled={busy || !available} className="ml-auto inline-flex h-8 items-center gap-1.5 rounded-md bg-code-accent px-3 text-sm font-semibold text-[#062B27] hover:brightness-110 disabled:opacity-50">
+        <span role="status" className="ml-auto text-xs text-code-muted">{draft.note}</span>
+        <button onClick={run} disabled={busy || !available} className="inline-flex h-8 items-center gap-1.5 rounded-md bg-code-accent px-3 text-sm font-semibold text-[#062B27] hover:brightness-110 disabled:opacity-50">
           <Play aria-hidden="true" className="size-3.5" />{busy ? 'Running…' : 'Run'}
         </button>
         {task && <button onClick={submit} disabled={submitting} className={`${btn} h-8`}>{submitting ? 'Submitting…' : 'Submit'}</button>}
@@ -98,7 +103,7 @@ export default function PracticePanel({ task = null, lesson = null, onContext = 
         aria-label={`${LABELS[language]} editor`}
         spellCheck={false}
         value={sources[language]}
-        onChange={(e) => setSources({ ...sources, [language]: e.target.value })}
+        onChange={(e) => { setSources({ ...sources, [language]: e.target.value }); draft.edit(e.target.value); }}
         className="min-h-0 flex-1 resize-none bg-code-bg p-4 font-mono text-sm leading-6 text-code-text outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-code-accent"
       />
       {!isSql && (
