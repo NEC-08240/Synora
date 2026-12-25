@@ -106,7 +106,7 @@ function LessonForm({ topicId, lessonId, order, onSaved, onClose }) {
   };
 
   return (
-    <Panel id="h-editor" title={lessonId ? 'Edit lesson' : 'New lesson'} action={<Button variant="ghost" size="sm" onClick={onClose}>Close</Button>}>
+    <Panel id="h-editor" className="mt-6" title={lessonId ? 'Edit lesson' : 'New lesson'} action={<Button variant="ghost" size="sm" onClick={onClose}>Close</Button>}>
       <div className="space-y-4 px-5 py-4">
         {form && (
           <form className="space-y-3" onSubmit={submit}>
