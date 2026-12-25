@@ -14,7 +14,7 @@ One entry point for the three role guides, mapped to the screens in `docs/ui-des
 
 ## Planned, not available
 
-- Voice for the AI tutor is planned. The tutor answers in text only.
+- The tutor answers typed questions in text, and the **Mic** button lets you talk to it. Typed questions include the code in your editor and the last run error. Questions and voice are sent to Google Gemini.
 
 ## Screenshots
 

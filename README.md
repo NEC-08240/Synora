@@ -33,15 +33,17 @@ Learn → Interact → Practice → Assess → Analyse → Recommend
 
 ## Module Status
 
-Status as of 2026-11-30, checked against the repository (routes, pages, tests). Weekly progress is in [docs/process/weekly-log.md](docs/process/weekly-log.md).
+Status as of 2026-12-25. Weekly progress is in [docs/process/weekly-log.md](docs/process/weekly-log.md).
 
 | # | Module | Status | Evidence |
 |---|---|---|---|
-| 1 | Interactive Learning & Conversational AI | Done (text tutor); voice Not started | `backend/src/ai/relay.js`, `backend/src/ai/sessions.js`, `frontend/src/components/TutorPanel.jsx`, `frontend/src/pages/Workspace.jsx`, `backend/test/ai.test.js`, `backend/test/ai-sessions.test.js` |
-| 2 | Practical Learning & Simulation | In progress (SQL sandbox Done; C/C++ live execution not yet verified) | `backend/src/practice/sql.js`, `backend/src/practice/code.js`, `backend/src/practice/routes.js`, `frontend/src/components/PracticePanel.jsx`, `backend/test/sandbox.test.js`, `backend/test/practice.test.js` |
-| 3 | Assessment & Assignment | In progress (backend Done; screens Not started) | `backend/src/assessment/activities.js`, `backend/src/assessment/submissions.js`, `backend/src/assessment/review.js`, `backend/src/assessment/grader.js`, `backend/test/assessment-e2e.test.js` |
-| 4 | Faculty & Course Management | In progress (APIs Done; authoring screens Not started) | `backend/src/routes/content.js`, `backend/src/routes/batches.js`, `backend/src/routes/assignments.js`, `frontend/src/pages/Manage.jsx` (read-only subject list) |
-| 5 | Learning Analytics & Rule-Based Recommendations | In progress | Backend done (`backend/src/analytics/`: progress, R1-R3 recommendations, batch topic summary); Hub and Manage views not started |
+| 1 | Interactive Learning & Conversational AI | Done (text and voice tutor; typed questions see the editor code) | `backend/src/ai/relay.js`, `frontend/src/components/TutorPanel.jsx` |
+| 2 | Practical Learning & Simulation | Done (C, C++ and SQL practice) | `backend/src/practice/`, `frontend/src/components/PracticePanel.jsx` |
+| 3 | Assessment & Assignment | Done | `backend/src/assessment/`, `frontend/src/pages/Quiz.jsx` |
+| 4 | Faculty & Course Management | Done | `backend/src/routes/`, `frontend/src/pages/Authoring.jsx`, `frontend/src/pages/LessonAuthoring.jsx` |
+| 5 | Learning Analytics & Rule-Based Recommendations | Done | `backend/src/analytics/`, `frontend/src/pages/Analytics.jsx`, `frontend/src/pages/Progress.jsx` |
+
+Still to do: end-to-end rehearsal, load check, usability test. Future work: hints, guided exercises and debugging tasks.
 
 ## Technology Stack
 
@@ -116,6 +118,17 @@ Checks: `npm test` in `backend/` and `frontend/`, and `npm run smoke` in `fronte
 Project status and demo script: `docs/archive/project-history/november-report.md`.
 
 User guides (student, faculty, administrator) and the 10-minute defence demo script: [docs/user-guide/](docs/user-guide/student.md), [docs/demo-script.md](docs/demo-script.md).
+
+## Hosting on a laptop
+
+The app is served from one address by the backend, so no separate web server or cloud host is needed.
+
+1. Set up the database and `backend/.env` as above. Add `http://localhost:4000` and, for public access, the public address to `CORS_ORIGINS`; set `COOKIE_SECURE=true` and `TRUST_PROXY=1`.
+2. For C/C++, install Docker Engine inside WSL2 (Ubuntu) and create a Piston container named `piston`, bound to `127.0.0.1:2000` only (`docs/technical/practice-execution.md`).
+3. Start: `powershell -ExecutionPolicy Bypass -File scripts/start-local.ps1` (add `-Rebuild` after pulling changes), then open `http://localhost:4000`.
+4. Public link (optional): sign in to Tailscale and run `tailscale funnel 4000`. Turn it off with `tailscale funnel reset`. Do not commit the public address, and never expose the SQL Server or Piston ports.
+
+Both links depend on the same laptop. Localhost works without internet, except the AI tutor.
 
 ## Architecture and decisions
 

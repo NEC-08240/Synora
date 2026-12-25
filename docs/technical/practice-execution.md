@@ -32,7 +32,12 @@ they are the student's feedback, not a server fault. A full sandbox queue return
   (`PISTON_MAX_CONCURRENT_JOBS`) is a deployment setting, not changed here.
 - Local setup (Docker):
   ```bash
-  docker run -d --name piston -p 2000:2000 -v piston_packages:/piston/packages --privileged ghcr.io/engineer-man/piston
+  docker run -d --name piston --restart unless-stopped --privileged -p 127.0.0.1:2000:2000 \
+    -v piston_packages:/piston/packages --memory 768m --pids-limit 256 --cpus 2 \
+    -e PISTON_MAX_CONCURRENT_JOBS=2 -e PISTON_RUN_TIMEOUT=5000 -e PISTON_COMPILE_TIMEOUT=10000 \
+    -e PISTON_RUN_MEMORY_LIMIT=100663296 -e PISTON_COMPILE_MEMORY_LIMIT=201326592 \
+    -e PISTON_MAX_PROCESS_COUNT=32 -e PISTON_OUTPUT_MAX_SIZE=65536 \
+    ghcr.io/engineer-man/piston@sha256:2f66b7456189c4d713aa986d98eccd0b6ee16d26c7ec5f21b30e942756fd127a
   # then install the toolchains once:
   curl -X POST http://localhost:2000/api/v2/packages -H 'Content-Type: application/json' -d '{"language":"gcc","version":"10.2.0"}'
   ```
