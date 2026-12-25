@@ -76,6 +76,7 @@ export default function PracticePanel({ task = null, lesson = null }) {
         <select
           id="practice-language"
           value={language}
+          disabled={busy}
           onChange={(e) => { setLanguage(e.target.value); setResult(null); setError(''); }}
           className="rounded-md border border-code-muted/50 bg-code-bg px-2 py-1 text-sm text-code-text"
         >
