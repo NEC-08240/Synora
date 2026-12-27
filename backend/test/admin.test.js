@@ -145,3 +145,16 @@ test('an admin cannot deactivate their own account', async () => {
   const res = await api('PATCH', `/api/v1/users/${me.UserId}`, { cookie: admin, body: { status: 'Suspended' } });
   assert.equal(res.status, 400);
 });
+
+test('FR4.5: role changes only for another user with no coursework, allocations or content', async () => {
+  const tag = unique();
+  const { user } = (await api('POST', '/api/v1/users', { cookie: admin, body: { name: 'Mover', email: `mv-${tag}@synora.local`, password: 'Password123', role: 'Student' } })).body;
+  const patch = (id, body) => api('PATCH', `/api/v1/users/${id}`, { cookie: admin, body });
+  const moved = await patch(user.userId, { role: 'Faculty' });
+  assert.equal(moved.status, 200);
+  assert.equal(moved.body.user.role, 'Faculty');
+  const me = (await api('GET', '/api/v1/auth/me', { cookie: admin })).body.user;
+  assert.equal((await patch(me.userId, { role: 'Student' })).status, 400);
+  const busy = (await api('GET', '/api/v1/users', { cookie: admin })).body.users.find((u) => u.email === 'faculty@synora.local');
+  assert.equal((await patch(busy.userId, { role: 'Student' })).status, 400);
+});
