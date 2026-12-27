@@ -16,7 +16,7 @@ Synora enforces these limits on the server:
 - Administrators cannot author activities. The API returns "Only faculty can author activities."
 - Administrators cannot grade submissions. The API returns "Only faculty can grade submissions."
 
-The subject links on the Manage page open the authoring screens, but saving changes there fails for an administrator. Use a faculty account for authoring.
+The subject links on the Manage page open the topic, lesson and activity screens as read-only. Use a faculty account for authoring.
 
 ## 1. Sign in
 
