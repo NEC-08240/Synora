@@ -281,3 +281,17 @@ test('sentinel: hidden values never appear in any student response, error body o
   assert.ok(!seen.join('\n').includes(SENTINEL), 'hidden value in console output');
   assert.ok(!/isCorrect|explanation|expectedOutput|expectedResult|inputData|actualOutput/i.test(bodies.join('\n')));
 });
+
+test('an archived activity stays readable to a student who submitted to it, and takes no new attempt (FR3.3)', async () => {
+  const f = await createActivityFixture({ type: 'Assignment' });
+  const student = await login('student');
+  const submit = () => api('POST', `${base(f.activityId)}/submissions`, { cookie: student, body: { content: 'my answer' } });
+  assert.equal((await submit()).status, 201);
+  await query(`UPDATE dbo.Activities SET Status = N'Archived' WHERE ActivityId = @id`, { id: f.activityId });
+  assert.equal((await api('GET', base(f.activityId), { cookie: student })).status, 200);
+  const mine = await api('GET', `${base(f.activityId)}/submissions/mine`, { cookie: student });
+  assert.equal(mine.body[0].submittedContent, 'my answer');
+  const list = await api('GET', `/api/v1/topics/${f.topicId}/activities`, { cookie: student });
+  assert.ok(list.body.activities.some((a) => a.activityId === f.activityId));
+  assert.equal((await submit()).status, 404);
+});

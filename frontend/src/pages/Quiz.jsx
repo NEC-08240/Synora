@@ -21,7 +21,8 @@ function QuizTake({ activityId }) {
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState(null);
   const { user } = useAuth();
-  const tracked = user?.role === 'Student' && activity && activity.activityType !== 'Practice';
+  const closed = activity?.status === 'Archived';
+  const tracked = user?.role === 'Student' && activity && !closed && activity.activityType !== 'Practice';
   useTabSwitch(tracked ? activity.activityId : null);
 
   useEffect(() => {
@@ -50,7 +51,14 @@ function QuizTake({ activityId }) {
       {error && <p role="alert" className="alert">{error}</p>}
       {!activity && !error && <p role="status" className="text-muted-foreground">Loading quiz…</p>}
       {tracked && <p className="mb-4 text-xs text-muted-foreground">Leaving this tab is noted for your faculty. It does not change your score.</p>}
-      {activity && CODE_TYPES.includes(activity.activityType) && (result ? (
+      {closed && (
+        <section aria-labelledby="h-closed">
+          <h1 id="h-closed" className="text-3xl font-semibold">{activity.title}</h1>
+          {activity.instructions && <p className="mt-1 whitespace-pre-wrap text-muted-foreground">{activity.instructions}</p>}
+          <p className="mt-3 text-sm">This activity is closed. Your attempts are below.</p>
+        </section>
+      )}
+      {activity && !closed && CODE_TYPES.includes(activity.activityType) && (result ? (
         <section className={card} aria-labelledby="h-done">
           <h1 id="h-done" className="text-2xl font-semibold">Submitted</h1>
           <p role="status" className="mt-2 text-muted-foreground">{resultSummary(result, activity.maxScore)}</p>
@@ -69,10 +77,10 @@ function QuizTake({ activityId }) {
         </section>
       ))}
       {activity && !CODE_TYPES.includes(activity.activityType) && !['Quiz', 'Assignment'].includes(activity.activityType) && <p className="text-muted-foreground">This activity cannot be submitted. Go back and open it from the topic's assessments.</p>}
-      {activity?.activityType === 'Assignment' && (
+      {!closed && activity?.activityType === 'Assignment' && (
         <AssignmentForm activity={activity} result={result} onResult={setResult} />
       )}
-      {activity?.activityType === 'Quiz' && (result ? (
+      {!closed && activity?.activityType === 'Quiz' && (result ? (
         <section className={card} aria-labelledby="h-done">
           <h1 id="h-done" className="text-2xl font-semibold">Submitted</h1>
           <p role="status" className="mt-2 text-muted-foreground">{resultSummary(result, activity.maxScore)}</p>
@@ -167,6 +175,12 @@ function Attempts({ activity, latest }) {
               Attempt {a.attemptNo} · {a.score != null ? `${a.score} / ${activity.maxScore}` : 'Waiting for grading'}
               <span className="font-normal text-muted-foreground"> · {new Date(a.submittedAt).toLocaleString()}</span>
             </p>
+            {activity.activityType !== 'Quiz' && a.submittedContent && (
+              <details className="mt-1">
+                <summary className="cursor-pointer text-primary">What you submitted</summary>
+                <pre tabIndex={0} className="mt-1 max-h-64 overflow-auto whitespace-pre-wrap rounded border border-border p-3 font-mono text-xs">{a.submittedContent}</pre>
+              </details>
+            )}
             {a.feedback && <p className="mt-1 whitespace-pre-wrap text-muted-foreground">Feedback: {a.feedback}</p>}
           </li>
         ))}

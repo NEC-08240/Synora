@@ -78,3 +78,13 @@ export async function assertCanReadSubmission(user, submission) {
   }
   await assertCanGradeSubmission(user, submission);
 }
+
+/** Reading only: a student keeps sight of an archived activity they submitted to, with its score and feedback (FR3.3, FR4.7). */
+export async function assertCanReviewActivity(user, activity) {
+  if (user.RoleName === ROLE.STUDENT && activity.Status === 'Archived') {
+    const mine = await queryOne('SELECT TOP 1 SubmissionId FROM dbo.Submissions WHERE ActivityId = @a AND StudentId = @s',
+      { a: activity.ActivityId, s: user.UserId });
+    if (mine) return assertCanReadActivity(user, { ...activity, Status: 'Published' });
+  }
+  return assertCanReadActivity(user, activity);
+}
