@@ -173,6 +173,20 @@ contentRouter.get('/topics/:id/lessons', async (req, res) => {
   res.json({ lessons: rows.map(lessonDto) });
 });
 
+// The lesson this student last opened and can still read, on any device (FR1.2).
+contentRouter.get('/lessons/last', requireRole(ROLE.STUDENT), async (req, res) => {
+  const row = await queryOne(
+    `SELECT TOP 1 a.LessonId FROM dbo.LearningActivity a
+       JOIN dbo.Lessons l ON l.LessonId = a.LessonId AND l.Status = N'Published'
+       JOIN dbo.Topics t ON t.TopicId = l.TopicId AND t.Status = N'Published'
+      WHERE a.StudentId = @sid AND a.EventType = N'LessonViewed'
+        AND EXISTS (SELECT 1 FROM dbo.FacultyAssignments f WHERE f.SubjectId = t.SubjectId AND f.BatchId = @batchId)
+      ORDER BY a.OccurredAt DESC, a.EventId DESC`,
+    { sid: req.user.UserId, batchId: req.user.BatchId ?? -1 },
+  );
+  res.json({ lessonId: row?.LessonId ?? null });
+});
+
 contentRouter.get('/lessons/:id', async (req, res) => {
   const lessonId = idParam(req.params.id, 'lesson id');
   const lesson = await loadLesson(lessonId);

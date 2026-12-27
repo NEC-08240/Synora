@@ -6,8 +6,8 @@ import Shell, { card } from '../components/Shell.jsx';
 import Bar from '../components/Bar.jsx';
 import { ArrowRight, ClipboardCheck, Mic, Play } from 'lucide-react';
 import Orb from '../components/Orb.jsx';
-import { lastLessonKey, parseLessonId } from '../uiState.js';
 import { useAuth } from '../auth.jsx';
+import { api } from '../api.js';
 import { loadMyProgress, loadMyRecommendations, overallPct, pctText, recommendationLink, ruleLabel, topRecommendations } from '../progress.js';
 
 /** SCR-02 Student dashboard: one screen of status and next steps. Course content lives on /learn/courses. */
@@ -17,9 +17,12 @@ export default function Hub() {
   const [error, setError] = useState('');
   const [progress, setProgress] = useState(null);
   const [progressFailed, setProgressFailed] = useState(false);
+  const [last, setLast] = useState(null);
 
   useEffect(() => {
     let ignore = false;
+    // On failure the card falls back to the first lesson.
+    api('GET', '/lessons/last').then((d) => { if (!ignore) setLast(d.lessonId); }, () => {});
     loadMyProgress().then((d) => { if (!ignore) setProgress(d); }).catch(() => { if (!ignore) setProgressFailed(true); });
     loadSubjects().then((s) => { if (!ignore) setSubjects(s); }).catch((e) => { if (!ignore) setError(e.message); });
     return () => { ignore = true; };
@@ -27,8 +30,6 @@ export default function Hub() {
 
   const firstName = user?.name?.split(' ')[0] ?? '';
   const course = useFirstCourse(subjects?.[0]?.subjectId);
-  let last = null;
-  try { last = parseLessonId(localStorage.getItem(lastLessonKey(user?.userId))); } catch { /* storage off */ }
 
   return (
     <Shell title="Dashboard">

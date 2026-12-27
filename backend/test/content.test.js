@@ -42,6 +42,8 @@ test('viewing a lesson returns its content and records a LessonViewed event for 
   assert.equal(lesson.status, 200);
   assert.ok(lesson.body.lesson.contentBody.length > 0);
   assert.ok(Array.isArray(lesson.body.lesson.resources));
+  // FR1.2: resume follows the account, not the browser.
+  assert.equal((await api('GET', '/api/v1/lessons/last', { cookie: student })).body.lessonId, lessons[0].lessonId);
 
   await api('GET', `/api/v1/lessons/${lessons[0].lessonId}`, { cookie: faculty });
 

@@ -7,6 +7,7 @@ Student (in an allocated batch), Faculty (assigned), Other (faculty with no assi
 | Route | Student | Faculty | Other | Admin | Anon |
 |---|---|---|---|---|---|
 | GET /subjects/:id/topics, GET /lessons/:id, GET /activities/:id, GET /submissions/:id | 200 | 200 | 404 | 200 | 401 |
+| GET /lessons/last (student only) | 200 | 403 | 403 | 403 | 401 |
 | GET missing /lessons, /activities, /submissions | 404 | 404 | 404 | 404 | 401 |
 | POST /subjects/:id/topics (admin does not author) | 403 | 400 | 404 | 403 | 401 |
 | PATCH /lessons/:id (admin does not author) | 403 | 200 | 404 | 403 | 401 |

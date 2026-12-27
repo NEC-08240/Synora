@@ -6,8 +6,6 @@ import Shell from '../components/Shell.jsx';
 import PracticePanel from '../components/PracticePanel.jsx';
 import TutorPanel from '../components/TutorPanel.jsx';
 import { renderLessonMarkdown } from '../lessonMarkdown.js';
-import { useAuth } from '../auth.jsx';
-import { lastLessonKey } from '../uiState.js';
 
 const TABS = ['Theory', 'Objectives', 'Resources'];
 const PANES = ['Lesson', 'Practice', 'Tutor'];
@@ -65,7 +63,6 @@ function WorkspaceLesson({ lessonId }) {
   // The hub's "Talk to Synora" opens a lesson with the tutor pane up and focused.
   const openTutor = useLocation().state?.tutor === true;
   const [pane, setPane] = useState(openTutor ? 'Tutor' : 'Lesson');
-  const { user } = useAuth();
 
   useEffect(() => {
     let ignore = false;
@@ -73,11 +70,10 @@ function WorkspaceLesson({ lessonId }) {
       .then((d) => {
         if (ignore) return;
         setLesson(d.lesson);
-        try { localStorage.setItem(lastLessonKey(user?.userId), String(d.lesson.lessonId)); } catch { /* storage off: the hub falls back to the first lesson */ }
       })
       .catch((e) => { if (!ignore) setError(e.status === 404 ? 'This lesson is not available. Go back to the hub and pick another.' : e.message); });
     return () => { ignore = true; };
-  }, [lessonId, user?.userId]);
+  }, [lessonId]);
 
   if (error) {
     return (
