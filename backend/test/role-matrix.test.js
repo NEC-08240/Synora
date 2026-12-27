@@ -50,6 +50,7 @@ const MATRIX = [
   ['GET', (i) => `/subjects/${i.subjectId}/topics`, [200, 200, 404, 200, 401]],
   ['GET', (i) => `/lessons/${i.lessonId}`, [200, 200, 404, 200, 401]],
   ['GET', () => `/lessons/${MISSING}`, [404, 404, 404, 404, 401]],
+  ['GET', () => '/lessons/last', [200, 403, 403, 403, 401]],
   // content: authoring
   ['POST', (i) => `/subjects/${i.subjectId}/topics`, [403, 400, 404, 403, 401]],
   ['PATCH', (i) => `/lessons/${i.lessonId}`, [403, 200, 404, 403, 401]],
