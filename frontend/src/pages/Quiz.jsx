@@ -76,6 +76,7 @@ function QuizTake({ activityId }) {
         <section className={card} aria-labelledby="h-done">
           <h1 id="h-done" className="text-2xl font-semibold">Submitted</h1>
           <p role="status" className="mt-2 text-muted-foreground">{resultSummary(result, activity.maxScore)}</p>
+          <button className={`${btn} mt-4`} onClick={() => setResult(null)}>Try again</button>
         </section>
       ) : (
         <form onSubmit={submit} className="space-y-4">
