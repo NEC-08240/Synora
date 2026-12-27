@@ -64,3 +64,14 @@ test('parses * bullets and numbered lists', () => {
     { type: 'ol', items: ['one', 'two'] },
   ]);
 });
+
+test('parses pipe tables and images, and leaves unsafe image URLs as text', () => {
+  assert.deepEqual(parseLessonMarkdown('| a | b |\n|---|:-:|\n| 1 | 2 |\nafter'), [
+    { type: 'table', head: ['a', 'b'], rows: [['1', '2']] },
+    { type: 'p', text: 'after' },
+  ]);
+  assert.deepEqual(parseLessonMarkdown('![Stack](https://example.com/s.png)'), [{ type: 'img', alt: 'Stack', src: 'https://example.com/s.png' }]);
+  for (const url of ['javascript:alert(1)', 'data:image/png;base64,AA', '//evil.example/x.png']) {
+    assert.equal(parseLessonMarkdown(`![x](${url})`)[0].type, 'p', url);
+  }
+});
