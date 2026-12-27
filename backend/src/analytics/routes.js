@@ -64,6 +64,30 @@ analyticsRouter.get('/analytics/batches/:id/topics', requireRole(ROLE.FACULTY, R
   })));
 });
 
+// Per-student view of the same data (FR4.4, FR5.5), limited to the same subjects as /topics.
+analyticsRouter.get('/analytics/batches/:id/students', requireRole(ROLE.FACULTY, ROLE.ADMIN), async (req, res) => {
+  const batchId = idParam(req.params.id);
+  const facultyId = req.user.RoleName === ROLE.FACULTY ? req.user.UserId : null;
+  const scope = `FROM dbo.FacultyAssignments fa WHERE fa.BatchId = @b AND (@f IS NULL OR fa.FacultyId = @f)`;
+  const p = { b: batchId, f: facultyId, role: ROLE.STUDENT };
+  if (!(await queryOne(`SELECT 1 AS ok ${scope}`, p))) throw notFound('Batch not found');
+  const rows = await query(
+    `SELECT u.UserId, u.Name,
+            (SELECT AVG(sp.AggregateScorePct) FROM dbo.StudentProgress sp JOIN dbo.Topics t ON t.TopicId = sp.TopicId
+              WHERE sp.StudentId = u.UserId AND t.Status = N'Published' AND t.SubjectId IN (SELECT fa.SubjectId ${scope})) AS AvgScorePct,
+            (SELECT COUNT(*) FROM dbo.Submissions s JOIN dbo.Activities a ON a.ActivityId = s.ActivityId JOIN dbo.Topics t ON t.TopicId = a.TopicId
+              WHERE s.StudentId = u.UserId AND t.SubjectId IN (SELECT fa.SubjectId ${scope})) AS SubmissionCount
+       FROM dbo.Users u JOIN dbo.Roles r ON r.RoleId = u.RoleId
+      WHERE u.BatchId = @b AND r.RoleName = @role AND u.Status = N'Active'
+      ORDER BY u.Name`,
+    p,
+  );
+  res.json(rows.map((r) => ({
+    studentId: r.UserId, name: r.Name, submissionCount: r.SubmissionCount,
+    avgScorePct: r.AvgScorePct == null ? null : Math.round(r.AvgScorePct * 100) / 100,
+  })));
+});
+
 // Same access as /topics: faculty only for batches they are assigned to (else 404), admin any allocated batch. Read-only.
 analyticsRouter.get('/analytics/batches/:id/alerts', requireRole(ROLE.FACULTY, ROLE.ADMIN), async (req, res) => {
   const batchId = idParam(req.params.id);
