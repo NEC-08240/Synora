@@ -61,7 +61,7 @@ export default function PracticePanel({ task = null, lesson = null, onContext = 
     try {
       const source = sources[language];
       setResult(isSql
-        ? await api('POST', '/execute/sql', { sql: source })
+        ? await api('POST', '/execute/sql', { sql: source, setupScript: task?.activity.sqlSpec?.setupScript })
         : await api('POST', '/execute/code', { language, source, stdin }));
     } catch (e) {
       setError(runErrorMessage(e));
