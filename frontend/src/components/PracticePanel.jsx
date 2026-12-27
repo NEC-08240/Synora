@@ -61,7 +61,7 @@ export default function PracticePanel({ task = null, lesson = null, onContext = 
     try {
       const source = sources[language];
       setResult(isSql
-        ? await api('POST', '/execute/sql', { sql: source, setupScript: task?.activity.sqlSpec?.setupScript })
+        ? await api('POST', '/execute/sql', { sql: source, setupScript: task ? task.activity.sqlSpec?.setupScript : lesson.starter?.setup })
         : await api('POST', '/execute/code', { language, source, stdin }));
     } catch (e) {
       setError(runErrorMessage(e));
@@ -117,7 +117,7 @@ export default function PracticePanel({ task = null, lesson = null, onContext = 
       )}
       <div className="h-2/5 overflow-auto border-t border-code-muted/30 bg-code-bg p-3 font-mono text-xs text-code-text" aria-live="polite">
         {error && <p role="alert" className="alert">{error}</p>}
-        {!error && !result && <p className="text-code-muted">Press Run to compile and run the code above. Output appears here.</p>}
+        {!error && !result && <p className="text-code-muted">Press Run to {isSql ? 'run the query' : 'compile and run the code'} above. Output appears here.</p>}
         {result && (isSql ? <SqlResult r={result} /> : <CodeResult r={result} />)}
       </div>
     </section>
