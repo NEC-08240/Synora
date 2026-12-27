@@ -89,13 +89,13 @@ test('assertCanReadActivity: students need a Published activity under a Publishe
   await assertCanReadActivity(s, await loadActivity(ok.activityId));
 
   const draft = await createActivityFixture({ status: 'Draft' });
-  await assert.rejects(assertCanReadActivity(s, await loadActivity(draft.activityId)), { status: 403 });
+  await assert.rejects(assertCanReadActivity(s, await loadActivity(draft.activityId)), { status: 404 });
 
   const hiddenTopic = await createActivityFixture({ topicStatus: 'Draft' });
-  await assert.rejects(assertCanReadActivity(s, await loadActivity(hiddenTopic.activityId)), { status: 403 });
+  await assert.rejects(assertCanReadActivity(s, await loadActivity(hiddenTopic.activityId)), { status: 404 });
 
   const stranger = { UserId: 2_000_000_001, RoleName: 'Student', BatchId: -1 };
-  await assert.rejects(assertCanReadActivity(stranger, await loadActivity(ok.activityId)), { status: 403 });
+  await assert.rejects(assertCanReadActivity(stranger, await loadActivity(ok.activityId)), { status: 404 });
 });
 
 test('assertCanReadActivity: assigned faculty and admin may read drafts, unassigned faculty may not', async () => {
@@ -105,7 +105,7 @@ test('assertCanReadActivity: assigned faculty and admin may read drafts, unassig
   const activity = await loadActivity(draft.activityId);
   await assertCanReadActivity(f, activity);
   await assertCanReadActivity(a, activity);
-  await assert.rejects(assertCanReadActivity({ UserId: 2_000_000_002, RoleName: 'Faculty', BatchId: null }, activity), { status: 403 });
+  await assert.rejects(assertCanReadActivity({ UserId: 2_000_000_002, RoleName: 'Faculty', BatchId: null }, activity), { status: 404 });
 });
 
 test('loadActivity: unknown id is 404', async () => {
@@ -118,7 +118,7 @@ test('assertCanAuthorActivity (D1): faculty assigned in >=1 batch only; Admin an
   await assertCanAuthorActivity(f, subjectId);
   await assert.rejects(assertCanAuthorActivity(await demoUser('admin'), subjectId), { status: 403 });
   await assert.rejects(assertCanAuthorActivity(await demoUser('student'), subjectId), { status: 403 });
-  await assert.rejects(assertCanAuthorActivity({ UserId: 2_000_000_003, RoleName: 'Faculty', BatchId: null }, subjectId), { status: 403 });
+  await assert.rejects(assertCanAuthorActivity({ UserId: 2_000_000_003, RoleName: 'Faculty', BatchId: null }, subjectId), { status: 404 });
 });
 
 test('assertCanGradeSubmission: faculty assigned to the STUDENT batch for the subject; Admin read-only', async () => {
@@ -129,10 +129,10 @@ test('assertCanGradeSubmission: faculty assigned to the STUDENT batch for the su
   await assertCanGradeSubmission(f, submission);
   await assert.rejects(assertCanGradeSubmission(await demoUser('admin'), submission), { status: 403 });
   await assert.rejects(assertCanGradeSubmission(s, submission), { status: 403 });
-  await assert.rejects(assertCanGradeSubmission({ UserId: 2_000_000_004, RoleName: 'Faculty', BatchId: null }, submission), { status: 403 });
+  await assert.rejects(assertCanGradeSubmission({ UserId: 2_000_000_004, RoleName: 'Faculty', BatchId: null }, submission), { status: 404 });
 });
 
-test('assertCanReadSubmission: owner student, batch faculty and admin; other students 403', async () => {
+test('assertCanReadSubmission: owner student, batch faculty and admin; other students 404', async () => {
   const f = await demoUser('faculty');
   const a = await demoUser('admin');
   const s = await demoUser('student');
@@ -141,8 +141,8 @@ test('assertCanReadSubmission: owner student, batch faculty and admin; other stu
   await assertCanReadSubmission(s, submission);
   await assertCanReadSubmission(f, submission);
   await assertCanReadSubmission(a, submission);
-  await assert.rejects(assertCanReadSubmission({ UserId: s.UserId + 1_000_000, RoleName: 'Student', BatchId: s.BatchId }, submission), { status: 403 });
-  await assert.rejects(assertCanReadSubmission({ UserId: 2_000_000_005, RoleName: 'Faculty', BatchId: null }, submission), { status: 403 });
+  await assert.rejects(assertCanReadSubmission({ UserId: s.UserId + 1_000_000, RoleName: 'Student', BatchId: s.BatchId }, submission), { status: 404 });
+  await assert.rejects(assertCanReadSubmission({ UserId: 2_000_000_005, RoleName: 'Faculty', BatchId: null }, submission), { status: 404 });
 });
 
 test('assertStudent rejects every other role', async () => {

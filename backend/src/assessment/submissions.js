@@ -194,13 +194,7 @@ submissionsRouter.get('/activities/:id/submissions/mine', async (req, res) => {
 submissionsRouter.get('/submissions/:id', async (req, res) => {
   const row = await queryOne(`${SUBMISSION_SELECT} WHERE s.SubmissionId = @id`, { id: idParam(req.params.id) });
   if (!row) throw notFound('Submission not found');
-  try {
-    await assertCanReadSubmission(req.user, row);
-  } catch (err) {
-    // students must not be able to tell "not yours" from "does not exist"
-    if (req.user.RoleName === 'Student' && err.status === 403) throw notFound('Submission not found');
-    throw err;
-  }
+  await assertCanReadSubmission(req.user, row);
   if (req.user.RoleName === 'Student') return res.json(studentRow(row));
   const names = await queryOne(
     `SELECT u.Name AS StudentName, a.Title AS ActivityTitle, a.ActivityType, a.MaxScore

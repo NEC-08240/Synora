@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { query, queryOne } from '../db.js';
 import { HttpError, badRequest, forbidden } from '../http.js';
 import { idParam } from '../validate.js';
-import { assertCanGradeSubmission, assertCanReadActivity, assertCanReadSubmission, loadActivity } from './access.js';
+import { assertCanGradeSubmission, assertFacultyGrader, assertCanReadActivity, assertCanReadSubmission, loadActivity } from './access.js';
 import { resultFaculty, submissionFaculty } from './project.js';
 import { refreshAfterGrade } from '../analytics/service.js';
 
@@ -88,6 +88,7 @@ reviewRouter.get('/grading-queue', async (req, res) => {
 });
 
 reviewRouter.patch('/submissions/:id/grade', async (req, res) => {
+  assertFacultyGrader(req.user);
   const id = idParam(req.params.id);
   const submission = await loadSubmission(id);
   await assertCanGradeSubmission(req.user, submission);

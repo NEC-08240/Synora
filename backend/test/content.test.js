@@ -116,7 +116,7 @@ test('authoring authorisation: students are refused, faculty need an allocation'
   });
   const otherLogin = await api('POST', '/api/v1/auth/login', { body: { email: other.body.user.email, password: 'Password123' } });
   const res = await api('POST', '/api/v1/subjects/1/topics', { cookie: otherLogin.cookie, body: { title: 'x', orderIndex: 99 } });
-  assert.equal(res.status, 403);
+  assert.equal(res.status, 404);
   assert.deepEqual((await api('GET', '/api/v1/subjects', { cookie: otherLogin.cookie })).body.subjects, []);
 });
 
@@ -126,7 +126,10 @@ test('a student with no batch sees no subjects and cannot read topics', async ()
   await api('POST', '/api/v1/users', { cookie: admin, body: { name: 'No Batch', email, password: 'Password123', role: 'Student' } });
   const cookie = (await api('POST', '/api/v1/auth/login', { body: { email, password: 'Password123' } })).cookie;
   assert.deepEqual((await api('GET', '/api/v1/subjects', { cookie })).body.subjects, []);
-  assert.equal((await api('GET', '/api/v1/subjects/1/topics', { cookie })).status, 403);
+  const foreign = await api('GET', '/api/v1/subjects/1/topics', { cookie });
+  const missing = await api('GET', '/api/v1/subjects/2000000000/topics', { cookie });
+  assert.equal(foreign.status, 404);
+  assert.deepEqual(foreign.body, missing.body, 'not yours must look exactly like not there (#91)');
 });
 
 test('shared subject: faculty may author only when assigned in every batch that has the subject', async () => {
@@ -143,7 +146,7 @@ test('shared subject: faculty may author only when assigned in every batch that 
   const assign = (batchId, f) => api('POST', '/api/v1/assignments', { cookie: admin, body: { batchId, subjectId: subject.subjectId, facultyId: f.id } });
   const author = (cookie, orderIndex = 1) => api('POST', `/api/v1/subjects/${subject.subjectId}/topics`, { cookie, body: { title: 't', orderIndex } });
 
-  assert.equal((await author(f1.cookie)).status, 403, 'unassigned faculty refused');
+  assert.equal((await author(f1.cookie)).status, 404, 'unassigned faculty refused');
   await assign(b1.batchId, f1);
   assert.equal((await author(f1.cookie)).status, 201, 'assigned in the only batch: allowed');
   await assign(b2.batchId, f2);

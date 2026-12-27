@@ -82,7 +82,7 @@ test('draft: rejects Quiz, oversize, non-string, non-students, unpublished and u
     assert.equal((await api('GET', `${base(coding.activityId)}/draft`, { cookie })).status, 403);
     assert.equal((await api('PUT', `${base(coding.activityId)}/draft`, { cookie, body: { content: 'x' } })).status, 403);
   }
-  assert.equal((await api('GET', `${base(draftAct.activityId)}/draft`, { cookie: student })).status, 403);
+  assert.equal((await api('GET', `${base(draftAct.activityId)}/draft`, { cookie: student })).status, 404);
   assert.equal((await api('GET', `${base(2_000_000_000)}/draft`, { cookie: student })).status, 404);
   assert.equal((await api('GET', `${base('abc')}/draft`, { cookie: student })).status, 400);
 });
@@ -186,7 +186,7 @@ test('assignment: stored Submitted with NULL score, no grader; practice and non-
   assert.equal((await api('POST', `${base(p.activityId)}/submissions`, { cookie: student, body: { content: 'x' } })).status, 400);
   for (const cookie of [faculty, admin]) assert.equal((await api('POST', url, { cookie, body: { content: 'x' } })).status, 403);
   const hidden = await createActivityFixture({ type: 'Assignment', status: 'Draft' });
-  assert.equal((await api('POST', `${base(hidden.activityId)}/submissions`, { cookie: student, body: { content: 'x' } })).status, 403);
+  assert.equal((await api('POST', `${base(hidden.activityId)}/submissions`, { cookie: student, body: { content: 'x' } })).status, 404);
   assert.equal((await api('POST', `${base(2_000_000_000)}/submissions`, { cookie: student, body: { content: 'x' } })).status, 404);
 });
 
@@ -239,7 +239,7 @@ test('events: TabSwitch only, 1 per 5s per student+activity (excess silently 204
   assert.equal((await api('POST', url, { cookie: student, body: {} })).status, 400);
   assert.equal((await api('POST', url, { cookie: faculty, body: { eventType: 'TabSwitch' } })).status, 403);
   const draft = await createActivityFixture({ type: 'Coding', status: 'Draft' });
-  assert.equal((await api('POST', `${base(draft.activityId)}/events`, { cookie: student, body: { eventType: 'TabSwitch' } })).status, 403);
+  assert.equal((await api('POST', `${base(draft.activityId)}/events`, { cookie: student, body: { eventType: 'TabSwitch' } })).status, 404);
   const other = await createActivityFixture({ type: 'Coding' });
   assert.equal((await api('POST', `${base(other.activityId)}/events`, { cookie: student, body: { eventType: 'TabSwitch' } })).status, 201, 'limit is per activity');
 });

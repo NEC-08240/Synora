@@ -5,7 +5,7 @@ import { badRequest, conflict, notFound, serviceUnavailable } from '../http.js';
 import { idParam, validate } from '../validate.js';
 import { config } from '../config.js';
 import { findForbiddenStatement, isSqlSandboxAvailable, runSql } from '../practice/sql.js';
-import { assertCanAuthorActivity, assertCanReadActivity, loadActivity } from './access.js';
+import { assertCanAuthorActivity, assertFacultyAuthor, assertCanReadActivity, loadActivity } from './access.js';
 import { activityFaculty, activityStudent } from './project.js';
 import { codingLanguage } from './grader.js';
 
@@ -91,6 +91,7 @@ async function withEditLock(activityId, fn) {
 }
 
 async function loadForAuthoring(req) {
+  assertFacultyAuthor(req.user);
   const activity = await loadActivity(idParam(req.params.id));
   await assertCanAuthorActivity(req.user, activity.SubjectId);
   return activity;
@@ -100,7 +101,7 @@ async function loadForAuthoring(req) {
 
 activitiesRouter.get('/topics/:topicId/activities', async (req, res) => {
   const topic = await loadTopic(idParam(req.params.topicId, 'topicId'));
-  await assertCanReadActivity(req.user, { Status: 'Published', TopicStatus: topic.Status, SubjectId: topic.SubjectId });
+  await assertCanReadActivity(req.user, { Status: 'Published', TopicStatus: topic.Status, SubjectId: topic.SubjectId }, 'Topic');
   const student = isStudent(req.user);
   const rows = await query(
     `SELECT * FROM dbo.Activities WHERE TopicId = @topicId ${student ? "AND Status = N'Published'" : ''} ORDER BY ActivityId`,
@@ -115,8 +116,9 @@ activitiesRouter.get('/topics/:topicId/activities', async (req, res) => {
 });
 
 activitiesRouter.post('/topics/:topicId/activities', async (req, res) => {
+  assertFacultyAuthor(req.user);
   const topic = await loadTopic(idParam(req.params.topicId, 'topicId'));
-  await assertCanAuthorActivity(req.user, topic.SubjectId);
+  await assertCanAuthorActivity(req.user, topic.SubjectId, 'Topic');
   const b = validate(req.body, {
     activityType: { type: 'enum', values: TYPES, required: true },
     title: { type: 'string', required: true, max: 150 },

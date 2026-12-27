@@ -30,8 +30,8 @@ Roles: Student / Faculty / Administrator. Administrator is **read-only** on asse
 All routes sit behind `requireAuth`. Access decisions live in **one module** `backend/src/assessment/access.js` (foundation task) exporting:
 
 - `assertCanReadActivity(user, activity)` — Student: Published activity under a **Published Topic** (`Topics.Status`, schema.sql:107) whose Subject is allocated to the student's batch (via `FacultyAssignments`, same rule as `assertCanReadSubject` in content.js); Faculty: assigned to that subject in ≥1 batch; Admin: any (read-only).
-- `assertCanAuthorActivity(user, subjectId, activity?)` — **the only place the authoring rule (§10-D1, decided: Option A) is implemented.** Returns/throws 403.
-- `assertCanGradeSubmission(user, submission)` — Faculty assigned (FacultyAssignments) to the **student's batch** for the activity's subject. Admin → 403 (read-only). Batch-level scope, unlike authoring.
+- `assertCanAuthorActivity(user, subjectId, activity?)` — **the only place the authoring rule (§10-D1, decided: Option A) is implemented.** Throws 403 for a non-faculty role, 404 for a subject that is not theirs.
+- `assertCanGradeSubmission(user, submission)` — Faculty assigned (FacultyAssignments) to the **student's batch** for the activity's subject. Admin → 403 (read-only), unassigned faculty → 404. Batch-level scope, unlike authoring.
 - `assertStudent(user)` for student endpoints.
 
 content.js `assert*` helpers are not exported today; foundation task exports/reuses them rather than copying.

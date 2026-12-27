@@ -121,14 +121,14 @@ test('publish, edit lock, no reverse transitions, student projection and sentine
   assert.equal(fac.status, 200);
   assert.ok(JSON.stringify(fac.body).includes(SENTINEL));
   assert.equal((await pub('Archived')).status, 200);
-  assert.equal((await api('GET', `/api/v1/activities/${id}`, { cookie: student })).status, 403);
+  assert.equal((await api('GET', `/api/v1/activities/${id}`, { cookie: student })).status, 404);
   assert.equal((await pub('Published')).status, 409);
 });
 
 test('draft activities are hidden from students; lock once submissions exist', async () => {
   const { topicId } = await draftFixture();
   const id = (await create(topicId, base({ activityType: 'Assignment' }))).body.activity.activityId;
-  assert.equal((await api('GET', `/api/v1/activities/${id}`, { cookie: student })).status, 403);
+  assert.equal((await api('GET', `/api/v1/activities/${id}`, { cookie: student })).status, 404);
   const list = await api('GET', `/api/v1/topics/${topicId}/activities`, { cookie: student });
   assert.equal(list.body.activities.length, 0);
   const fl = await api('GET', `/api/v1/topics/${topicId}/activities`, { cookie: faculty });
