@@ -64,6 +64,8 @@ function LessonForm({ topicId, lessonId, order, onSaved, onClose }) {
   const [resources, setResources] = useState([]);
   const [message, setMessage] = useState({ text: '', error: '' });
   const [busy, setBusy] = useState(false);
+  const [dirty, setDirty] = useState(false);
+  const close = () => { if (!dirty || window.confirm('Close without saving your changes?')) onClose(); };
 
   useEffect(() => {
     if (!lessonId || form) return;
@@ -88,11 +90,15 @@ function LessonForm({ topicId, lessonId, order, onSaved, onClose }) {
       setBusy(false);
     }
   };
-  const set = (name) => (e) => setForm({ ...form, [name]: e.target.value });
+  const set = (name) => (e) => { setDirty(true); setForm({ ...form, [name]: e.target.value }); };
 
   const submit = (e) => {
     e.preventDefault();
-    run(async () => onSaved(await saveLesson({ topicId, lessonId }, { ...form, ...(!lessonId && { orderIndex: order }) })), 'Saved.');
+    run(async () => {
+      const saved = await saveLesson({ topicId, lessonId }, { ...form, ...(!lessonId && { orderIndex: order }) });
+      setDirty(false);
+      onSaved(saved);
+    }, 'Saved.');
   };
   const attach = (e) => {
     e.preventDefault();
@@ -106,7 +112,7 @@ function LessonForm({ topicId, lessonId, order, onSaved, onClose }) {
   };
 
   return (
-    <Panel id="h-editor" className="mt-6" title={lessonId ? 'Edit lesson' : 'New lesson'} action={<Button variant="ghost" size="sm" onClick={onClose}>Close</Button>}>
+    <Panel id="h-editor" className="mt-6" title={lessonId ? 'Edit lesson' : 'New lesson'} action={<Button variant="ghost" size="sm" onClick={close}>Close</Button>}>
       <div className="space-y-4 px-5 py-4">
         {form && (
           <form className="space-y-3" onSubmit={submit}>

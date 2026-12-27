@@ -131,6 +131,7 @@ export function AdminUsers() {
   }
   const toggle = (u) => run(`Updating ${u.name}…`, async () => {
     const next = u.status === 'Active' ? 'Suspended' : 'Active';
+    if (next === 'Suspended' && !window.confirm(`Deactivate ${u.name}? They are signed out at once.`)) return;
     const updated = await setUserStatus(u.userId, next);
     setData([users.map((x) => (x.userId === u.userId ? { ...x, status: updated.status } : x)), batches]);
     return `${u.name} is now ${updated.status}.`;
@@ -206,6 +207,7 @@ export function AdminBatches() {
     if (ok) setOpen(false);
   }
   const toggle = (b) => run(`Updating ${b.name}…`, async () => {
+    if (b.status === 'Active' && !window.confirm(`Archive the batch ${b.name}?`)) return;
     const updated = await setBatchStatus(b.batchId, b.status === 'Active' ? 'Archived' : 'Active');
     setData([batches.map((x) => (x.batchId === b.batchId ? { ...x, status: updated.status } : x))]);
     return `${b.name} is now ${updated.status}.`;
@@ -272,6 +274,7 @@ export function AdminAssignments() {
     if (ok) setOpen(false);
   }
   const remove = (a) => run('Removing…', async () => {
+    if (!window.confirm(`Remove ${a.facultyName} from ${a.subjectTitle} for ${a.batchName}?`)) return;
     await deleteAssignment(a.assignmentId);
     setData([assignments.filter((x) => x.assignmentId !== a.assignmentId), batches, subjects, users]);
     return 'Assignment removed.';

@@ -69,6 +69,10 @@ usersRouter.patch('/:id', async (req, res) => {
   checkPassword(body.password);
   const existing = await queryOne(`${SELECT_USER} WHERE u.UserId = @id`, { id });
   if (!existing) throw notFound('User not found');
+  // Suspending yourself locks you out at once, possibly with no other admin to undo it.
+  if (req.body.status && req.body.status !== 'Active' && Number(req.params.id) === req.user.UserId) {
+    throw badRequest('You cannot deactivate your own account');
+  }
   if (body.batchId && existing.RoleName !== ROLE.STUDENT) {
     throw badRequest('Validation failed', { batchId: 'only students can belong to a batch' });
   }

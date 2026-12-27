@@ -1,7 +1,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { queryOne } from '../src/db.js';
-import { api, login, startServer, stopServer, unique } from './helpers.js';
+import { api, login, startServer, stopServer, unique, demoUser } from './helpers.js';
 
 let admin;
 before(async () => {
@@ -136,4 +136,10 @@ test('faculty list only the batches they are allocated to', async () => {
   const signedIn = await api('POST', '/api/v1/auth/login', { body: { email, password: 'Password123' } });
   const seen = await api('GET', '/api/v1/batches', { cookie: signedIn.cookie });
   assert.deepEqual(seen.body.batches.map((b) => b.batchId), [batch.batchId]);
+});
+
+test('an admin cannot deactivate their own account', async () => {
+  const me = await demoUser('admin');
+  const res = await api('PATCH', `/api/v1/users/${me.UserId}`, { cookie: admin, body: { status: 'Suspended' } });
+  assert.equal(res.status, 400);
 });
