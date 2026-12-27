@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { loadUsers, createUser, setUserStatus, loadBatches, createBatch, setBatchStatus, loadAssignments, createAssignment, deleteAssignment, validateUser, validateBatch, toUserBody } from '../src/admin.js';
+import { loadUsers, createUser, setUserStatus, loadBatches, createBatch, setBatchStatus, loadAssignments, createAssignment, deleteAssignment, validateUser, validateBatch, toUserBody, toUserEdit } from '../src/admin.js';
 
 const reply = (status, body) => {
   const calls = [];
@@ -60,4 +60,9 @@ test('toUserBody trims, drops empty batch, and keeps batch for students only', (
 test('validateBatch requires name and year within limits', () => {
   assert.deepEqual(validateBatch({ name: 'B1', academicYear: '2026-27' }), {});
   assert.deepEqual(Object.keys(validateBatch({ name: '', academicYear: 'x'.repeat(21) })).sort(), ['academicYear', 'name']);
+});
+
+test('toUserEdit keeps the password when blank and sends batch only for students', () => {
+  assert.deepEqual(toUserEdit({ name: ' A ', role: 'Student', batchId: '', password: '' }), { name: 'A', batchId: null });
+  assert.deepEqual(toUserEdit({ name: 'B', role: 'Faculty', batchId: '', password: 'longenough' }), { name: 'B', password: 'longenough' });
 });
