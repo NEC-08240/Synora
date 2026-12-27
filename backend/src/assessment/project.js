@@ -102,4 +102,12 @@ export const submissionFaculty = (s) => ({
   ...submissionBase(s),
   studentId: s.StudentId,
   gradedBy: s.GradedBy ?? null,
+  // present when the query joined the user and activity
+  ...(s.StudentName === undefined ? {} : {
+    studentName: s.StudentName,
+    activityId: s.ActivityId,
+    activityTitle: s.ActivityTitle,
+    activityType: s.ActivityType,
+    maxScore: s.MaxScore === null ? null : Number(s.MaxScore),
+  }),
 });

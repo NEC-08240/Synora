@@ -40,9 +40,10 @@ reviewRouter.get('/activities/:id/submissions', async (req, res) => {
   const offset = intQuery(req.query.offset, 'offset', { min: 0, max: 1_000_000, fallback: 0 });
   const student = intQuery(studentId, 'studentId', { min: 1, max: 2_147_483_647, fallback: null });
   const rows = await query(
-    `SELECT s.*
+    `SELECT s.*, u.Name AS StudentName, a.Title AS ActivityTitle, a.ActivityType, a.MaxScore
        FROM dbo.Submissions s
        JOIN dbo.Users u ON u.UserId = s.StudentId
+       JOIN dbo.Activities a ON a.ActivityId = s.ActivityId
       WHERE s.ActivityId = @activityId
         AND (@status IS NULL OR s.Status = @status)
         AND (@studentId IS NULL OR s.StudentId = @studentId)
