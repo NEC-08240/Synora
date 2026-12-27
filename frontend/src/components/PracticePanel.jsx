@@ -94,6 +94,12 @@ export default function PracticePanel({ task = null, lesson = null, onContext = 
         </button>
         {task && <button onClick={submit} disabled={submitting} className={`${btn} h-8`}>{submitting ? 'Submitting…' : 'Submit'}</button>}
       </div>
+      {taskSql && task.activity.sqlSpec?.setupScript && (
+        <details open className="border-b border-code-muted/30 bg-code-bg-2 px-3 py-2 text-xs text-code-text">
+          <summary className="cursor-pointer text-code-muted">Tables for this task</summary>
+          <pre tabIndex={0} className="mt-1 max-h-32 overflow-auto whitespace-pre-wrap font-mono">{task.activity.sqlSpec.setupScript}</pre>
+        </details>
+      )}
       {status && !available && (
         <p role="status" className="border-b border-border px-3 py-2 text-xs text-warning">
           The {LABELS[language]} runner is not configured on this server.

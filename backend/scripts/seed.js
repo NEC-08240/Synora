@@ -88,7 +88,7 @@ export const DEMO_ACTIVITIES = [
   },
   {
     subject: 'C Programming', topic: 2, type: 'Assignment', title: 'Demo Assignment: Array report', maxScore: 50,
-    instructions: 'Write a short report with code on array traversal and pointer arithmetic, and upload it.',
+    instructions: 'Write a short report with code on array traversal and pointer arithmetic, and paste it in the answer box.',
   },
 ];
 
