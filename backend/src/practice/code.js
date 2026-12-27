@@ -13,6 +13,9 @@ const OUTPUT_LIMIT_MESSAGE = 'Your program printed too much output and was stopp
 const PATH_RE = /(?:\/piston|\/usr\/(?:local\/)?(?:bin|lib(?:64|exec)?)|\/lib(?:64)?|\/tmp|\/opt|\/nix)(?:\/[^\s:'"()]*)*/g;
 export const scrubPaths = (s) => s.replace(PATH_RE, (m) => (m.endsWith('/') ? '' : m.split('/').pop()));
 
+// Piston's gcc build script renames main.c to main.c.c and still tries to chmod the binary after a failed compile.
+export const tidyStderr = (s) => scrubPaths(s).replace(/\.(c|cpp)\.\1\b/g, '.$1').replace(/^chmod: cannot access 'a\.out'.*(\r?\n|$)/gm, '');
+
 export const isCodeRunnerAvailable = () => Boolean(config.practice.executorUrl);
 
 /** @returns {Promise<{stdout,stderr,exitCode,timedOut,compileError,durationMs}>} */
@@ -49,7 +52,7 @@ export async function runCode({ language, source, stdin = '' }, { executorUrl = 
   const outputLimitExceeded = !compileError && (KEEPER_RE.test(stage.stderr ?? '') || (stage.signal === 'SIGABRT' && (stage.stdout ?? '').length >= MAX_OUTPUT));
   return {
     stdout: clip(stage.stdout ?? ''),
-    stderr: outputLimitExceeded ? OUTPUT_LIMIT_MESSAGE : clip(scrubPaths(stage.stderr ?? '')),
+    stderr: outputLimitExceeded ? OUTPUT_LIMIT_MESSAGE : clip(tidyStderr(stage.stderr ?? '')),
     exitCode: stage.code ?? null,
     timedOut: !outputLimitExceeded && (stage.signal === 'SIGKILL' || stage.status === 'TO'),
     outputLimitExceeded,

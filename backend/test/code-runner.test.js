@@ -1,7 +1,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
-import { runCode, scrubPaths } from '../src/practice/code.js';
+import { runCode, scrubPaths, tidyStderr } from '../src/practice/code.js';
 
 let reply;
 let server;
@@ -38,4 +38,8 @@ test('container paths are stripped from runtime and compile stderr', async () =>
 
 test('scrubPaths keeps the file name', () => {
   assert.equal(scrubPaths('/tmp/abc/main.c:1: bad'), 'main.c:1: bad');
+});
+
+test('tidyStderr drops the doubled extension and the follow-on chmod line', () => {
+  assert.equal(tidyStderr("main.c.c:2: error\nchmod: cannot access 'a.out': No such file or directory\n"), 'main.c:2: error\n');
 });

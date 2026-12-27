@@ -34,3 +34,8 @@ test('submitAssignment sends content', async () => {
   await submitAssignment(8, 'my answer');
   assert.deepEqual(call, ['/api/v1/activities/8/submissions', { content: 'my answer' }]);
 });
+
+test('resultSummary says why a coding submit failed', () => {
+  assert.match(resultSummary({ score: 0, passed: 0, total: 2, compileError: true }, 20), /did not compile/);
+  assert.match(resultSummary({ score: 0, passed: 0, total: 2, timedOut: true }, 20), /time limit/);
+});

@@ -24,6 +24,8 @@ export const resultSummary = (result, maxScore) => {
   const parts = [];
   if (result?.score != null) parts.push(`Score: ${result.score} / ${maxScore}`);
   if (result?.total != null) parts.push(`Passed: ${result.passed} / ${result.total}`);
+  if (result?.compileError) parts.push('Your code did not compile; press Run to see the compiler message');
+  if (result?.timedOut) parts.push('A test ran past the time limit; check for an endless loop');
   return parts.length ? `Your answers were submitted. ${parts.join('. ')}` : 'Your answers were submitted.';
 };
 
