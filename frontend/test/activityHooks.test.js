@@ -11,7 +11,8 @@ test('draft and tab-switch calls hit the activity endpoints; a blank draft is no
   assert.equal(await loadDraft(3), 'x');
   await saveDraft(3, '  ');
   await saveDraft(3, 'code');
-  await recordTabSwitch(3);
+  await recordTabSwitch(3, 10_000);
+  await recordTabSwitch(3, 14_999);
   assert.deepEqual(calls, [
     ['GET', '/api/v1/activities/3/draft', undefined],
     ['PUT', '/api/v1/activities/3/draft', { content: 'code' }],
