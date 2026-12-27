@@ -27,3 +27,15 @@ export function validateGrade(score, maxScore, feedback) {
   if (feedback.length > FEEDBACK_MAX) return `Feedback must be at most ${FEEDBACK_MAX} characters.`;
   return '';
 }
+
+/** A quiz attempt is stored as option ids; show the question and the chosen answer instead of raw JSON. */
+export function quizAnswerText(content, questions) {
+  let answers;
+  try { answers = JSON.parse(content).answers; } catch { return content; }
+  if (!Array.isArray(answers) || !questions?.length) return content;
+  return questions.map((q, i) => {
+    const chosen = q.options.filter((o) => answers.some((a) => a.questionId === q.questionId && a.optionId === o.optionId));
+    const mark = chosen.length && chosen.every((o) => o.isCorrect) ? 'correct' : 'wrong';
+    return `${i + 1}. ${q.questionText}\n   ${chosen.map((o) => o.optionText).join(', ') || 'No answer'} (${mark})`;
+  }).join('\n\n');
+}

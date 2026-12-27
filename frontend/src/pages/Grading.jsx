@@ -10,7 +10,8 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useAuth } from '../auth.jsx';
-import { STATUS_FILTERS, loadQueue, loadSubmission, loadSubmissions, saveGrade, validateGrade } from '../grading.js';
+import { loadActivity } from '../assessment.js';
+import { STATUS_FILTERS, loadQueue, loadSubmission, loadSubmissions, saveGrade, validateGrade, quizAnswerText } from '../grading.js';
 
 const when = (t) => (t ? new Date(t).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) : '-');
 const CRUMBS = [['/manage', 'Overview']];
@@ -118,6 +119,9 @@ function GradeForm({ row }) {
   const [status, setStatus] = useState({ kind: '', text: '' });
   const [saving, setSaving] = useState(false);
   const scoreRef = useRef(null);
+  const isQuiz = row.activityType === 'Quiz';
+  const quiz = useLoad(() => (isQuiz ? loadActivity(row.activityId) : Promise.resolve(null)), `quiz/${row.submissionId}`);
+  const content = isQuiz ? quizAnswerText(row.submittedContent, quiz.data?.questions) : row.submittedContent;
 
   const submit = async (e) => {
     e.preventDefault();
@@ -142,7 +146,7 @@ function GradeForm({ row }) {
           <div><dt className="sr-only">Status</dt><dd><StatusBadge status={row.status} /></dd></div>
           <div className="flex gap-1"><dt className="text-muted-foreground">Submitted</dt><dd>{when(row.submittedAt)}</dd></div>
         </dl>
-        <pre tabIndex={0} aria-label="Submitted content" className="max-h-[32rem] min-h-48 overflow-auto whitespace-pre-wrap bg-code-bg p-4 font-mono text-[0.8125rem] leading-relaxed text-code-text">{row.submittedContent || 'No content submitted.'}</pre>
+        <pre tabIndex={0} aria-label="Submitted content" className="max-h-[32rem] min-h-48 overflow-auto whitespace-pre-wrap bg-code-bg p-4 font-mono text-[0.8125rem] leading-relaxed text-code-text">{content || 'No content submitted.'}</pre>
       </Panel>
       <Panel id="h-grade" title="Grade" className="lg:sticky lg:top-20">
         <div className="p-5">

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { loadQueue, loadSubmissions, loadSubmission, saveGrade, validateGrade, FEEDBACK_MAX } from '../src/grading.js';
+import { loadQueue, loadSubmissions, loadSubmission, saveGrade, validateGrade, FEEDBACK_MAX, quizAnswerText } from '../src/grading.js';
 
 const reply = (status, body) => {
   const calls = [];
@@ -53,4 +53,10 @@ test('loadQueue shares one request between concurrent callers, but a later call 
   assert.equal(calls.length, 1);
   await loadQueue();
   assert.equal(calls.length, 2);
+});
+
+test('quizAnswerText shows the question and chosen option', () => {
+  const qs = [{ questionId: 1, questionText: 'Entry point?', options: [{ optionId: 5, optionText: 'main', isCorrect: true }] }];
+  assert.equal(quizAnswerText('{"answers":[{"questionId":1,"optionId":5}]}', qs), '1. Entry point?\n   main (correct)');
+  assert.equal(quizAnswerText('int main(){}', qs), 'int main(){}');
 });

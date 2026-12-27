@@ -201,7 +201,13 @@ submissionsRouter.get('/submissions/:id', async (req, res) => {
     if (req.user.RoleName === 'Student' && err.status === 403) throw notFound('Submission not found');
     throw err;
   }
-  res.json(req.user.RoleName === 'Student' ? studentRow(row) : submissionFaculty(row));
+  if (req.user.RoleName === 'Student') return res.json(studentRow(row));
+  const names = await queryOne(
+    `SELECT u.Name AS StudentName, a.Title AS ActivityTitle, a.ActivityType, a.MaxScore
+       FROM dbo.Users u CROSS JOIN dbo.Activities a WHERE u.UserId = @s AND a.ActivityId = @a`,
+    { s: row.StudentId, a: row.ActivityId },
+  );
+  res.json(submissionFaculty({ ...row, ...names }));
 });
 
 submissionsRouter.post('/activities/:id/events', async (req, res) => {
