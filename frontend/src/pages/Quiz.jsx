@@ -84,9 +84,9 @@ function QuizTake({ activityId }) {
           {activity.instructions && <p className="text-muted-foreground">{activity.instructions}</p>}
           {questions.map((q, i) => (
             <fieldset key={q.questionId} className={card}>
-              <legend className="px-1 font-semibold">{i + 1}. {q.questionText}</legend>
+              <legend className="float-left mb-2 w-full font-semibold">{i + 1}. {q.questionText}</legend>
               {q.options.map((o) => (
-                <label key={o.optionId} className="mt-2 flex items-center gap-2 text-sm">
+                <label key={o.optionId} className="clear-left mt-2 flex items-center gap-2 text-sm">
                   <input type="radio" name={`q-${q.questionId}`} value={o.optionId}
                     checked={selected[q.questionId]?.[0] === o.optionId} onChange={() => toggle(q.questionId, o.optionId)} />
                   {o.optionText}
