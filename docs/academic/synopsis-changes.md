@@ -1,6 +1,6 @@
 # Synopsis V2: status and changes to report
 
-Status on 27 December 2026. Use it to update the final report; do not silently edit the submitted synopsis.
+Status on 28 December 2026. Use it to update the final report; do not silently edit the submitted synopsis.
 
 ## Functional requirements
 
@@ -8,8 +8,8 @@ Status on 27 December 2026. Use it to update the final report; do not silently e
 
 | FR | Requirement (short) | Status | What is missing or limited |
 |---|---|---|---|
-| 1.1 | Lessons with text, multimedia, code | Partial | Images and video show as links; Markdown tables show as plain text |
-| 1.2 | Keep the active subject, topic, lesson | Partial | Last lesson is remembered per browser, not per account |
+| 1.1 | Lessons with text, multimedia, code | Partial | Images and tables show in lessons; video shows as a link |
+| 1.2 | Keep the active subject, topic, lesson | Working | Resume follows the student's account |
 | 1.3 | AI help by text and voice | Working | Voice tested with a synthetic spoken question, not a real microphone |
 | 1.4 | Real-time AI over WebSocket | Working | |
 | 1.5 | Session controls, timeout, status | Working | Idle timeout not timed by hand |
@@ -18,12 +18,12 @@ Status on 27 December 2026. Use it to update the final report; do not silently e
 | 2.5 | Time and output limits | Working | |
 | 2.6 | Predefined practical activities | Partial | Demo and lesson practice only; no debugging tasks |
 | 3.1–3.2 | Create assessments, submit attempts | Working | |
-| 3.3 | Attempt history | Working | Students cannot reopen submitted assignment text; archiving an activity hides the student's grade |
+| 3.3 | Attempt history | Working | Grades and submitted text stay readable after archiving |
 | 3.4–3.6 | Deterministic C/C++ and SQL grading, manual grading | Working | |
 | 4.1 | Allocation; faculty author topics and lessons | Working | A subject shared by two faculty is locked for authoring |
 | 4.2 | Manage activities and assessments | Partial | Published activities cannot be edited |
 | 4.3–4.4 | Review, grade, monitor students and batches | Working | |
-| 4.5 | Manage users, roles, allocation | Partial | Name, batch and password can change; role cannot |
+| 4.5 | Manage users, roles, allocation | Working | Role can change only while the account has no coursework, allocations or content |
 | 4.6–4.7 | Role-based access, archival | Working | |
 | 5.1–5.5 | Activity records, topic scores, weak topics, recommendations, faculty analytics | Working | |
 
