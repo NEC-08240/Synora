@@ -9,6 +9,6 @@ export function starterFromBody(contentBody) {
   const body = (contentBody ?? '').replace(/\r\n/g, '\n');
   const match = STARTER_BLOCK.exec(body);
   if (!match) return null;
-  const setup = SETUP_BLOCK.exec(body)?.[1];
+  const setup = SETUP_BLOCK.exec(body.slice(Math.max(0, body.indexOf('## Practice'))))?.[1];
   return { language: match[1] || null, code: match[2], ...(setup && { setup }) };
 }
