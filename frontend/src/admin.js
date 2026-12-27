@@ -29,6 +29,7 @@ export function validateUser(f) {
 /** Edit: blank password keeps the current one; only students have a batch (null clears it). */
 export const toUserEdit = (f) => ({
   name: f.name.trim(),
+  role: f.role,
   ...(f.role === 'Student' && { batchId: f.batchId === '' ? null : Number(f.batchId) }),
   ...(f.password && { password: f.password }),
 });

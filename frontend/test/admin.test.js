@@ -63,6 +63,6 @@ test('validateBatch requires name and year within limits', () => {
 });
 
 test('toUserEdit keeps the password when blank and sends batch only for students', () => {
-  assert.deepEqual(toUserEdit({ name: ' A ', role: 'Student', batchId: '', password: '' }), { name: 'A', batchId: null });
-  assert.deepEqual(toUserEdit({ name: 'B', role: 'Faculty', batchId: '', password: 'longenough' }), { name: 'B', password: 'longenough' });
+  assert.deepEqual(toUserEdit({ name: ' A ', role: 'Student', batchId: '', password: '' }), { name: 'A', role: 'Student', batchId: null });
+  assert.deepEqual(toUserEdit({ name: 'B', role: 'Faculty', batchId: '', password: 'longenough' }), { name: 'B', role: 'Faculty', password: 'longenough' });
 });

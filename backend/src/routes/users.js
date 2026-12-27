@@ -58,10 +58,27 @@ usersRouter.post('/', async (req, res) => {
   res.status(201).json({ user: toDto(user) });
 });
 
+// Rows that only make sense for the user's current role. A role change is allowed only when there are none.
+const HISTORY = `
+  SELECT TOP 1 1 AS found FROM (
+    SELECT StudentId AS UserId FROM dbo.Submissions
+    UNION ALL SELECT GradedBy FROM dbo.Submissions
+    UNION ALL SELECT StudentId FROM dbo.PracticeDrafts
+    UNION ALL SELECT StudentId FROM dbo.LearningActivity
+    UNION ALL SELECT StudentId FROM dbo.StudentProgress
+    UNION ALL SELECT StudentId FROM dbo.Recommendations
+    UNION ALL SELECT FacultyId FROM dbo.FacultyAssignments
+    UNION ALL SELECT AssignedBy FROM dbo.FacultyAssignments
+    UNION ALL SELECT CreatedBy FROM dbo.Activities
+    UNION ALL SELECT CreatedBy FROM dbo.Topics
+    UNION ALL SELECT CreatedBy FROM dbo.Batches
+  ) h WHERE h.UserId = @id`;
+
 usersRouter.patch('/:id', async (req, res) => {
   const id = idParam(req.params.id);
   const body = validate(req.body, {
     name: { type: 'string', max: 100 },
+    role: { type: 'enum', values: ROLES },
     status: { type: 'enum', values: STATUSES },
     batchId: { type: 'int', min: 1 },
     password: { type: 'string', max: 200 },
@@ -73,19 +90,28 @@ usersRouter.patch('/:id', async (req, res) => {
   if (req.body.status && req.body.status !== 'Active' && Number(req.params.id) === req.user.UserId) {
     throw badRequest('You cannot deactivate your own account');
   }
-  if (body.batchId && existing.RoleName !== ROLE.STUDENT) {
+  const role = body.role ?? existing.RoleName;
+  const roleChanged = role !== existing.RoleName;
+  if (roleChanged && id === req.user.UserId) throw badRequest('You cannot change your own role');
+  if (roleChanged && (await queryOne(HISTORY, { id }))) {
+    throw badRequest('This user already has coursework, allocations or authored content, so the role cannot change. Archive the account and create a new one instead.');
+  }
+  if (body.batchId && role !== ROLE.STUDENT) {
     throw badRequest('Validation failed', { batchId: 'only students can belong to a batch' });
   }
   const hash = body.password ? await bcrypt.hash(body.password, BCRYPT_ROUNDS) : null;
-  const setBatch = Object.hasOwn(body, 'batchId') ? 1 : 0; // batchId: null clears the batch
+  // batchId: null clears the batch; only students keep one.
+  const setBatch = Object.hasOwn(body, 'batchId') || role !== ROLE.STUDENT ? 1 : 0;
   await query(
     `UPDATE dbo.Users SET
         Name = COALESCE(@name, Name),
         Status = COALESCE(@status, Status),
         BatchId = CASE WHEN @setBatch = 1 THEN @batchId ELSE BatchId END,
-        PasswordHash = COALESCE(@hash, PasswordHash)
+        PasswordHash = COALESCE(@hash, PasswordHash),
+        -- Untouched unless asked, so an overlapping name or password edit cannot undo a role change.
+        RoleId = COALESCE((SELECT RoleId FROM dbo.Roles WHERE RoleName = @newRole), RoleId)
       WHERE UserId = @id`,
-    { id, name: body.name ?? null, status: body.status ?? null, setBatch, batchId: body.batchId ?? null, hash },
+    { id, name: body.name ?? null, status: body.status ?? null, setBatch, batchId: body.batchId ?? null, hash, newRole: roleChanged ? role : null },
   );
   const user = await queryOne(`${SELECT_USER} WHERE u.UserId = @id`, { id });
   res.json({ user: toDto(user) });

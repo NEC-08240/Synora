@@ -170,10 +170,11 @@ export function AdminUsers() {
           <Button type="submit" className="mt-2">Create user</Button>
         </form>
       </FormSheet>
-      <FormSheet open={Boolean(edit)} onOpenChange={(o) => { if (!o) setEdit(null); }} title="Edit user" description={edit ? `${edit.email} · ${edit.role}` : ''} msg={msg}>
+      <FormSheet open={Boolean(edit)} onOpenChange={(o) => { if (!o) setEdit(null); }} title="Edit user" description={edit?.email ?? ''} msg={msg}>
         {edit && (
           <form onSubmit={saveEdit} noValidate aria-label="Edit user" className="grid gap-4">
             <Field id="e-name" name="Name" error={errors.name}><Input className="bg-card" maxLength={100} value={edit.name} onChange={(e) => setEditVal('name')(e.target.value)} {...aria('e-name', errors.name)} /></Field>
+            <Field id="e-role" name="Role"><Choice id="e-role" value={edit.role} onChange={setEditVal('role')} options={ROLES.map((r) => [r, r])} /></Field>
             {edit.role === 'Student' && (
               <Field id="e-batch" name="Batch" error={errors.batchId}>
                 <Choice id="e-batch" error={errors.batchId} value={edit.batchId} onChange={setEditVal('batchId')} noneText="No batch"
