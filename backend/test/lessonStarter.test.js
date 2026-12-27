@@ -14,3 +14,9 @@ test('starterFromBody returns null when the body has no starter section', () => 
   assert.equal(starterFromBody('# Title\n\n## Theory\n\n- point'), null);
   assert.equal(starterFromBody(null), null);
 });
+
+test('an SQL starter carries the lesson setup script', () => {
+  const fence = (s) => '```sql\n' + s + '\n```';
+  const body = `Setup:\n\n${fence('CREATE TABLE T(a INT);')}\n\nStarter code:\n\n${fence('SELECT 1;')}`;
+  assert.equal(starterFromBody(body).setup, 'CREATE TABLE T(a INT);');
+});
