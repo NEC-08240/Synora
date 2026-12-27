@@ -112,6 +112,14 @@ test('faculty analytics: averages and submission counts match seeded data; admin
   assert.equal(adm.body.find((r) => r.topicId === fx.topicId).submissionCount, 3);
 });
 
+test('faculty analytics: per-student rows list the batch student', async () => {
+  const res = await api('GET', `/api/v1/analytics/batches/${stu.BatchId}/students`, { cookie: faculty });
+  assert.equal(res.status, 200);
+  const row = res.body.find((r) => r.studentId === stu.UserId);
+  assert.ok(row && row.submissionCount > 0 && typeof row.avgScorePct === 'number');
+  assert.equal((await api('GET', `/api/v1/analytics/batches/${stu.BatchId}/students`, { cookie: student })).status, 403);
+});
+
 test('faculty analytics: students 403, unknown batch 404, unassigned faculty 404, only assigned subjects', async () => {
   assert.equal((await api('GET', `/api/v1/analytics/batches/${stu.BatchId}/topics`, { cookie: student })).status, 403);
   assert.equal((await api('GET', '/api/v1/analytics/batches/99999999/topics', { cookie: faculty })).status, 404);
