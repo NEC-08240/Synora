@@ -92,7 +92,8 @@ export function renderLessonMarkdown(source, { title = '' } = {}) {
         block.items.map((item, j) => h('li', { key: `${key}-${j}` }, renderInline(item, `${key}-${j}`))));
     }
     if (block.type === 'code') {
-      return h('pre', { key, className: 'mb-3 overflow-x-auto rounded bg-code-bg p-3 font-mono text-xs text-code-text' },
+      return h('pre', { key, tabIndex: 0, // keyboard users can scroll long lines
+        className: 'mb-3 overflow-x-auto rounded bg-code-bg p-3 font-mono text-xs text-code-text' },
         h('code', null, block.text));
     }
     return h('p', { key, className: 'mb-3' }, renderInline(block.text, key));
