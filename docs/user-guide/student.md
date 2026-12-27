@@ -68,18 +68,26 @@ The page shows "Submitted" after you submit.
 ### Coding and SQL tasks
 
 1. Open the task. The page shows the instructions and a practice panel.
-2. Write your code or query. Select **Run** to test it first.
+2. Write your code or query. Your draft saves by itself shortly after you stop typing ("Draft saved") and is restored when you return. Select **Run** to test it first.
 3. Select **Submit**.
 4. The system runs your answer against the test cases or setup script and shows the score.
 
 ### Assignment (written answer)
 
 1. Open the assignment.
-2. Write your answer in the text box. You can save a draft before you submit.
-3. Submit it. The answer can be up to 1,048,576 characters.
-4. Your instructor grades it by hand. The score stays empty until then.
+2. Write your answer in the text box. Your draft saves by itself shortly after you stop typing ("Draft saved") and is restored when you return.
+3. Select **Submit assignment**. The answer can be up to 1,048,576 characters.
+4. Your instructor grades it by hand. Until then it shows "Waiting for grading".
 
-You can submit again. Each submission counts as a new attempt.
+To send a new version, select **Submit another attempt**.
+
+### Your attempts and feedback
+
+**Your attempts** on the activity page lists each submission with its score and any feedback from your instructor.
+
+### Leaving the tab
+
+While an activity is open, switching to another tab is recorded for your instructor. The page tells you this. It does not change your score.
 
 Practice activities are not graded. Quiz, coding and SQL submissions are graded by the system. Assignments wait for your instructor.
 

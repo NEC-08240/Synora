@@ -24,6 +24,23 @@ From **Manage** you can also open:
 - **Grading queue** for submissions that need a manual grade,
 - **Analytics** for batch results.
 
+### Topics
+
+On the subject page you can:
+
+- add a topic: type a **New topic title** and select **Add topic**,
+- select **Publish** or **Archive** on a topic.
+
+### Lessons
+
+1. Select **lessons** on a topic.
+2. Select **New lesson**, or **Edit** on an existing one.
+3. Fill in **Title**, **Objectives** and **Content** (Markdown, code in ``` blocks).
+4. Choose the **Status**. Students see only **Published** lessons.
+5. Select **Save lesson**.
+
+After a lesson is saved you can add images, videos and links: choose the **Type**, enter a title and an address, and select **Add resource**.
+
 ## 3. Create and publish activities
 
 Activities belong to a topic. Open a subject, then a topic, then **Activities**.
@@ -90,7 +107,7 @@ Coding attempts show students only a passed and total count. Per-case results ar
 ## 5. View batch analytics
 
 1. Open **Analytics** from **Manage**.
-2. Select a batch.
+2. Select a batch. Only batches assigned to you are listed.
 3. The table lists each published topic in your subjects with:
    - the **Average score** of the batch on that topic,
    - the number of **Submissions** from the batch.

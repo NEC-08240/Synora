@@ -8,17 +8,17 @@ One entry point for the three role guides, mapped to the screens in `docs/ui-des
 | SCR-02 | Student Learning Hub | Student | [Find lessons](user-guide/student.md#2-find-lessons) |
 | SCR-03 | Interactive Learning Workspace | Student | [Work in the lesson workspace](user-guide/student.md#3-work-in-the-lesson-workspace) |
 | SCR-04 | Student Assessment Arena | Student | [Take a quiz or submit an assessment](user-guide/student.md#4-take-a-quiz-or-submit-an-assessment) |
-| SCR-05 | Faculty Authoring Studio | Faculty | [Create and publish activities](user-guide/faculty.md#3-create-and-publish-activities) |
+| SCR-05 | Faculty Authoring Studio | Faculty | [Topics and lessons](user-guide/faculty.md#2-find-your-subjects), [create and publish activities](user-guide/faculty.md#3-create-and-publish-activities) |
 | SCR-06 | Faculty Grading and Monitoring | Faculty | [Grade submissions](user-guide/faculty.md#4-grade-submissions), [batch analytics](user-guide/faculty.md#5-view-batch-analytics) |
 | SCR-07 | Admin Platform Console | Administrator | [Manage users](user-guide/admin.md#2-manage-users), [batches](user-guide/admin.md#3-manage-batches), [assign faculty](user-guide/admin.md#4-assign-faculty) |
 
-## Planned, not available
+## AI tutor
 
 - The tutor answers typed questions in text, and the **Mic** button lets you talk to it. Typed questions include the code in your editor and the last run error. Questions and voice are sent to Google Gemini.
 
 ## Screenshots
 
-Taken at 1280px on the live test box with the demo accounts.
+Taken at 1280px with the demo accounts on the earlier test server, before the December changes (lesson authoring, attempts and feedback).
 
 | Screen | Image |
 |--------|-------|
@@ -30,6 +30,6 @@ Taken at 1280px on the live test box with the demo accounts.
 | SCR-06 | ![Grading queue](user-manual/img/scr-06-grading-queue.png) ![Submissions](user-manual/img/scr-06-activity-submissions.png) ![Review](user-manual/img/scr-06-submission-review.png) ![Analytics](user-manual/img/scr-06-analytics.png) |
 | SCR-07 | ![Users](user-manual/img/scr-07-users.png) ![Batches](user-manual/img/scr-07-batches.png) ![Assignments](user-manual/img/scr-07-assignments.png) |
 
-## Checked on the test box
+## How this was checked
 
-Student, faculty and administrator steps were walked on the live test box. Wording was corrected where the screens differ (expand a subject in the Hub, lesson tabs, **Start tutor session**, row action buttons).
+The student, faculty and administrator steps were walked on the earlier test server. The topic, lesson, draft, attempt and tab-switch text added later was written from the current screens' code.
