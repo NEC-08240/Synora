@@ -82,8 +82,8 @@ export const DEMO_ACTIVITIES = [
     subject: 'DBMS/SQL', topic: 1, type: 'SQL', title: 'Demo SQL: Students above 80', maxScore: 20,
     instructions: 'Return the names of students scoring above 80, ordered by name.',
     sqlSpec: {
-      setup: "CREATE TABLE Students (Name TEXT, Score INT); INSERT INTO Students VALUES ('Asha', 91), ('Ben', 72), ('Cara', 85);",
-      expected: [{ Name: 'Asha' }, { Name: 'Cara' }],
+      setup: "CREATE TABLE Students (Name VARCHAR(50), Score INT); INSERT INTO Students VALUES ('Asha', 91), ('Ben', 72), ('Cara', 85);",
+      expected: { columns: ['Name'], rows: [['Asha'], ['Cara']], orderMatters: true },
     },
   },
   {
