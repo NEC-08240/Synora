@@ -14,6 +14,8 @@ test('admin creates a batch, a student in it, a faculty member and an allocation
   const tag = unique();
   const batch = await api('POST', '/api/v1/batches', { cookie: admin, body: { name: `Batch ${tag}`, academicYear: '2026-27' } });
   assert.equal(batch.status, 201);
+  const bad = await api('POST', '/api/v1/batches', { cookie: admin, body: { name: `Bad ${tag}`, academicYear: 'banana' } });
+  assert.equal(bad.status, 400);
   const batchId = batch.body.batch.batchId;
 
   const student = await api('POST', '/api/v1/users', {

@@ -197,7 +197,6 @@ function DetailsForm({ activity, topicId, onSaved }) {
         {form.activityType === 'Coding' || form.activityType === 'Practice'
           ? <Field id="f-starterCode" name="Starter code (optional)" errors={errors}><textarea className={mono} rows={6} {...bind('starterCode')} /></Field> : null}
         <Field id="f-hints" name="Hints (optional)" errors={errors}><textarea className={input} rows={3} {...bind('hints')} /></Field>
-        <p className="text-sm text-muted-foreground">The API has no due date field, so none is stored.</p>
         {locked ? <Locked /> : <Button type="submit" className="w-fit">{creating ? 'Create draft' : 'Save details'}</Button>}
         <Status status={msg.status} error={msg.error} />
       </form>

@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Link, useLocation, useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
 import Shell from '../components/Shell.jsx';
 import { ErrorState, ListState, Panel, RowsSkeleton, StaffHeader, StatusBadge, useLoad } from '../components/staff.jsx';
@@ -43,7 +43,7 @@ function SubmissionTable({ rows, showActivity }) {
             <TableCell className="whitespace-nowrap text-muted-foreground">{when(r.submittedAt)}</TableCell>
             <TableCell className="text-right">
               <Button asChild variant="outline" size="sm">
-                <Link to={`/manage/submissions/${r.submissionId}`} state={{ row: r }} aria-label={`Open submission ${r.submissionId} by ${r.studentName ?? r.studentId}`}>Open</Link>
+                <Link to={`/manage/submissions/${r.submissionId}`} aria-label={`Open submission ${r.submissionId} by ${r.studentName ?? r.studentId}`}>Open</Link>
               </Button>
             </TableCell>
           </TableRow>
@@ -97,8 +97,8 @@ export function ActivitySubmissions() {
 /** Grade view. Admin sees it read-only (the API returns 403 on grade). */
 export function GradeSubmission() {
   const { submissionId } = useParams();
-  const passed = useLocation().state?.row;
-  const { data: fetched, error, reload } = useLoad(() => (passed ? Promise.resolve(passed) : loadSubmission(submissionId)), `${submissionId}/${passed ? 'p' : 'f'}`);
+  const { data: fetched, error, reload, setData } = useLoad(() => loadSubmission(submissionId), submissionId);
+  const refresh = () => loadSubmission(submissionId).then(setData, () => {});
   return (
     <Shell title="Grade">
       <StaffHeader title={`Submission ${submissionId}`} crumbs={QUEUE_CRUMBS}>
@@ -106,12 +106,12 @@ export function GradeSubmission() {
       </StaffHeader>
       {error && <Card className="py-0"><ErrorState error={error} onRetry={reload} /></Card>}
       {!fetched && !error && <Card className="py-0"><RowsSkeleton rows={6} label="Loading submission" /></Card>}
-      {fetched && <GradeForm key={fetched.submissionId} row={fetched} />}
+      {fetched && <GradeForm key={fetched.submissionId} row={fetched} onSaved={refresh} />}
     </Shell>
   );
 }
 
-function GradeForm({ row }) {
+function GradeForm({ row, onSaved }) {
   const { user } = useAuth();
   const readOnly = user?.role === 'Administrator';
   const [score, setScore] = useState(row.score ?? '');
@@ -132,6 +132,7 @@ function GradeForm({ row }) {
     try {
       await saveGrade(row.submissionId, Number(score), feedback);
       setStatus({ kind: 'saved', text: 'Grade saved.' });
+      onSaved();
     } catch (err) {
       setStatus({ kind: 'error', text: err.message });
     } finally { setSaving(false); }
