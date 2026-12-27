@@ -66,7 +66,7 @@ The transcript is not stored (locked decision 10 in the database design).
 - Login: bcrypt password hash, JWT (8 h TTL) in an `httpOnly` cookie named `synora_token`. Logout clears the cookie.
 - Lockout (`auth/lockout.js`): 5 failures per email+IP pair, 20 per email, 200 per IP, 15-minute lock.
 - Students see only published content for batches they are allocated to. Faculty see only subjects they are assigned to. Administrators manage users, batches and assignments; they are read-only for activity authoring (decision D1 in `docs/technical/rbac-matrix.md`).
-- Full route-by-role matrix and known gaps (403 vs 404 for not-yours resources): [rbac-matrix.md](rbac-matrix.md).
+- Full route-by-role matrix: [rbac-matrix.md](rbac-matrix.md).
 
 ## 8. Deployment shape
 

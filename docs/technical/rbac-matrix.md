@@ -25,6 +25,6 @@ Student (in an allocated batch), Faculty (assigned), Other (faculty with no assi
 
 Missing and not-yours return the same 404 and the same body (#91), so ids cannot be probed. Role refusals stay 403, and so does authoring in a subject that the faculty can read but shares with other faculty.
 
-Fixed in this PR: `GET /activities/:id/submissions` returned 200 with an empty list to unassigned faculty; it now returns 403.
+Fixed in this PR: `GET /activities/:id/submissions` returned 200 with an empty list to unassigned faculty; it now returns 404.
 
 Not covered: `/practice/execute/*`, topics list/patch, resources, draft, quiz/test-case PUT routes (same guards as the rows above).

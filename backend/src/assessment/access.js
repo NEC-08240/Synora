@@ -39,15 +39,23 @@ export async function assertCanReadActivity(user, activity, what = 'Activity') {
   await assertCanReadSubject(user, activity.SubjectId, what); // same batch-allocation rule content.js applies (req.user.BatchId is loaded by requireAuth)
 }
 
+// Routes also call these before loading the row, so a wrong role cannot tell an existing id (403) from a missing one (404).
+export function assertFacultyAuthor(user) {
+  if (user.RoleName !== ROLE.FACULTY) throw forbidden('Only faculty can author activities');
+}
+export function assertFacultyGrader(user) {
+  if (user.RoleName !== ROLE.FACULTY) throw forbidden('Only faculty can grade submissions');
+}
+
 /** D1 (decided): Faculty assigned to the subject in at least one batch. Administrator is read-only. */
 export async function assertCanAuthorActivity(user, subjectId, what = 'Activity') {
-  if (user.RoleName !== ROLE.FACULTY) throw forbidden('Only faculty can author activities');
+  assertFacultyAuthor(user);
   await assertAssignedToSubject(user, subjectId, what);
 }
 
 /** Grading scope is batch-level: faculty assigned to the STUDENT's batch for the activity's subject. */
 export async function assertCanGradeSubmission(user, submission) {
-  if (user.RoleName !== ROLE.FACULTY) throw forbidden('Only faculty can grade submissions');
+  assertFacultyGrader(user);
   const row = await queryOne(
     `SELECT 1 AS ok
        FROM dbo.Users s

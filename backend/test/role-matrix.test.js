@@ -53,6 +53,11 @@ const MATRIX = [
   // content: authoring
   ['POST', (i) => `/subjects/${i.subjectId}/topics`, [403, 400, 404, 403, 401]],
   ['PATCH', (i) => `/lessons/${i.lessonId}`, [403, 200, 404, 403, 401]],
+  // a wrong role gets the same 403 for a missing id as for a real one (#91)
+  ['PATCH', () => `/activities/${MISSING}`, [403, 404, 404, 403, 401]],
+  ['POST', () => `/activities/${MISSING}/status`, [403, 404, 404, 403, 401]],
+  ['POST', () => `/topics/${MISSING}/activities`, [403, 404, 404, 403, 401]],
+  ['PATCH', () => `/submissions/${MISSING}/grade`, [403, 404, 404, 403, 401]],
   // assessment: read / author
   ['GET', (i) => `/activities/${i.activityId}`, [200, 200, 404, 200, 401]],
   ['GET', () => `/activities/${MISSING}`, [404, 404, 404, 404, 401]],
