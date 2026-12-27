@@ -7,7 +7,13 @@ const path = (activityId, tail) => `/activities/${encodeURIComponent(activityId)
 export const loadDraft = async (activityId) => (await api('GET', path(activityId, 'draft'))).content;
 /** The API rejects a blank draft, so a cleared editor keeps the last saved text. */
 export const saveDraft = async (activityId, content) => (content.trim() ? api('PUT', path(activityId, 'draft'), { content }) : null);
-export const recordTabSwitch = (activityId) => api('POST', path(activityId, 'events'), { eventType: 'TabSwitch' });
+// At most one event per 5 s (#72), so flicking between tabs cannot flood the log.
+let lastSwitch = -Infinity;
+export function recordTabSwitch(activityId, now = Date.now()) {
+  if (now - lastSwitch < 5000) return Promise.resolve();
+  lastSwitch = now;
+  return api('POST', path(activityId, 'events'), { eventType: 'TabSwitch' });
+}
 
 /**
  * Restores the student's saved draft, then saves 1.5 s after the last edit (and on leaving the page).
