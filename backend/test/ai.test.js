@@ -463,6 +463,7 @@ test('each relayed user turn records one AIQuery with the session lesson; reject
     ws.send('not json');
     ws.close();
     await closed(ws);
+    await until(async () => (await count()) >= before + 2, 'AIQuery rows'); // the relay records without awaiting
     assert.equal(await count(), before + 2);
   } finally {
     await relay.stop();
@@ -488,6 +489,7 @@ test('a spoken turn records one AIQuery however many audio frames it has', T, as
     await closed(ws);
     await until(async () => (await count()) >= before + 2, 'AIQuery rows');
     await new Promise((r) => setTimeout(r, 200)); // a per-frame bug would keep inserting
+    await until(async () => (await count()) >= before + 2, 'AIQuery rows'); // the relay records without awaiting
     assert.equal(await count(), before + 2);
   } finally {
     await relay.stop();
