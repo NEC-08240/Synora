@@ -68,6 +68,10 @@ test('recommendations: LOW_SCORE below threshold, deduped on repeat, only the ca
   const again = await api('GET', '/api/v1/recommendations/me', { cookie: student });
   assert.equal(again.body.filter((r) => r.topicId === fx.topicId && r.ruleCode === 'LOW_SCORE').length, 1, 'no duplicate within 7 days');
   assert.equal((await api('GET', '/api/v1/recommendations/me', { cookie: faculty })).status, 403);
+  await query('UPDATE dbo.Submissions SET Score = 10 WHERE StudentId=@s AND ActivityId=@a', { s: stu.UserId, a: fx.activityId });
+  const recovered = await api('GET', '/api/v1/recommendations/me', { cookie: student });
+  assert.ok(!recovered.body.some((r) => r.topicId === fx.topicId && r.ruleCode === 'LOW_SCORE'), 'hidden once the score recovers');
+  await query('UPDATE dbo.Submissions SET Score = 1 WHERE StudentId=@s AND ActivityId=@a', { s: stu.UserId, a: fx.activityId });
 });
 
 test('recommendations: a student with no data gets []', async () => {

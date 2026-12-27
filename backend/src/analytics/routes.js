@@ -1,3 +1,4 @@
+import { config } from '../config.js';
 import { Router } from 'express';
 import { query, queryOne } from '../db.js';
 import { notFound } from '../http.js';
@@ -26,8 +27,12 @@ analyticsRouter.get('/recommendations/me', requireRole(ROLE.STUDENT), async (req
   const rows = await query(
     `SELECT TOP 20 r.RecommendationId, r.TopicId, t.Title, r.ActivityId, r.RuleCode, r.Reason, r.CreatedAt
        FROM dbo.Recommendations r JOIN dbo.Topics t ON t.TopicId = r.TopicId
-      WHERE r.StudentId = @s ORDER BY r.CreatedAt DESC, r.RecommendationId DESC`,
-    { s: req.user.UserId },
+      WHERE r.StudentId = @s
+        -- A low-score advice stops showing once the topic score has recovered; the row is kept as history.
+        AND NOT (r.RuleCode = N'LOW_SCORE' AND EXISTS (SELECT 1 FROM dbo.StudentProgress sp
+                  WHERE sp.StudentId = r.StudentId AND sp.TopicId = r.TopicId AND sp.AggregateScorePct >= @low))
+      ORDER BY r.CreatedAt DESC, r.RecommendationId DESC`,
+    { s: req.user.UserId, low: config.analytics.lowScorePct },
   );
   res.json(rows.map((r) => ({
     recommendationId: r.RecommendationId, topicId: r.TopicId, topicTitle: r.Title, activityId: r.ActivityId,
