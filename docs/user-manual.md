@@ -18,7 +18,7 @@ One entry point for the three role guides, mapped to the screens in `docs/ui-des
 
 ## Screenshots
 
-Taken at 1280px with the demo accounts on the earlier test server, before the December changes (lesson authoring, attempts and feedback).
+Taken at 1280px with the demo accounts on the laptop setup, 27 December 2026. The quiz-result image is older.
 
 | Screen | Image |
 |--------|-------|
