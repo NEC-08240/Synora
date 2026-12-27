@@ -206,7 +206,7 @@ async function assertPublishable(activity) {
       if (!details.sqlSpec) fail('set the SQL spec');
       if (!isSqlSandboxAvailable()) throw serviceUnavailable('SQL sandbox unavailable; cannot validate the setup script');
       const out = await runSql({ sql: 'SELECT 1 AS ok', setupScript: details.sqlSpec.SetupScript });
-      if (out.error) fail('the setup script does not run in the sandbox');
+      if (out.error) fail(`the setup script does not run in the sandbox: ${out.error}`);
       break;
     }
     default:
