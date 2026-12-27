@@ -108,9 +108,10 @@ usersRouter.patch('/:id', async (req, res) => {
         Status = COALESCE(@status, Status),
         BatchId = CASE WHEN @setBatch = 1 THEN @batchId ELSE BatchId END,
         PasswordHash = COALESCE(@hash, PasswordHash),
-        RoleId = (SELECT RoleId FROM dbo.Roles WHERE RoleName = @role)
+        -- Untouched unless asked, so an overlapping name or password edit cannot undo a role change.
+        RoleId = COALESCE((SELECT RoleId FROM dbo.Roles WHERE RoleName = @newRole), RoleId)
       WHERE UserId = @id`,
-    { id, name: body.name ?? null, status: body.status ?? null, setBatch, batchId: body.batchId ?? null, hash, role },
+    { id, name: body.name ?? null, status: body.status ?? null, setBatch, batchId: body.batchId ?? null, hash, newRole: roleChanged ? role : null },
   );
   const user = await queryOne(`${SELECT_USER} WHERE u.UserId = @id`, { id });
   res.json({ user: toDto(user) });
