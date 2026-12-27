@@ -109,20 +109,22 @@ function UpcomingAssessments({ subject, topics, progress }) {
   const key = candidates.map((t) => t.topicId).join();
   useEffect(() => {
     let live = true;
-    Promise.all(candidates.map((t) => loadActivities(t.topicId).then((a) => (a.length ? t : null), () => t)))
-      .then((found) => live && setOpen(found.filter(Boolean)));
+    Promise.all(candidates.map((t) => loadActivities(t.topicId).then((a) => (a.some((x) => x.status !== 'Archived') ? t : null), () => t)))
+      .then((found) => live && setOpen({ key, topics: found.filter(Boolean) }));
     return () => { live = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed by the topic ids
   }, [key]);
-  const pending = (open ?? []).filter((t) => candidates.some((c) => c.topicId === t.topicId)).slice(0, 3);
+  // Until the answer for these topics is in, show the skeleton rather than a false "All caught up".
+  const ready = topics && open?.key === key;
+  const pending = (ready ? open.topics : []).filter((t) => candidates.some((c) => c.topicId === t.topicId)).slice(0, 3);
   return (
     <section aria-labelledby="h-upcoming" className={card}>
       <div className={cardHead}>
         <h2 id="h-upcoming" className="text-lg">Upcoming assessments</h2>
         <Link to="/learn/assessments" className={seeAll}>See all<ArrowRight aria-hidden="true" className="size-4" /></Link>
       </div>
-      {(!topics || !open) && <div className="skeleton h-16" />}
-      {topics && open && pending.length === 0 && <p className="text-sm text-muted-foreground">All caught up in {subject?.title ?? 'this course'}.</p>}
+      {!ready && <div className="skeleton h-16" />}
+      {ready && pending.length === 0 && <p className="text-sm text-muted-foreground">All caught up in {subject?.title ?? 'this course'}.</p>}
       <ul className="space-y-2">
         {pending.map((t) => (
           <li key={t.topicId}>

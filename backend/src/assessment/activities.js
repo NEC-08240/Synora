@@ -5,7 +5,7 @@ import { badRequest, conflict, notFound, serviceUnavailable } from '../http.js';
 import { idParam, validate } from '../validate.js';
 import { config } from '../config.js';
 import { findForbiddenStatement, isSqlSandboxAvailable, runSql } from '../practice/sql.js';
-import { assertCanAuthorActivity, assertFacultyAuthor, assertCanReadActivity, loadActivity } from './access.js';
+import { assertCanAuthorActivity, assertFacultyAuthor, assertCanReadActivity, assertCanReviewActivity, loadActivity } from './access.js';
 import { activityFaculty, activityStudent } from './project.js';
 import { codingLanguage } from './grader.js';
 
@@ -104,8 +104,9 @@ activitiesRouter.get('/topics/:topicId/activities', async (req, res) => {
   await assertCanReadActivity(req.user, { Status: 'Published', TopicStatus: topic.Status, SubjectId: topic.SubjectId }, 'Topic');
   const student = isStudent(req.user);
   const rows = await query(
-    `SELECT * FROM dbo.Activities WHERE TopicId = @topicId ${student ? "AND Status = N'Published'" : ''} ORDER BY ActivityId`,
-    { topicId: topic.TopicId },
+    `SELECT * FROM dbo.Activities a WHERE TopicId = @topicId ${student ? `AND (Status = N'Published' OR (Status = N'Archived'
+       AND EXISTS (SELECT 1 FROM dbo.Submissions s WHERE s.ActivityId = a.ActivityId AND s.StudentId = @me)))` : ''} ORDER BY ActivityId`,
+    { topicId: topic.TopicId, me: req.user.UserId },
   );
   const project = student ? activityStudent : activityFaculty;
   const activities = rows.map((r) => {
@@ -152,7 +153,7 @@ activitiesRouter.post('/topics/:topicId/activities', async (req, res) => {
 
 activitiesRouter.get('/activities/:id', async (req, res) => {
   const activity = await loadActivity(idParam(req.params.id));
-  await assertCanReadActivity(req.user, activity);
+  await assertCanReviewActivity(req.user, activity);
   const details = await loadDetails(activity);
   const view = isStudent(req.user) ? activityStudent(activity, details) : activityFaculty(activity, details);
   if (activity.ActivityType === 'Coding') view.language = await codingLanguage(activity.SubjectId);

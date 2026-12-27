@@ -3,7 +3,7 @@ import sql from 'mssql';
 import { getPool, isUniqueViolation, query, queryOne } from '../db.js';
 import { HttpError, badRequest, conflict, notFound, serviceUnavailable } from '../http.js';
 import { idParam, validate } from '../validate.js';
-import { assertCanReadActivity, assertCanReadSubmission, assertStudent, loadActivity } from './access.js';
+import { assertCanReadActivity, assertCanReviewActivity, assertCanReadSubmission, assertStudent, loadActivity } from './access.js';
 import { loadGradable, runGrading } from './grader.js';
 import { refreshAfterGrade } from '../analytics/service.js';
 import { resultStudent, submissionFaculty, submissionStudent } from './project.js';
@@ -183,7 +183,9 @@ submissionsRouter.post('/activities/:id/submissions', async (req, res) => {
 });
 
 submissionsRouter.get('/activities/:id/submissions/mine', async (req, res) => {
-  const activity = await studentActivity(req);
+  assertStudent(req.user);
+  const activity = await loadActivity(idParam(req.params.id));
+  await assertCanReviewActivity(req.user, activity);
   const rows = await query(`${SUBMISSION_SELECT} WHERE s.StudentId = @s AND s.ActivityId = @a ORDER BY s.AttemptNo`, {
     s: req.user.UserId,
     a: activity.ActivityId,
