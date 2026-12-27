@@ -59,3 +59,15 @@ API healthy (health 200, 4 containers up, about 1.4 GB used) after every case. R
 ## Live journey, 2026-12-05 (Playwright + axe-core, 1280 and 360 px, student/faculty/admin)
 
 Journey completes at both widths, no horizontal overflow. Run C example: "Hello, Synora!", exit 0, 99 ms. Run SQL: OK. Defects filed: #127 (SQL output contrast), #128 (lesson tabpanel scrollable region at 360 px), #129 (401 on `/auth/me` console error). Not verified: quiz submission.
+
+## End-to-end run on the laptop (2026-12-27)
+
+`node --env-file=.env scripts/e2e.js` from `backend/`, with the site running and demo data seeded. It goes through the HTTP API, not the browser.
+
+| Step | Result |
+|------|--------|
+| Student and faculty log in | pass |
+| Quiz scores 10/10 | pass |
+| C and C++ coding tasks, 2/2 tests each | pass |
+| SQL task scores 20/20 | pass after fix: the demo seed stored an ungradable expected result and a `TEXT` column that SQL Server cannot sort |
+| Assignment graded by faculty; student sees score and feedback | pass |

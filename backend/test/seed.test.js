@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { after } from 'node:test';
 import { assertSeedAllowed, DEMO_ACTIVITIES, DEMO_BATCHES, DEMO_STUDENTS, syncCourseContent } from '../scripts/seed.js';
+import { resultsMatch } from '../src/assessment/graders/sql.js';
 import { closePool, query, queryOne } from '../src/db.js';
 
 const VALID_ENV = Object.freeze({ NODE_ENV: 'development', ALLOW_SEED: '1', SEED_PASSWORD: 'correct-horse-9' });
@@ -73,3 +74,8 @@ This lesson body is seed content. Faculty replace it.`;
 });
 
 after(() => closePool());
+
+test('the demo SQL task is gradable: its expected result accepts the right answer', () => {
+  const { expected } = DEMO_ACTIVITIES.find((a) => a.type === 'SQL').sqlSpec;
+  assert.ok(resultsMatch(expected, { columns: ['Name'], rows: [{ Name: 'Asha' }, { Name: 'Cara' }] }));
+});
