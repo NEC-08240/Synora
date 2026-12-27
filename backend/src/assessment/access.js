@@ -31,18 +31,18 @@ export function assertStudent(user) {
 /**
  * Students: Activity Published AND its Topic Published AND the subject is allocated to their batch.
  * Faculty: assigned to the subject in at least one batch (sees drafts). Admin: any.
- * Same 403 wording for every denial so existence of unpublished content is not revealed beyond the 403.
+ * Every "not yours" answer is the same 404 a missing row gives (`what`), so ids cannot be probed (#91).
  */
-export async function assertCanReadActivity(user, activity) {
-  if (user.RoleName !== ROLE.STUDENT) return assertAssignedToSubject(user, activity.SubjectId);
-  if (activity.Status !== 'Published' || activity.TopicStatus !== 'Published') throw forbidden('Activity is not available');
-  await assertCanReadSubject(user, activity.SubjectId); // same batch-allocation rule content.js applies (req.user.BatchId is loaded by requireAuth)
+export async function assertCanReadActivity(user, activity, what = 'Activity') {
+  if (user.RoleName !== ROLE.STUDENT) return assertAssignedToSubject(user, activity.SubjectId, what);
+  if (activity.Status !== 'Published' || activity.TopicStatus !== 'Published') throw notFound(`${what} not found`);
+  await assertCanReadSubject(user, activity.SubjectId, what); // same batch-allocation rule content.js applies (req.user.BatchId is loaded by requireAuth)
 }
 
 /** D1 (decided): Faculty assigned to the subject in at least one batch. Administrator is read-only. */
-export async function assertCanAuthorActivity(user, subjectId) {
+export async function assertCanAuthorActivity(user, subjectId, what = 'Activity') {
   if (user.RoleName !== ROLE.FACULTY) throw forbidden('Only faculty can author activities');
-  await assertAssignedToSubject(user, subjectId);
+  await assertAssignedToSubject(user, subjectId, what);
 }
 
 /** Grading scope is batch-level: faculty assigned to the STUDENT's batch for the activity's subject. */
@@ -58,14 +58,14 @@ export async function assertCanGradeSubmission(user, submission) {
       WHERE s.UserId = @studentId`,
     { activityId: submission.ActivityId, studentId: submission.StudentId, facultyId: user.UserId },
   );
-  if (!row) throw forbidden('You are not assigned to this student for this subject');
+  if (!row) throw notFound('Submission not found');
 }
 
 /** Own submissions for students, batch faculty for faculty, any for Administrator (read-only). */
 export async function assertCanReadSubmission(user, submission) {
   if (user.RoleName === ROLE.ADMIN) return;
   if (user.RoleName === ROLE.STUDENT) {
-    if (submission.StudentId !== user.UserId) throw forbidden('Not your submission');
+    if (submission.StudentId !== user.UserId) throw notFound('Submission not found');
     return;
   }
   await assertCanGradeSubmission(user, submission);

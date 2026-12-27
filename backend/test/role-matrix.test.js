@@ -47,23 +47,23 @@ after(async () => {
 // [method, path(ids), expected status in ACTORS order]
 const MATRIX = [
   // content: reads
-  ['GET', (i) => `/subjects/${i.subjectId}/topics`, [200, 200, 403, 200, 401]],
-  ['GET', (i) => `/lessons/${i.lessonId}`, [200, 200, 403, 200, 401]],
+  ['GET', (i) => `/subjects/${i.subjectId}/topics`, [200, 200, 404, 200, 401]],
+  ['GET', (i) => `/lessons/${i.lessonId}`, [200, 200, 404, 200, 401]],
   ['GET', () => `/lessons/${MISSING}`, [404, 404, 404, 404, 401]],
   // content: authoring
-  ['POST', (i) => `/subjects/${i.subjectId}/topics`, [403, 400, 403, 403, 401]],
-  ['PATCH', (i) => `/lessons/${i.lessonId}`, [403, 200, 403, 403, 401]],
+  ['POST', (i) => `/subjects/${i.subjectId}/topics`, [403, 400, 404, 403, 401]],
+  ['PATCH', (i) => `/lessons/${i.lessonId}`, [403, 200, 404, 403, 401]],
   // assessment: read / author
-  ['GET', (i) => `/activities/${i.activityId}`, [200, 200, 403, 200, 401]],
+  ['GET', (i) => `/activities/${i.activityId}`, [200, 200, 404, 200, 401]],
   ['GET', () => `/activities/${MISSING}`, [404, 404, 404, 404, 401]],
-  ['POST', (i) => `/topics/${i.topicId}/activities`, [403, 400, 403, 403, 401]],
-  ['PATCH', (i) => `/activities/${i.activityId}`, [403, 400, 403, 403, 401]],
+  ['POST', (i) => `/topics/${i.topicId}/activities`, [403, 400, 404, 403, 401]],
+  ['PATCH', (i) => `/activities/${i.activityId}`, [403, 400, 404, 403, 401]],
   ['GET', () => '/grading-queue', [403, 200, 200, 200, 401]],
   // review
-  ['GET', (i) => `/activities/${i.activityId}/submissions`, [403, 200, 403, 200, 401]],
-  ['PATCH', (i) => `/submissions/${i.submissionId}/grade`, [403, 400, 403, 403, 401]],
-  ['GET', (i) => `/submissions/${i.submissionId}/results`, [403, 200, 403, 200, 401]],
-  ['GET', (i) => `/submissions/${i.submissionId}`, [200, 200, 403, 200, 401]],
+  ['GET', (i) => `/activities/${i.activityId}/submissions`, [403, 200, 404, 200, 401]],
+  ['PATCH', (i) => `/submissions/${i.submissionId}/grade`, [403, 400, 404, 403, 401]],
+  ['GET', (i) => `/submissions/${i.submissionId}/results`, [403, 200, 404, 200, 401]],
+  ['GET', (i) => `/submissions/${i.submissionId}`, [200, 200, 404, 200, 401]],
   ['GET', () => `/submissions/${MISSING}`, [404, 404, 404, 404, 401]],
   // student-only
   ['GET', (i) => `/activities/${i.activityId}/submissions/mine`, [200, 403, 403, 403, 401]],

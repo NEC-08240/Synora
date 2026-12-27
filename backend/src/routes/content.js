@@ -48,14 +48,14 @@ const isStudent = (user) => user.RoleName === ROLE.STUDENT;
 /** Students only see Published rows; faculty/admin see every status. */
 const statusFilter = (user, alias) => (isStudent(user) ? `AND ${alias}.Status = N'Published'` : '');
 
-/** 403 unless the user may read this subject (students: allocated to their batch; faculty: assigned to it). */
-async function assertCanReadSubject(user, subjectId) {
-  if (!isStudent(user)) return assertAssignedToSubject(user, subjectId);
+/** 404 unless the user may read this subject (students: allocated to their batch; faculty: assigned to it). */
+async function assertCanReadSubject(user, subjectId, what = 'Subject') {
+  if (!isStudent(user)) return assertAssignedToSubject(user, subjectId, what);
   const row = await queryOne(
     `SELECT 1 AS ok FROM dbo.FacultyAssignments WHERE SubjectId = @subjectId AND BatchId = @batchId`,
     { subjectId, batchId: user.BatchId ?? -1 },
   );
-  if (!row) throw forbidden('Subject is not allocated to your batch');
+  if (!row) throw notFound(`${what} not found`);
 }
 
 /**
@@ -63,8 +63,8 @@ async function assertCanReadSubject(user, subjectId) {
  * so faculty must be assigned in EVERY batch that has an assignment for it. Another faculty teaching any batch
  * of the subject blocks authoring; the admin resolves that by assigning one faculty across the batches.
  */
-async function assertCanAuthorSubject(user, subjectId) {
-  await assertAssignedToSubject(user, subjectId);
+async function assertCanAuthorSubject(user, subjectId, what = 'Subject') {
+  await assertAssignedToSubject(user, subjectId, what);
   const other = await queryOne(
     `SELECT 1 AS ok FROM dbo.FacultyAssignments WHERE SubjectId = @subjectId AND FacultyId <> @facultyId`,
     { subjectId, facultyId: user.UserId },
@@ -144,7 +144,7 @@ contentRouter.post('/subjects/:id/topics', requireRole(ROLE.FACULTY), async (req
 contentRouter.patch('/topics/:id', requireRole(ROLE.FACULTY), async (req, res) => {
   const topicId = idParam(req.params.id, 'topic id');
   const topic = await loadTopic(topicId);
-  await assertCanAuthorSubject(req.user, topic.SubjectId);
+  await assertCanAuthorSubject(req.user, topic.SubjectId, 'Topic');
   const body = validate(req.body, {
     title: { type: 'string', max: 150 },
     orderIndex: { type: 'int', min: 1 },
@@ -163,7 +163,7 @@ contentRouter.patch('/topics/:id', requireRole(ROLE.FACULTY), async (req, res) =
 contentRouter.get('/topics/:id/lessons', async (req, res) => {
   const topicId = idParam(req.params.id, 'topic id');
   const topic = await loadTopic(topicId);
-  await assertCanReadSubject(req.user, topic.SubjectId);
+  await assertCanReadSubject(req.user, topic.SubjectId, 'Topic');
   if (isStudent(req.user) && topic.Status !== 'Published') throw notFound('Topic not found');
   const rows = await query(
     `SELECT LessonId, TopicId, Title, Objectives, OrderIndex, Status FROM dbo.Lessons
@@ -176,7 +176,7 @@ contentRouter.get('/topics/:id/lessons', async (req, res) => {
 contentRouter.get('/lessons/:id', async (req, res) => {
   const lessonId = idParam(req.params.id, 'lesson id');
   const lesson = await loadLesson(lessonId);
-  await assertCanReadSubject(req.user, lesson.SubjectId);
+  await assertCanReadSubject(req.user, lesson.SubjectId, 'Lesson');
   if (isStudent(req.user) && (lesson.Status !== 'Published' || lesson.TopicStatus !== 'Published')) throw notFound('Lesson not found');
   const resources = await query(`SELECT * FROM dbo.LessonResources WHERE LessonId = @id ORDER BY OrderIndex`, { id: lessonId });
   if (isStudent(req.user)) {
@@ -193,7 +193,7 @@ contentRouter.post('/lessons/:id/events', requireRole(ROLE.STUDENT), async (req,
   const lessonId = idParam(req.params.id, 'lesson id');
   validate(req.body, { eventType: { type: 'enum', required: true, values: ['LessonViewed'] } });
   const lesson = await loadLesson(lessonId);
-  await assertCanReadSubject(req.user, lesson.SubjectId);
+  await assertCanReadSubject(req.user, lesson.SubjectId, 'Lesson');
   if (lesson.Status !== 'Published' || lesson.TopicStatus !== 'Published') throw notFound('Lesson not found');
   const params = { sid: req.user.UserId, lid: lessonId };
   const recent = await queryOne(
@@ -208,7 +208,7 @@ contentRouter.post('/lessons/:id/events', requireRole(ROLE.STUDENT), async (req,
 contentRouter.post('/topics/:id/lessons', requireRole(ROLE.FACULTY), async (req, res) => {
   const topicId = idParam(req.params.id, 'topic id');
   const topic = await loadTopic(topicId);
-  await assertCanAuthorSubject(req.user, topic.SubjectId);
+  await assertCanAuthorSubject(req.user, topic.SubjectId, 'Topic');
   const body = validate(req.body, {
     title: { type: 'string', required: true, max: 150 },
     contentBody: { type: 'string', max: 200000 },
@@ -235,7 +235,7 @@ contentRouter.post('/topics/:id/lessons', requireRole(ROLE.FACULTY), async (req,
 contentRouter.patch('/lessons/:id', requireRole(ROLE.FACULTY), async (req, res) => {
   const lessonId = idParam(req.params.id, 'lesson id');
   const existing = await loadLesson(lessonId);
-  await assertCanAuthorSubject(req.user, existing.SubjectId);
+  await assertCanAuthorSubject(req.user, existing.SubjectId, 'Lesson');
   const body = validate(req.body, {
     title: { type: 'string', max: 150 },
     contentBody: { type: 'string', max: 200000 },
@@ -264,7 +264,7 @@ contentRouter.patch('/lessons/:id', requireRole(ROLE.FACULTY), async (req, res) 
 contentRouter.post('/lessons/:id/resources', requireRole(ROLE.FACULTY), async (req, res) => {
   const lessonId = idParam(req.params.id, 'lesson id');
   const lesson = await loadLesson(lessonId);
-  await assertCanAuthorSubject(req.user, lesson.SubjectId);
+  await assertCanAuthorSubject(req.user, lesson.SubjectId, 'Lesson');
   const body = validate(req.body, {
     resourceType: { type: 'enum', required: true, values: ['Image', 'Video', 'Link'] },
     title: { type: 'string', required: true, max: 150 },
