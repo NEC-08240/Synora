@@ -116,6 +116,8 @@ If the batch is not found, the page shows "Batch not found".
 
 Select **Back to Manage** to return.
 
+**Student results**, under a batch, lists how each student in it is doing.
+
 ## 6. Limits
 
 - You cannot create or change users, batches or assignments. Those are administrator tasks.

@@ -29,6 +29,8 @@ The Learning Hub shows the subjects allocated to your batch.
 
 Only published content appears. If a subject shows "No published lessons yet", your instructor has not published the lesson.
 
+**Resume lesson** on the Learning Hub reopens the lesson you last viewed, on any computer.
+
 ## 3. Work in the lesson workspace
 
 The lesson workspace has three panes:
@@ -90,6 +92,8 @@ To send a new version, select **Submit another attempt**.
 While an activity is open, switching to another tab is recorded for your instructor. The page tells you this. It does not change your score.
 
 Practice activities are not graded. Quiz, coding and SQL submissions are graded by the system. Assignments wait for your instructor.
+
+After a quiz, **Try again** starts a new attempt. Your attempts and grades stay visible if faculty later archive the activity.
 
 ## 5. See your progress
 
