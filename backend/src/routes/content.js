@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { query, queryOne } from '../db.js';
-import { badRequest, forbidden, notFound } from '../http.js';
+import { badRequest, notFound } from '../http.js';
 import { idParam, validate } from '../validate.js';
 import { requireRole } from '../auth/middleware.js';
 import { assertAssignedToSubject } from '../auth/access.js';
@@ -58,18 +58,9 @@ async function assertCanReadSubject(user, subjectId, what = 'Subject') {
   if (!row) throw notFound(`${what} not found`);
 }
 
-/**
- * Authoring edits content that every batch taking the subject sees (topics belong to the subject, not a batch),
- * so faculty must be assigned in EVERY batch that has an assignment for it. Another faculty teaching any batch
- * of the subject blocks authoring; the admin resolves that by assigning one faculty across the batches.
- */
+/** Authoring is shared: any faculty assigned to the subject may edit it, even when another teaches a different batch. */
 async function assertCanAuthorSubject(user, subjectId, what = 'Subject') {
   await assertAssignedToSubject(user, subjectId, what);
-  const other = await queryOne(
-    `SELECT 1 AS ok FROM dbo.FacultyAssignments WHERE SubjectId = @subjectId AND FacultyId <> @facultyId`,
-    { subjectId, facultyId: user.UserId },
-  );
-  if (other) throw forbidden('This subject is shared with batches you are not assigned to; ask an administrator');
 }
 
 async function loadTopic(topicId) {

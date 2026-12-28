@@ -20,7 +20,7 @@ Status on 28 December 2026. Use it to update the final report; do not silently e
 | 3.1–3.2 | Create assessments, submit attempts | Working | |
 | 3.3 | Attempt history | Working | Grades and submitted text stay readable after archiving |
 | 3.4–3.6 | Deterministic C/C++ and SQL grading, manual grading | Working | |
-| 4.1 | Allocation; faculty author topics and lessons | Working | A subject shared by two faculty is locked for authoring |
+| 4.1 | Allocation; faculty author topics and lessons | Working | Faculty who share a subject across batches can all author it |
 | 4.2 | Manage activities and assessments | Partial | Published activities cannot be edited |
 | 4.3–4.4 | Review, grade, monitor students and batches | Working | |
 | 4.5 | Manage users, roles, allocation | Working | Role can change only while the account has no coursework, allocations or content |
