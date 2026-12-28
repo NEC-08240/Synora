@@ -11,11 +11,17 @@ const studentEmail = process.env.E2E_STUDENT ?? 'student@synora.local';
 async function login(email) {
   let cookie = '';
   const call = async (method, path, body) => {
-    const res = await fetch(base + path, {
+    const send = () => fetch(base + path, {
       method,
       headers: { cookie, ...(body && { 'content-type': 'application/json' }) },
       body: body && JSON.stringify(body),
     });
+    let res = await send();
+    for (let i = 0; res.status === 429 && i < 3; i++) {
+      // The per-user code-run limit is deliberate; wait it out.
+      await new Promise((done) => setTimeout(done, 30000));
+      res = await send();
+    }
     cookie = res.headers.getSetCookie().map((c) => c.split(';')[0]).join('; ') || cookie;
     const data = await res.json().catch(() => null);
     assert(res.ok, `${method} ${path} -> ${res.status} ${data?.error ?? ''}`);
@@ -74,3 +80,18 @@ const graded = await student('GET', `/submissions/${work.submissionId}`);
 assert.equal(Number(graded.score), 40);
 assert.equal(graded.feedback, 'Checked by the end-to-end script.');
 step('assignment graded by faculty, student sees score and feedback');
+
+// Debugging tasks: the starter code must lose marks and the one-line fix must get full marks.
+for (const [title, key, from, to] of [
+  ['Demo Debug (C): Sum from 1 to n', 'source', 'i < n', 'i <= n'],
+  ['Demo Debug (C++): Largest of three', 'source', 'largest = 0', 'largest = -2147483647'],
+  ['Demo Debug (SQL): Pass list', 'sql', '> 80', '>= 80'],
+]) {
+  const { starterCode } = (await student('GET', `/activities/${id(title)}`)).activity;
+  assert(starterCode?.includes(from), `${title}: unexpected starter code`);
+  const broken = await submit(title, { [key]: starterCode });
+  assert(Number(broken.score) < 20, `${title}: broken starter scored ${broken.score}`);
+  const fixed = await submit(title, { [key]: starterCode.replace(from, to) });
+  assert.equal(Number(fixed.score), 20, `${title}: ${JSON.stringify(fixed)}`);
+  step(`${title} broken scores ${broken.score}/20, fixed 20/20`);
+}
