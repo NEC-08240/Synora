@@ -18,7 +18,7 @@ One entry point for the three role guides, mapped to the screens in `docs/ui-des
 
 ## Screenshots
 
-Taken at 1280px with the demo accounts on the laptop setup, 27 December 2026. The quiz-result image is older.
+Taken at 1280px with the demo accounts on the laptop setup, 27 December 2026 (users screens 28 December). The quiz-result image is older.
 
 | Screen | Image |
 |--------|-------|
@@ -28,7 +28,7 @@ Taken at 1280px with the demo accounts on the laptop setup, 27 December 2026. Th
 | SCR-04 | ![Assessments list](user-manual/img/scr-04-assessments-list.png) ![Quiz](user-manual/img/scr-04-quiz.png) ![Quiz result](user-manual/img/scr-04-quiz-result.png) ![Progress](user-manual/img/scr-04-progress.png) |
 | SCR-05 | ![Manage](user-manual/img/scr-05-manage.png) ![Authoring](user-manual/img/scr-05-authoring.png) |
 | SCR-06 | ![Grading queue](user-manual/img/scr-06-grading-queue.png) ![Submissions](user-manual/img/scr-06-activity-submissions.png) ![Review](user-manual/img/scr-06-submission-review.png) ![Analytics](user-manual/img/scr-06-analytics.png) |
-| SCR-07 | ![Users](user-manual/img/scr-07-users.png) ![Batches](user-manual/img/scr-07-batches.png) ![Assignments](user-manual/img/scr-07-assignments.png) |
+| SCR-07 | ![Users](user-manual/img/scr-07-users.png) ![Edit user](user-manual/img/scr-07-edit-user.png) ![Batches](user-manual/img/scr-07-batches.png) ![Assignments](user-manual/img/scr-07-assignments.png) |
 
 ## How this was checked
 
