@@ -190,9 +190,9 @@ export function AdminUsers() {
       </FormSheet>
       {users?.length === 0 && <EmptyState title="No users yet.">Add the first account with the button above.</EmptyState>}
       {users?.length > 0 && (
-        <Input type="search" className="mb-3 max-w-sm" aria-label="Search users" placeholder="Search by name, email or role" value={search} onChange={(e) => setSearch(e.target.value)} />
+        <Input type="search" className="mx-5 mb-3 max-w-sm" aria-label="Search users" placeholder="Search by name, email or role" value={search} onChange={(e) => setSearch(e.target.value)} />
       )}
-      {users?.length > 0 && found.length === 0 && <p role="status" className="text-sm text-muted-foreground">No users match that search.</p>}
+      {users?.length > 0 && found.length === 0 && <p role="status" className="mx-5 mb-4 text-sm text-muted-foreground">No users match that search.</p>}
       {found.length > 0 && (
         <Table label="Users">
           <TableHeader><TableRow>
