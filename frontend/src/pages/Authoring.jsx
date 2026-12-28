@@ -12,7 +12,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { useAuth } from '../auth.jsx';
 import {
   ACTIVITY_TYPES, canArchive, canPublish, createActivity, emptyOption, emptyQuestion, errorText, expectedResultText, fromQuestions,
-  createTopic, isEditable, isGradedType, nextOrder, setTopicStatus, loadActivityForEdit, loadTopicActivities, loadTopics, questionPointsTotal, saveQuestions, saveSqlSpec,
+  createTopic, isEditable, isGradedType, nextOrder, renameTopic, setTopicStatus, loadActivityForEdit, loadTopicActivities, loadTopics, questionPointsTotal, saveQuestions, saveSqlSpec,
   saveTestCases, setStatus, toActivityBody, toQuestionsBody, toTestCasesBody, updateActivity, validateActivity, validateQuestions,
   validateSqlSpec, validateTestCases,
 } from '../authoring.js';
@@ -54,6 +54,10 @@ export function SubjectTopics() {
     const title = new FormData(el).get('title');
     run(async () => { await createTopic(subjectId, { title, orderIndex: nextOrder(data) }); el.reset(); }, 'Topic added as a draft.');
   };
+  const rename = (t) => {
+    const title = window.prompt('New title for this topic', t.title)?.trim().slice(0, 150);
+    if (title && title !== t.title) run(() => renameTopic(t.topicId, title), 'Topic renamed.');
+  };
   return (
     <Shell title="Topics">
       <StaffHeader title="Topics" crumbs={CRUMBS}>Manage each topic's lessons and activities.</StaffHeader>
@@ -69,6 +73,7 @@ export function SubjectTopics() {
                   {['lessons', 'activities'].map((kind) => (
                     <Link key={kind} to={`/manage/topics/${t.topicId}/${kind}`} className="text-sm capitalize text-primary underline" aria-label={`${kind} of ${t.title}`}>{kind}</Link>
                   ))}
+                  {faculty && <Button variant="outline" size="sm" aria-label={`Rename ${t.title}`} onClick={() => rename(t)}>Rename</Button>}
                   {faculty && (t.status === 'Published'
                     ? <Button variant="outline" size="sm" onClick={() => window.confirm(`Archive the topic "${t.title}"? Students will no longer see it.`) && run(() => setTopicStatus(t.topicId, 'Archived'), 'Topic archived.')}>Archive</Button>
                     : <Button variant="outline" size="sm" onClick={() => run(() => setTopicStatus(t.topicId, 'Published'), 'Topic published.')}>Publish</Button>)}

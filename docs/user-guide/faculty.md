@@ -29,6 +29,7 @@ From **Manage** you can also open:
 On the subject page you can:
 
 - add a topic: type a **New topic title** and select **Add topic**,
+- select **Rename** to change a topic title,
 - select **Publish** or **Archive** on a topic.
 
 ### Lessons
