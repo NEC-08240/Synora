@@ -286,5 +286,39 @@ contentRouter.post('/lessons/:id/resources', requireRole(ROLE.FACULTY), async (r
   res.status(201).json({ resource: resourceDto(row) });
 });
 
+// 404 before anything else, including a resource that belongs to another lesson.
+async function authorResource(req) {
+  const lessonId = idParam(req.params.id, 'lesson id');
+  const id = idParam(req.params.resourceId, 'resource id');
+  const lesson = await loadLesson(lessonId);
+  await assertCanAuthorSubject(req.user, lesson.SubjectId, 'Lesson');
+  const row = await queryOne(`SELECT * FROM dbo.LessonResources WHERE ResourceId = @id AND LessonId = @lessonId`, { id, lessonId });
+  if (!row) throw notFound('Resource not found');
+  return row;
+}
+
+contentRouter.patch('/lessons/:id/resources/:resourceId', requireRole(ROLE.FACULTY), async (req, res) => {
+  const { ResourceId } = await authorResource(req);
+  const body = validate(req.body, {
+    resourceType: { type: 'enum', values: ['Image', 'Video', 'Link'] },
+    title: { type: 'string', max: 150 },
+    url: { type: 'string', max: 500 },
+  });
+  if (body.url != null && !/^https?:\/\//i.test(body.url)) throw badRequest('Validation failed', { url: 'must start with http:// or https://' });
+  await query(
+    `UPDATE dbo.LessonResources SET ResourceType = COALESCE(@type, ResourceType), Title = COALESCE(@title, Title), Url = COALESCE(@url, Url)
+     WHERE ResourceId = @id`,
+    { id: ResourceId, type: body.resourceType ?? null, title: body.title ?? null, url: body.url ?? null },
+  );
+  const row = await queryOne(`SELECT * FROM dbo.LessonResources WHERE ResourceId = @id`, { id: ResourceId });
+  res.json({ resource: resourceDto(row) });
+});
+
+contentRouter.delete('/lessons/:id/resources/:resourceId', requireRole(ROLE.FACULTY), async (req, res) => {
+  const { ResourceId } = await authorResource(req);
+  await query(`DELETE dbo.LessonResources WHERE ResourceId = @id`, { id: ResourceId });
+  res.status(204).end();
+});
+
 // Shared with the assessment module so it applies the same scope rules (it adds its own Admin handling).
 export { isStudent, assertCanReadSubject, assertCanAuthorSubject };

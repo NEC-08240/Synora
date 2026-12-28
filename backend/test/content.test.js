@@ -99,6 +99,17 @@ test('faculty authors a draft topic and lesson that students cannot see until pu
   assert.equal(visible.status, 200);
   assert.equal(visible.body.lesson.resources.length, 1);
 
+  const one = `/resources/${resource.body.resource.resourceId}`;
+  const edited = await api('PATCH', `/api/v1/lessons/${lessonId}${one}`, { cookie: faculty, body: { title: 'New title' } });
+  assert.equal(edited.body.resource.title, 'New title');
+  assert.equal(edited.body.resource.url, 'https://example.com/docs');
+  assert.equal((await api('PATCH', `/api/v1/lessons/${lessonId}${one}`, { cookie: faculty, body: { url: 'javascript:alert(1)' } })).status, 400);
+  assert.equal((await api('DELETE', `/api/v1/lessons/${lessonId}${one}`, { cookie: student })).status, 403);
+  const other = await api('POST', `/api/v1/topics/${topicId}/lessons`, { cookie: faculty, body: { title: 'Other', contentBody: 'x', orderIndex: 99 } });
+  assert.equal((await api('DELETE', `/api/v1/lessons/${other.body.lesson.lessonId}${one}`, { cookie: faculty })).status, 404, 'wrong lesson');
+  assert.equal((await api('DELETE', `/api/v1/lessons/${lessonId}${one}`, { cookie: faculty })).status, 204);
+  assert.equal((await api('GET', `/api/v1/lessons/${lessonId}`, { cookie: student })).body.lesson.resources.length, 0);
+
   const dupOrder = await api('POST', `/api/v1/subjects/${subjectId}/topics`, {
     cookie: faculty,
     body: { title: 'Clash', orderIndex },

@@ -40,7 +40,7 @@ On the subject page you can:
 4. Choose the **Status**. Students see only **Published** lessons.
 5. Select **Save lesson**.
 
-After a lesson is saved you can add images, videos and links (YouTube videos play inside the lesson, and a YouTube address on its own line in **Content** does too): choose the **Type**, enter a title and an address, and select **Add resource**.
+After a lesson is saved you can add images, videos and links (YouTube videos play inside the lesson, and a YouTube address on its own line in **Content** does too): choose the **Type**, enter a title and an address, and select **Add resource**. Each resource has **Edit** and **Delete**; deleting cannot be undone.
 
 ## 3. Create and publish activities
 
