@@ -202,7 +202,7 @@ function DetailsForm({ activity, topicId, onSaved }) {
         {form.activityType === 'Quiz' && <p className="text-sm text-muted-foreground">Quiz max score is the sum of the question points.</p>}
         {form.activityType === 'Coding' || form.activityType === 'Practice'
           ? <Field id="f-starterCode" name="Starter code (optional)" errors={errors}><textarea className={mono} rows={6} {...bind('starterCode')} /></Field> : null}
-        <Field id="f-hints" name="Hints (optional)" errors={errors}><textarea className={input} rows={3} {...bind('hints')} /></Field>
+        <Field id="f-hints" name="Hint shown to students (optional)" errors={errors}><textarea className={input} rows={3} {...bind('hints')} /></Field>
         {locked ? <Locked /> : <Button type="submit" className="w-fit">{creating ? 'Create draft' : 'Save details'}</Button>}
         <Status status={msg.status} error={msg.error} />
       </form>

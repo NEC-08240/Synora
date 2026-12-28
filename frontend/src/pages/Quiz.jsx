@@ -8,6 +8,17 @@ import { activityError, loadActivity, loadAttempts, resultSummary, submitAssignm
 
 const CODE_TYPES = ['Coding', 'SQL'];
 
+/** Faculty-written hint, closed until the student asks for it. */
+function Hint({ text }) {
+  if (!text?.trim()) return null;
+  return (
+    <details className="mb-4 text-sm">
+      <summary className="cursor-pointer font-medium">Hint</summary>
+      <p className="mt-2 whitespace-pre-wrap text-muted-foreground">{text}</p>
+    </details>
+  );
+}
+
 /** SCR-04 quiz take view. Student projection only: no correct-answer or explanation fields are read or shown. */
 export default function Quiz() {
   const { activityId } = useParams();
@@ -67,7 +78,8 @@ function QuizTake({ activityId }) {
       ) : (
         <section aria-labelledby="h-task">
           <h1 id="h-task" className="text-3xl font-semibold">{activity.title}</h1>
-          {activity.instructions && <p className="mb-4 text-muted-foreground">{activity.instructions}</p>}
+          {activity.instructions && <p className="mb-4 whitespace-pre-wrap text-muted-foreground">{activity.instructions}</p>}
+          <Hint text={activity.hints} />
           <div className="h-[32rem] overflow-hidden rounded border border-border">
             <PracticePanel task={{ activity, onSubmit: async (source) => {
               setError('');
@@ -81,6 +93,7 @@ function QuizTake({ activityId }) {
           <h1 id="h-practice" className="text-3xl font-semibold">{activity.title}</h1>
           {activity.instructions && <p className="mb-2 whitespace-pre-wrap text-muted-foreground">{activity.instructions}</p>}
           <p className="mb-4 text-sm text-muted-foreground">Practice is not graded. Your draft is saved as you type.</p>
+          <Hint text={activity.hints} />
           <div className="h-[32rem] overflow-hidden rounded border border-border">
             <PracticePanel task={{ activity }} />
           </div>
@@ -100,6 +113,7 @@ function QuizTake({ activityId }) {
         <form onSubmit={submit} className="space-y-4">
           <h1 className="text-3xl font-semibold">{activity.title}</h1>
           {activity.instructions && <p className="text-muted-foreground">{activity.instructions}</p>}
+          <Hint text={activity.hints} />
           {questions.map((q, i) => (
             <fieldset key={q.questionId} className={card}>
               <legend className="float-left mb-2 w-full font-semibold">{i + 1}. {q.questionText}</legend>
@@ -142,6 +156,7 @@ function AssignmentForm({ activity, result, onResult }) {
     <section aria-labelledby="h-assignment">
       <h1 id="h-assignment" className="text-3xl font-semibold">{activity.title}</h1>
       {activity.instructions && <p className="mb-4 whitespace-pre-wrap text-muted-foreground">{activity.instructions}</p>}
+      <Hint text={activity.hints} />
       {result ? (
         <div className={card}>
           <p role="status">Submitted. Your faculty will grade it; the score and feedback appear below.</p>

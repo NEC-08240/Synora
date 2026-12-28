@@ -78,6 +78,8 @@ The page shows "Submitted" after you submit.
 
 Open the activity to get its instructions, an editor in the subject's language and a **Run** button. Your draft saves as you type. There is nothing to submit and no grade.
 
+If your instructor wrote a hint, the activity page shows a **Hint** heading; open it when you are stuck.
+
 ### Assignment (written answer)
 
 1. Open the assignment.

@@ -53,7 +53,7 @@ Activities belong to a topic. Open a subject, then a topic, then **Activities**.
 3. Set whether the activity is graded and its max score.
 4. Save. The new activity starts as **Draft**.
 
-Activity types are Practice, Quiz, Coding, SQL and Assignment. Practice activities are not graded.
+Activity types are Practice, Quiz, Coding, SQL and Assignment. Practice activities are not graded. Anything you type in **Hint** is shown to students, so do not use it for private notes.
 
 ### Edit a draft
 
