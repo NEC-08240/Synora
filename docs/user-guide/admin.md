@@ -28,7 +28,7 @@ You land on the **Manage** page. It links to **Users**, **Batches**, **Assignmen
 
 ## 2. Manage users
 
-Open **Users** from the Manage page.
+Open **Users** from the Manage page. Use **Search users** to find someone by name, email or role.
 
 ### Add a user
 

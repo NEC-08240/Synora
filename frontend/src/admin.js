@@ -47,3 +47,9 @@ export function validateBatch(f) {
   if (!f.academicYear.trim() || f.academicYear.trim().length > 20) e.academicYear = 'Enter an academic year of up to 20 characters.';
   return e;
 }
+
+/** Case-insensitive filter over name, email and role. */
+export const matchUsers = (users, search) => {
+  const q = search.trim().toLowerCase();
+  return q ? users.filter((u) => `${u.name} ${u.email} ${u.role}`.toLowerCase().includes(q)) : users;
+};

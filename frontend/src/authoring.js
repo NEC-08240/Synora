@@ -143,6 +143,7 @@ export const errorText = (e) => (e?.details && typeof e.details === 'object' ? `
 export const nextOrder = (items) => Math.max(0, ...items.map((i) => i.orderIndex)) + 1;
 export const createTopic = (subjectId, body) => api('POST', `/subjects/${id(subjectId)}/topics`, body);
 export const setTopicStatus = (topicId, status) => api('PATCH', `/topics/${id(topicId)}`, { status });
+export const renameTopic = (topicId, title) => api('PATCH', `/topics/${id(topicId)}`, { title });
 export const loadLessons = async (topicId) => (await api('GET', `/topics/${id(topicId)}/lessons`)).lessons;
 export const loadLesson = async (lessonId) => (await api('GET', `/lessons/${id(lessonId)}`)).lesson;
 /** Creates when lessonId is null, otherwise updates. */

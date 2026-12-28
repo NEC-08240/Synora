@@ -9,7 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { errorText } from '../authoring.js';
-import { ROLES, createAssignment, createBatch, createUser, deleteAssignment, loadAssignments, loadBatches, loadUsers, setBatchStatus, setUserStatus, toUserEdit, updateUser, toUserBody, validateBatch, validateUser } from '../admin.js';
+import { ROLES, createAssignment, createBatch, createUser, deleteAssignment, loadAssignments, loadBatches, loadUsers, setBatchStatus, setUserStatus, toUserEdit, updateUser, toUserBody, validateBatch, validateUser, matchUsers } from '../admin.js';
 import { api } from '../api.js';
 
 const CRUMBS = [['/manage', 'Overview']];
@@ -117,6 +117,8 @@ export function AdminUsers() {
   const setVal = (k) => (v) => setForm((f) => ({ ...f, [k]: v }));
   const setEditVal = (k) => (v) => setEdit((f) => ({ ...f, [k]: v }));
   const [users, batches] = state.data ?? [];
+  const [search, setSearch] = useState('');
+  const found = matchUsers(users ?? [], search);
 
   async function submit(e) {
     e.preventDefault();
@@ -188,13 +190,17 @@ export function AdminUsers() {
       </FormSheet>
       {users?.length === 0 && <EmptyState title="No users yet.">Add the first account with the button above.</EmptyState>}
       {users?.length > 0 && (
+        <Input type="search" className="mb-3 max-w-sm" aria-label="Search users" placeholder="Search by name, email or role" value={search} onChange={(e) => setSearch(e.target.value)} />
+      )}
+      {users?.length > 0 && found.length === 0 && <p role="status" className="text-sm text-muted-foreground">No users match that search.</p>}
+      {found.length > 0 && (
         <Table label="Users">
           <TableHeader><TableRow>
             <TableHead scope="col">Name</TableHead><TableHead scope="col" className="hidden sm:table-cell">Email</TableHead><TableHead scope="col">Role</TableHead>
             <TableHead scope="col">Status</TableHead><TableHead scope="col" className="text-right">Action</TableHead>
           </TableRow></TableHeader>
           <TableBody>
-            {users.map((u) => (
+            {found.map((u) => (
               <TableRow key={u.userId}>
                 <TableCell as="th" scope="row" className="font-medium whitespace-nowrap">{u.name}</TableCell>
                 <TableCell className="hidden text-muted-foreground sm:table-cell">{u.email}</TableCell><TableCell>{u.role}</TableCell><TableCell><StatusBadge status={u.status} /></TableCell>
