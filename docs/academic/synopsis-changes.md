@@ -16,7 +16,7 @@ Status on 28 December 2026. Use it to update the final report; do not silently e
 | 2.1–2.3 | C/C++ and SQL workspaces, controlled execution | Working | |
 | 2.4 | SQL checked against schema and expected rows | Working | |
 | 2.5 | Time and output limits | Working | |
-| 2.6 | Predefined practical activities | Working | Seeded C, C++ and SQL tasks and lesson practice; faculty can publish Practice activities; one debugging task each in C, C++ and SQL |
+| 2.6 | Predefined practical activities | Working | Seeded C, C++ and SQL tasks and lesson practice; faculty can publish Practice activities; one debugging task and one guided exercise each in C, C++ and SQL |
 | 3.1–3.2 | Create assessments, submit attempts | Working | |
 | 3.3 | Attempt history | Working | Grades and submitted text stay readable after archiving |
 | 3.4–3.6 | Deterministic C/C++ and SQL grading, manual grading | Working | |
@@ -36,7 +36,7 @@ Status on 28 December 2026. Use it to update the final report; do not silently e
 | 8.4 | Projected hosting cost | No hosting cost |
 | 8.5, 5.7 | Progress as of November 2026 | Replace with the table above |
 | 5.1 | Voice planned for a later increment | Built |
-| 5.2 | Guided exercises, hints, code-debugging tasks | Debugging tasks built (broken starter code, graded by test cases); guided exercises and hints are future work |
+| 5.2 | Guided exercises, hints, code-debugging tasks | Built in a small form: debugging tasks (broken starter code, graded by test cases), one ungraded guided exercise each for C, C++ and SQL, and faculty-written hints shown on the activity page |
 
 ## Limitations to add
 

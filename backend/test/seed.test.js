@@ -29,7 +29,8 @@ test('seed guard refuses when ALLOW_SEED is missing', () => {
 
 test('demo activities cover Quiz, Coding C, Coding C++, SQL and Assignment with unique titles', () => {
   const kinds = DEMO_ACTIVITIES.map((a) => (a.type === 'Coding' ? `Coding ${a.subject}` : a.type));
-  assert.deepEqual(kinds, ['Quiz', 'Coding C Programming', 'Coding C++ Programming', 'SQL', 'Assignment', 'Coding C Programming', 'Coding C++ Programming', 'SQL']);
+  assert.deepEqual(kinds, ['Quiz', 'Coding C Programming', 'Coding C++ Programming', 'SQL', 'Assignment', 'Coding C Programming', 'Coding C++ Programming', 'SQL', 'Practice', 'Practice', 'Practice']);
+  for (const a of DEMO_ACTIVITIES.filter((x) => x.type === 'Practice')) assert.ok(a.starterCode && a.hints && a.maxScore === undefined);
   for (const a of DEMO_ACTIVITIES.filter((x) => x.title.startsWith('Demo Debug'))) assert.ok(a.starterCode);
   assert.equal(new Set(DEMO_ACTIVITIES.map((a) => a.title)).size, DEMO_ACTIVITIES.length);
   for (const a of DEMO_ACTIVITIES.filter((x) => x.type === 'Coding')) assert.ok(a.testCases.length > 0);
