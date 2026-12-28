@@ -150,12 +150,12 @@ function SqlResult({ r }) {
     <>
       <table className="border-collapse">
         <thead>
-          <tr>{r.columns.map((c) => <th key={c} className="border border-code-muted/40 px-2 py-1 text-left text-code-accent">{c}</th>)}</tr>
+          <tr>{r.columns.map((c) => <th key={c} className="border border-code-muted/40 px-2 py-1 text-left text-code-accent!">{c}</th>)}</tr>
         </thead>
         <tbody>
           {r.rows.map((row, i) => (
             // Result rows have no identity and never reorder, so the index is a safe key.
-            <tr key={i}>{r.columns.map((c) => <td key={c} className="border border-border px-2 py-1">{String(row[c] ?? 'NULL')}</td>)}</tr>
+            <tr key={i}>{r.columns.map((c) => <td key={c} className="border border-code-muted/40 px-2 py-1">{String(row[c] ?? 'NULL')}</td>)}</tr>
           ))}
         </tbody>
       </table>
