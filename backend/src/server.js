@@ -3,7 +3,7 @@ import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { createApp } from './app.js';
 import { config } from './config.js';
-import { getPool, closePool } from './db.js';
+import { connectWithRetry, closePool } from './db.js';
 import { attachAiRelay } from './ai/relay.js';
 
 // A stray rejected promise is one failed operation: log it and keep serving everyone else.
@@ -16,7 +16,7 @@ process.on('uncaughtException', (err) => {
 
 const dist = fileURLToPath(new URL('../../frontend/dist', import.meta.url));
 const app = createApp({ webRoot: existsSync(`${dist}/index.html`) ? dist : undefined });
-await getPool(); // fail fast if the database is unreachable
+await connectWithRetry(); // gives up, and exits, if the database stays unreachable
 const server = app.listen(config.port, () => console.log(`Synora API listening on http://localhost:${config.port}`));
 attachAiRelay(server);
 if (!config.ai.apiKey) console.warn('GEMINI_API_KEY not set: AI tutor will report itself unavailable');
