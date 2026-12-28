@@ -112,7 +112,7 @@ Stored `Submitted`; only faculty grading (#16) moves it to `Graded`.
 7.5 **Edit lock.** Once an Activity is Published or has any Submission, question/option/test-case/spec edits are 409 (FKs :305-308, :325 are NO ACTION, edits would fail or rewrite history). Archive instead.
 7.6 **Concurrency (≈30 students).** `runSql` is serial with queue max/wait (sandbox config); grading semaphore bounds code runs; surplus ⇒ 429 with Retry-After, never an unbounded wait.
 7.7 **Telemetry.** `TabSwitch` accepted only for Published activities the student may read, ≤ 1 per 5 s per (student, activity) (excess ⇒ 204 dropped silently). Grading and scoring code **must not read** `LearningActivity`.
-7.8 **Practice.** Not graded; no submission endpoint use (see #11).
+7.8 **Practice.** Not graded; no submission endpoint use (see #11). Faculty publish it like any other activity; students get an editor, Run and a saved draft.
 
 ## 8. Implementation task split
 

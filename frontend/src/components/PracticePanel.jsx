@@ -92,7 +92,7 @@ export default function PracticePanel({ task = null, lesson = null, onContext = 
         <button onClick={run} disabled={busy || !available} className="inline-flex h-8 items-center gap-1.5 rounded-md bg-code-accent px-3 text-sm font-semibold text-[#062B27] hover:brightness-110 disabled:opacity-50">
           <Play aria-hidden="true" className="size-3.5" />{busy ? 'Running…' : 'Run'}
         </button>
-        {task && <button onClick={submit} disabled={submitting} className={`${btn} h-8`}>{submitting ? 'Submitting…' : 'Submit'}</button>}
+        {task?.onSubmit && <button onClick={submit} disabled={submitting} className={`${btn} h-8`}>{submitting ? 'Submitting…' : 'Submit'}</button>}
       </div>
       {taskSql && task.activity.sqlSpec?.setupScript && (
         <details open className="border-b border-code-muted/30 bg-code-bg-2 px-3 py-2 text-xs text-code-text">
