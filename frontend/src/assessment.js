@@ -31,3 +31,8 @@ export const resultSummary = (result, maxScore) => {
 
 /** Calm text for a missing activity (404); other errors keep their own message. */
 export const activityError = (e) => (e.status === 404 ? 'This activity is not available.' : e.message);
+
+/** A 500 or a lost connection can arrive after the attempt was saved, so a blind resubmit could add a second one. */
+export const submitError = (e) => (e.status === 500 || e.status === 0
+  ? 'We could not confirm that your answers were saved. Open this page in a new tab and check Your attempts before submitting again.'
+  : activityError(e));

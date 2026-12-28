@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { resultSummary, activityError, submitQuiz, submitCode, submitAssignment } from '../src/assessment.js';
+import { resultSummary, activityError, submitError, submitQuiz, submitCode, submitAssignment } from '../src/assessment.js';
 
 test('resultSummary shows score and passed/total only', () => {
   assert.equal(resultSummary({ score: 2, passed: 2, total: 3, submittedContent: '[1]' }, 3), 'Your answers were submitted. Score: 2 / 3. Passed: 2 / 3');
@@ -38,4 +38,10 @@ test('submitAssignment sends content', async () => {
 test('resultSummary says why a coding submit failed', () => {
   assert.match(resultSummary({ score: 0, passed: 0, total: 2, compileError: true }, 20), /did not compile/);
   assert.match(resultSummary({ score: 0, passed: 0, total: 2, timedOut: true }, 20), /time limit/);
+});
+
+test('submitError warns before a resubmit when the save is unconfirmed', () => {
+  assert.match(submitError({ status: 500, message: 'Internal server error' }), /check Your attempts/);
+  assert.match(submitError({ status: 0, message: 'offline' }), /check Your attempts/);
+  assert.equal(submitError({ status: 429, message: 'Grading is busy' }), 'Grading is busy');
 });
