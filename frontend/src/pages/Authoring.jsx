@@ -132,6 +132,7 @@ export function TopicActivities() {
                     <div className="flex flex-wrap justify-end gap-2">
                       {faculty && a.status === 'Draft' && <Button asChild variant="outline" size="sm"><Link to={`/manage/activities/${a.activityId}/edit`} aria-label={`Edit ${a.title}`}>Edit</Link></Button>}
                       {faculty && canPublish(a) && <Button variant="outline" size="sm" disabled={busy === a.activityId} aria-label={`Publish ${a.title}`} onClick={() => change(a, 'Published')}>Publish</Button>}
+                  {faculty && a.status === 'Published' && <Button variant="outline" size="sm" disabled={busy === a.activityId} aria-label={`Move ${a.title} back to draft`} onClick={() => window.confirm(`Move "${a.title}" back to draft? Students will no longer see it until you publish it again. This only works if nobody has started it.`) && change(a, 'Draft')}>Back to draft</Button>}
                       {faculty && canArchive(a) && <Button variant="outline" size="sm" disabled={busy === a.activityId} aria-label={`Archive ${a.title}`} onClick={() => window.confirm(`Archive "${a.title}"? Students can no longer attempt it; their past attempts and grades stay visible.`) && change(a, 'Archived')}>Archive</Button>}
                       {a.status === 'Published' && <Button asChild variant="outline" size="sm"><Link to={`/manage/activities/${a.activityId}/submissions`} aria-label={`Submissions for ${a.title}`}>Submissions</Link></Button>}
                     </div>
