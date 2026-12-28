@@ -134,7 +134,7 @@ test('a student with no batch sees no subjects and cannot read topics', async ()
   assert.deepEqual(foreign.body, missing.body, 'not yours must look exactly like not there (#91)');
 });
 
-test('shared subject: faculty may author only when assigned in every batch that has the subject', async () => {
+test('shared subject: any faculty assigned to it may author', async () => {
   const tag = unique();
   const mk = async (body, path = 'users') => (await api('POST', `/api/v1/${path}`, { cookie: admin, body })).body;
   const subject = { subjectId: (await queryOne("INSERT INTO dbo.Subjects (Title, Status) OUTPUT INSERTED.SubjectId VALUES (@t, N'Active')", { t: `Shared ${tag}` })).SubjectId };
@@ -152,8 +152,8 @@ test('shared subject: faculty may author only when assigned in every batch that 
   await assign(b1.batchId, f1);
   assert.equal((await author(f1.cookie)).status, 201, 'assigned in the only batch: allowed');
   await assign(b2.batchId, f2);
-  assert.equal((await author(f1.cookie)).status, 403, 'a second batch has someone else: refused');
-  assert.equal((await author(f2.cookie)).status, 403, 'and vice versa');
+  assert.equal((await author(f1.cookie, 2)).status, 201, 'a second batch with someone else does not block');
+  assert.equal((await author(f2.cookie, 3)).status, 201, 'and the other faculty may author too');
   assert.equal((await api('GET', `/api/v1/subjects/${subject.subjectId}/topics`, { cookie: f1.cookie })).status, 200, 'read access is unchanged');
-  assert.equal((await author(admin, 2)).status, 403, 'admin does not author');
+  assert.equal((await author(admin, 4)).status, 403, 'admin does not author');
 });
