@@ -16,19 +16,26 @@ export function setUnauthorizedHandler(handler) {
   unauthorizedHandler = handler;
 }
 
+// Page loads give up after this so a stalled server shows an error, not "Loading…" for ever. Writes and code runs wait.
+const READ_TIMEOUT_MS = 20000;
+
 export async function api(method, path, body) {
   let res;
+  let text;
   try {
     res = await fetch(`/api/v1${path}`, {
       method,
       headers: body ? { 'Content-Type': 'application/json' } : undefined,
       body: body ? JSON.stringify(body) : undefined,
       credentials: 'same-origin',
+      signal: method === 'GET' ? AbortSignal.timeout(READ_TIMEOUT_MS) : undefined,
     });
-  } catch {
-    throw new ApiError(0, { error: 'Could not reach Synora. Check your internet connection and try again.' });
+    text = await res.text();
+  } catch (err) {
+    throw new ApiError(0, { error: err?.name === 'TimeoutError'
+      ? 'Synora is taking too long to answer. Reload the page to try again.'
+      : 'Could not reach Synora. Check your internet connection and try again.' });
   }
-  const text = await res.text();
   let data = null;
   try { data = text ? JSON.parse(text) : null; } catch { if (res.ok) throw new ApiError(res.status, { error: 'The server sent a reply we could not read. Reload the page and try again.' }); }
   if (!res.ok) {
