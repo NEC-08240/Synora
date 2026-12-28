@@ -4,7 +4,7 @@ import Shell, { btn, card, input } from '../components/Shell.jsx';
 import PracticePanel from '../components/PracticePanel.jsx';
 import { useDraft, useTabSwitch } from '../activityHooks.js';
 import { useAuth } from '../auth.jsx';
-import { activityError, loadActivity, loadAttempts, resultSummary, submitAssignment, submitQuiz, submitCode } from '../assessment.js';
+import { activityError, loadActivity, loadAttempts, resultSummary, submitAssignment, submitError, submitQuiz, submitCode } from '../assessment.js';
 
 const CODE_TYPES = ['Coding', 'SQL'];
 
@@ -52,7 +52,7 @@ function QuizTake({ activityId }) {
     e.preventDefault();
     setBusy(true); setError('');
     try { setResult(await submitQuiz(activityId, selected)); }
-    catch (err) { setError(activityError(err)); }
+    catch (err) { setError(submitError(err)); }
     finally { setBusy(false); }
   };
 
@@ -83,7 +83,7 @@ function QuizTake({ activityId }) {
           <div className="h-[32rem] overflow-hidden rounded border border-border">
             <PracticePanel task={{ activity, onSubmit: async (source) => {
               setError('');
-              try { setResult(await submitCode(activity, source)); } catch (err) { setError(activityError(err)); }
+              try { setResult(await submitCode(activity, source)); } catch (err) { setError(submitError(err)); }
             } }} />
           </div>
         </section>
@@ -148,7 +148,7 @@ function AssignmentForm({ activity, result, onResult }) {
     e.preventDefault();
     setBusy(true); setError('');
     try { onResult(await submitAssignment(activity.activityId, content)); }
-    catch (err) { setError(activityError(err)); }
+    catch (err) { setError(submitError(err)); }
     finally { setBusy(false); }
   };
 
