@@ -49,13 +49,16 @@ submissionsRouter.put('/activities/:id/draft', async (req, res) => {
   const activity = await studentActivity(req);
   if (!DRAFT_TYPES.includes(activity.ActivityType)) throw badRequest('Drafts are not supported for this activity type');
   const { content } = validate(req.body, { content: { type: 'string', required: true, max: MAX_DRAFT_CHARS } });
-  await query(
+  // source comes from the Published row, so a draft cannot be saved after the activity is withdrawn
+  const saved = await query(
     `MERGE dbo.PracticeDrafts WITH (HOLDLOCK) AS d
-       USING (SELECT @s AS StudentId, @a AS ActivityId) AS src ON d.StudentId = src.StudentId AND d.ActivityId = src.ActivityId
+       USING (SELECT @s AS StudentId, ActivityId FROM dbo.Activities WITH (HOLDLOCK) WHERE ActivityId = @a AND Status = 'Published') AS src ON d.StudentId = src.StudentId AND d.ActivityId = src.ActivityId
        WHEN MATCHED THEN UPDATE SET Content = @c, UpdatedAt = SYSUTCDATETIME()
-       WHEN NOT MATCHED THEN INSERT (StudentId, ActivityId, Content) VALUES (@s, @a, @c);`,
+       WHEN NOT MATCHED THEN INSERT (StudentId, ActivityId, Content) VALUES (@s, @a, @c)
+       OUTPUT inserted.ActivityId;`,
     { s: req.user.UserId, a: activity.ActivityId, c: content },
   );
+  if (!saved.length) throw notFound('Activity not found');
   res.json({ saved: true });
 });
 
@@ -141,6 +144,9 @@ async function writeAttemptOnce(req, activity, content, graded, answers) {
     lock.output('rc', sql.Int);
     const lockRc = (await lock.query("EXEC @rc = sp_getapplock @Resource = @res, @LockMode = 'Exclusive', @LockOwner = 'Transaction', @LockTimeout = @t")).output.rc;
     if (lockRc < 0) throw conflict('Another attempt is in progress, please retry');
+    // HOLDLOCK: the activity cannot go back to draft or be archived while this attempt is being written
+    const open = await run("SELECT 1 AS x FROM dbo.Activities WITH (HOLDLOCK) WHERE ActivityId = @a AND Status = 'Published'", params);
+    if (!open.recordset[0]) throw conflict('This activity is no longer open for submissions');
     const max = (await run('SELECT MAX(AttemptNo) AS m FROM dbo.Submissions WITH (UPDLOCK, HOLDLOCK) WHERE StudentId = @s AND ActivityId = @a', params)).recordset[0].m;
     const status = graded ? 'Graded' : 'Submitted';
     const ins = await run(

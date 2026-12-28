@@ -16,12 +16,12 @@ Status on 28 December 2026. Use it to update the final report; do not silently e
 | 2.1–2.3 | C/C++ and SQL workspaces, controlled execution | Working | |
 | 2.4 | SQL checked against schema and expected rows | Working | |
 | 2.5 | Time and output limits | Working | |
-| 2.6 | Predefined practical activities | Partial | Demo and lesson practice only; no debugging tasks |
+| 2.6 | Predefined practical activities | Working | Seeded C, C++ and SQL tasks and lesson practice (debugging tasks are section 5.2, future work) |
 | 3.1–3.2 | Create assessments, submit attempts | Working | |
 | 3.3 | Attempt history | Working | Grades and submitted text stay readable after archiving |
 | 3.4–3.6 | Deterministic C/C++ and SQL grading, manual grading | Working | |
 | 4.1 | Allocation; faculty author topics and lessons | Working | Faculty who share a subject across batches can all author it |
-| 4.2 | Manage activities and assessments | Partial | Published activities cannot be edited |
+| 4.2 | Manage activities and assessments | Working | A published activity can go back to draft until a student starts it; after that it is locked |
 | 4.3–4.4 | Review, grade, monitor students and batches | Working | |
 | 4.5 | Manage users, roles, allocation | Working | Role can change only while the account has no coursework, allocations or content |
 | 4.6–4.7 | Role-based access, archival | Working | |

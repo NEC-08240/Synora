@@ -189,7 +189,7 @@ activitiesRouter.patch('/activities/:id', async (req, res) => {
 
 /* ------------------------------ 5. status ------------------------------ */
 
-const TRANSITIONS = { Draft: ['Published', 'Archived'], Published: ['Archived'], Archived: [] };
+const TRANSITIONS = { Draft: ['Published', 'Archived'], Published: ['Draft', 'Archived'], Archived: [] };
 
 async function assertPublishable(activity) {
   const fail = (msg) => { throw badRequest(`Cannot publish: ${msg}`); };
@@ -216,9 +216,27 @@ async function assertPublishable(activity) {
   }
 }
 
+/** Back to Draft only while no student has touched it. The status is written first so the row is locked before the check. */
+async function unpublish(activityId) {
+  const tx = new sql.Transaction(await getPool());
+  await tx.begin();
+  try {
+    const moved = await txQuery(tx, "UPDATE dbo.Activities SET Status = 'Draft' OUTPUT INSERTED.ActivityId WHERE ActivityId = @id AND Status = 'Published'", { id: activityId });
+    if (!moved[0]) throw conflict('Activity status changed concurrently');
+    const used = await txQuery(tx, `SELECT TOP 1 1 AS x FROM (
+      SELECT ActivityId FROM dbo.Submissions WHERE ActivityId = @id
+      UNION ALL SELECT ActivityId FROM dbo.PracticeDrafts WHERE ActivityId = @id) AS u`, { id: activityId });
+    if (used[0]) throw conflict('Students have already started this activity, so it cannot go back to draft');
+    await tx.commit();
+  } catch (err) {
+    await tx.rollback().catch(() => {});
+    throw err;
+  }
+}
+
 activitiesRouter.post('/activities/:id/status', async (req, res) => {
   const activity = await loadForAuthoring(req);
-  const { status } = validate(req.body, { status: { type: 'enum', values: ['Published', 'Archived'], required: true } });
+  const { status } = validate(req.body, { status: { type: 'enum', values: ['Draft', 'Published', 'Archived'], required: true } });
   if (!TRANSITIONS[activity.Status].includes(status)) throw conflict(`Cannot change status from ${activity.Status} to ${status}`);
   if (status === 'Published') {
     // checks and flip share one edit-lock transaction, so content cannot change between "valid" and "published"
@@ -226,6 +244,10 @@ activitiesRouter.post('/activities/:id/status', async (req, res) => {
       await assertPublishable(await loadActivity(activity.ActivityId));
       await txQuery(tx, "UPDATE dbo.Activities SET Status = N'Published' WHERE ActivityId = @id", { id: activity.ActivityId });
     });
+    return res.json({ activity: await authoringView(activity.ActivityId) });
+  }
+  if (status === 'Draft') {
+    await unpublish(activity.ActivityId);
     return res.json({ activity: await authoringView(activity.ActivityId) });
   }
   const updated = await queryOne(

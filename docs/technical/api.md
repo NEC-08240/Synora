@@ -172,8 +172,8 @@ Mounted under `requireAuth` with `/api/v1`. Per-route role rules are below. Scop
 
 ### POST /api/v1/activities/:id/status
 - Roles: Fac assigned to subject.
-- Body: `status` enum `Published|Archived`, required.
-- Transitions: Draft to Published or Archived. Published to Archived. Any other change: 409 `Cannot change status from X to Y`.
+- Body: `status` enum `Draft|Published|Archived`, required.
+- Transitions: Draft to Published or Archived. Published to Draft (only while it has no submissions or saved drafts, else 409) or Archived. Any other change: 409 `Cannot change status from X to Y`.
 - Publish checks: Quiz needs questions with points summing to MaxScore. Coding needs test cases and a C/C++ subject. SQL needs a SQL spec and sandbox. Failures return 400 `Cannot publish: ...`. A missing SQL sandbox returns 503 `SQL sandbox unavailable; cannot validate the setup script`.
 - Response 200: `{ "activity": {...} }`.
 
