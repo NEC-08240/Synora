@@ -5,7 +5,7 @@ import { ArrowRight, ChevronRight } from 'lucide-react';
 import Shell from '../components/Shell.jsx';
 import PracticePanel from '../components/PracticePanel.jsx';
 import TutorPanel from '../components/TutorPanel.jsx';
-import { renderLessonMarkdown } from '../lessonMarkdown.js';
+import { renderLessonMarkdown, youtubeFrame, youtubeId } from '../lessonMarkdown.js';
 
 const TABS = ['Theory', 'Objectives', 'Resources'];
 const PANES = ['Lesson', 'Practice', 'Tutor'];
@@ -126,6 +126,7 @@ function WorkspaceLesson({ lessonId }) {
                     {safeUrl(r.url)
                       ? <a href={safeUrl(r.url)} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">{r.title}</a>
                       : r.title}
+                    {youtubeId(r.url) && <div className="mt-2">{youtubeFrame(youtubeId(r.url), r.title)}</div>}
                   </li>
                 ))}
               </ul>

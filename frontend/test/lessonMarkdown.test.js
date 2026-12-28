@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseLessonMarkdown, renderLessonMarkdown } from '../src/lessonMarkdown.js';
+import { parseLessonMarkdown, renderLessonMarkdown, youtubeId } from '../src/lessonMarkdown.js';
 
 test('parses headings, paragraphs, bullet lists and fenced code in order', () => {
   const blocks = parseLessonMarkdown('# T\n\n## Theory\n\nFirst line\ncontinued.\n\n- one\n- two\n\n```c\nint x;\n```\n');
@@ -38,6 +38,14 @@ test('splits inline code spans into <code> elements and keeps the rest as text',
 test('HTML in content is kept as inert text, never as elements', () => {
   const [para] = renderLessonMarkdown('<img src=x onerror=alert(1)> and <script>bad()</script>', { title: 'x' });
   assert.equal(para.props.children.every((c) => typeof c === 'string'), true);
+});
+
+test('only real YouTube addresses become a video', () => {
+  for (const u of ['https://youtu.be/dQw4w9WgXcQ', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=4', 'https://youtube.com/shorts/dQw4w9WgXcQ']) assert.equal(youtubeId(u), 'dQw4w9WgXcQ');
+  for (const u of ['http://youtu.be/dQw4w9WgXcQ', 'https://youtube.com.evil.test/watch?v=dQw4w9WgXcQ', 'https://youtu.be/short', 'javascript:alert(1)', '']) assert.equal(youtubeId(u), null);
+  const blocks = parseLessonMarkdown('https://youtu.be/dQw4w9WgXcQ\n\n![Intro](https://www.youtube.com/watch?v=dQw4w9WgXcQ)\n\nsee https://youtu.be/dQw4w9WgXcQ\n\nhttps://example.com');
+  assert.deepEqual(blocks.map((b) => b.type), ['video', 'video', 'p', 'p']);
+  assert.equal(blocks[1].title, 'Intro');
 });
 
 test('null or missing content renders nothing', () => {

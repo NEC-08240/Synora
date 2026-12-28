@@ -8,7 +8,7 @@ Status on 28 December 2026. Use it to update the final report; do not silently e
 
 | FR | Requirement (short) | Status | What is missing or limited |
 |---|---|---|---|
-| 1.1 | Lessons with text, multimedia, code | Partial | Images and tables show in lessons; video shows as a link |
+| 1.1 | Lessons with text, multimedia, code | Working | Images, tables and YouTube videos show in lessons |
 | 1.2 | Keep the active subject, topic, lesson | Working | Resume follows the student's account |
 | 1.3 | AI help by text and voice | Working | Voice tested with a synthetic spoken question, not a real microphone |
 | 1.4 | Real-time AI over WebSocket | Working | |
