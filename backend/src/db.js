@@ -31,6 +31,19 @@ export function getPool(makePool = createConnectionPool) {
   return poolPromise;
 }
 
+/** getPool() for startup: a slow SQL Server gets a few tries; a refused login fails at once. */
+export async function connectWithRetry({ connect = getPool, attempts = 5, delayMs = 3000 } = {}) {
+  for (let i = 1; ; i++) {
+    try {
+      return await connect();
+    } catch (err) {
+      if (err?.code === 'ELOGIN' || i >= attempts) throw err;
+      console.error(`SQL connect attempt ${i}/${attempts} failed: ${err?.message}`);
+      await new Promise((done) => setTimeout(done, delayMs));
+    }
+  }
+}
+
 /**
  * Run a parameterised T-SQL statement. `params` maps @name -> value; types are
  * inferred by mssql. Returns the recordset (array of rows).
