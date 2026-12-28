@@ -90,6 +90,28 @@ export const DEMO_ACTIVITIES = [
     subject: 'C Programming', topic: 2, type: 'Assignment', title: 'Demo Assignment: Array report', maxScore: 50,
     instructions: 'Write a short report with code on array traversal and pointer arithmetic, and paste it in the answer box.',
   },
+  // Debugging tasks (synopsis 5.2): the starter code runs but is wrong; the student fixes it.
+  {
+    subject: 'C Programming', topic: 1, type: 'Coding', title: 'Demo Debug (C): Sum from 1 to n', maxScore: 20,
+    instructions: 'This program should read n and print 1 + 2 + ... + n, but the answer is wrong. Find the bug and fix it.',
+    starterCode: '#include <stdio.h>\n\nint main(void) {\n    int n, sum = 0;\n    scanf("%d", &n);\n    for (int i = 1; i < n; i++) {\n        sum += i;\n    }\n    printf("%d\\n", sum);\n    return 0;\n}\n',
+    testCases: [['5', '15'], ['10', '55']],
+  },
+  {
+    subject: 'C++ Programming', topic: 1, type: 'Coding', title: 'Demo Debug (C++): Largest of three', maxScore: 20,
+    instructions: 'This program should print the largest of three integers, but it is wrong for some inputs. Find the bug and fix it.',
+    starterCode: '#include <iostream>\n\nint main() {\n    int largest = 0, x;\n    for (int i = 0; i < 3; i++) {\n        std::cin >> x;\n        if (x > largest) largest = x;\n    }\n    std::cout << largest << "\\n";\n    return 0;\n}\n',
+    testCases: [['3 9 4', '9'], ['-5 -2 -8', '-2']],
+  },
+  {
+    subject: 'DBMS/SQL', topic: 1, type: 'SQL', title: 'Demo Debug (SQL): Pass list', maxScore: 20,
+    instructions: 'This query should return the names of students who scored 80 or more, ordered by name. One student is missing. Fix the query.',
+    starterCode: 'SELECT Name FROM Students WHERE Score > 80 ORDER BY Name;\n',
+    sqlSpec: {
+      setup: "CREATE TABLE Students (Name VARCHAR(50), Score INT); INSERT INTO Students VALUES ('Asha', 91), ('Ben', 80), ('Cara', 72);",
+      expected: { columns: ['Name'], rows: [['Asha'], ['Ben']], orderMatters: true },
+    },
+  },
 ];
 
 async function ensure(selectSql, insertSql, params) {
