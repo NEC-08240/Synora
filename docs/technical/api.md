@@ -146,6 +146,11 @@ Mounted under `requireAuth` with `/api/v1`. Per-route role rules are below. Scop
 - Response 201: `{ "resource": {...} }`.
 - Errors: 400 `Validation failed` (`url` must start with http:// or https://).
 
+### PATCH, DELETE /api/v1/lessons/:id/resources/:resourceId
+- Roles and scope as for POST. A resource that is not on that lesson returns 404 `Resource not found`.
+- PATCH body (all optional): `resourceType`, `title`, `url`, same rules as POST. Response 200 `{ "resource": {...} }`.
+- DELETE response 204. The row is removed; this is not reversible.
+
 ## Assessment (`backend/src/assessment/`)
 
 `assessment/index.js` composes `activities.js`, `submissions.js`, and `review.js` and is mounted under `requireAuth` at `/api/v1`. Authoring is restricted to Faculty assigned to the subject. Admin is read-only for authoring and grading (403 `Only faculty can author activities`, 403 `Only faculty can grade submissions`).

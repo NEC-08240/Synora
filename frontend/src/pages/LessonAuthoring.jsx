@@ -4,7 +4,7 @@ import Shell, { input } from '../components/Shell.jsx';
 import { ListState, Panel, StaffHeader, StatusBadge, useLoad } from '../components/staff.jsx';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '../auth.jsx';
-import { addResource, errorText, loadLesson, loadLessons, MAX_TITLE, nextOrder, saveLesson } from '../authoring.js';
+import { addResource, errorText, loadLesson, loadLessons, MAX_TITLE, nextOrder, removeResource, saveLesson, saveResource } from '../authoring.js';
 
 const CRUMBS = [['/manage', 'Overview']];
 const RESOURCE_TYPES = ['Link', 'Video', 'Image'];
@@ -62,6 +62,7 @@ export default function TopicLessons() {
 function LessonForm({ topicId, lessonId, order, onSaved, onClose }) {
   const [form, setForm] = useState(lessonId ? null : { title: '', objectives: '', contentBody: '', status: 'Draft' });
   const [resources, setResources] = useState([]);
+  const [editRes, setEditRes] = useState(null); // resource being edited
   const [message, setMessage] = useState({ text: '', error: '' });
   const [busy, setBusy] = useState(false);
   const [dirty, setDirty] = useState(false);
@@ -105,10 +106,24 @@ function LessonForm({ topicId, lessonId, order, onSaved, onClose }) {
     const el = e.currentTarget;
     const { resourceType, title, url } = Object.fromEntries(new FormData(el));
     run(async () => {
-      const added = await addResource(lessonId, { resourceType, title, url, orderIndex: nextOrder(resources) });
-      setResources([...resources, added]);
+      if (editRes) {
+        const saved = await saveResource(lessonId, editRes.resourceId, { resourceType, title, url });
+        setResources(resources.map((r) => (r.resourceId === saved.resourceId ? saved : r)));
+        setEditRes(null);
+      } else {
+        const added = await addResource(lessonId, { resourceType, title, url, orderIndex: nextOrder(resources) });
+        setResources([...resources, added]);
+      }
       el.reset();
-    }, 'Resource added.');
+    }, editRes ? 'Resource saved.' : 'Resource added.');
+  };
+  const remove = (r) => {
+    if (!window.confirm(`Delete "${r.title}"? This cannot be undone.`)) return;
+    run(async () => {
+      await removeResource(lessonId, r.resourceId);
+      setResources(resources.filter((x) => x.resourceId !== r.resourceId));
+      if (editRes?.resourceId === r.resourceId) setEditRes(null);
+    }, 'Resource deleted.');
   };
 
   return (
@@ -128,13 +143,17 @@ function LessonForm({ topicId, lessonId, order, onSaved, onClose }) {
           </form>
         )}
         {lessonId && form && (
-          <form className="space-y-3 border-t border-border pt-4" onSubmit={attach}>
+          <form key={editRes?.resourceId ?? 'new'} className="space-y-3 border-t border-border pt-4" onSubmit={attach}>
             <h3 className="text-sm font-semibold">Images, videos and links</h3>
-            <ul className="text-sm">{resources.map((r) => <li key={r.resourceId}>{r.resourceType}: <a className="underline" href={r.url} target="_blank" rel="noreferrer">{r.title}</a></li>)}</ul>
-            <Labelled label="Type"><select className={input} name="resourceType">{RESOURCE_TYPES.map((t) => <option key={t}>{t}</option>)}</select></Labelled>
-            <Labelled label="Resource title"><input className={input} name="title" required maxLength={MAX_TITLE} /></Labelled>
-            <Labelled label="Address (https://...)"><input className={input} name="url" type="url" required /></Labelled>
-            <Button type="submit" variant="outline" disabled={busy}>Add resource</Button>
+            <ul className="text-sm">{resources.map((r) => <li key={r.resourceId}>{r.resourceType}: <a className="underline" href={r.url} target="_blank" rel="noreferrer">{r.title}</a>{' '}
+              <Button type="button" variant="ghost" size="sm" disabled={busy} aria-label={`Edit ${r.title}`} onClick={() => setEditRes(r)}>Edit</Button>
+              <Button type="button" variant="ghost" size="sm" disabled={busy} aria-label={`Delete ${r.title}`} onClick={() => remove(r)}>Delete</Button>
+            </li>)}</ul>
+            <Labelled label="Type"><select className={input} name="resourceType" defaultValue={editRes?.resourceType}>{RESOURCE_TYPES.map((t) => <option key={t}>{t}</option>)}</select></Labelled>
+            <Labelled label="Resource title"><input className={input} name="title" required maxLength={MAX_TITLE} defaultValue={editRes?.title} /></Labelled>
+            <Labelled label="Address (https://...)"><input className={input} name="url" type="url" required defaultValue={editRes?.url} /></Labelled>
+            <Button type="submit" variant="outline" disabled={busy}>{editRes ? 'Save resource' : 'Add resource'}</Button>
+            {editRes && <Button type="button" variant="ghost" onClick={() => setEditRes(null)}>Cancel edit</Button>}
           </form>
         )}
         <p role="status" aria-live="polite" className="text-sm text-muted-foreground">{message.text}</p>

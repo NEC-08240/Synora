@@ -83,6 +83,8 @@ const MATRIX = [
   ['GET', (i) => `/analytics/batches/${i.batchId}/alerts`, [403, 200, 404, 200, 401]],
   ['GET', (i) => `/analytics/batches/${i.batchId}/students`, [403, 200, 404, 200, 401]],
   // telemetry events (student-only; a student with an empty body stops at validation)
+  ['PATCH', (i) => `/lessons/${i.lessonId}/resources/${MISSING}`, [403, 404, 404, 403, 401]],
+  ['DELETE', (i) => `/lessons/${i.lessonId}/resources/${MISSING}`, [403, 404, 404, 403, 401]],
   ['POST', (i) => `/lessons/${i.lessonId}/events`, [400, 403, 403, 403, 401]],
   ['POST', (i) => `/activities/${i.activityId}/events`, [400, 403, 403, 403, 401]],
   // student-only AI session

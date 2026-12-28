@@ -149,3 +149,5 @@ export const loadLesson = async (lessonId) => (await api('GET', `/lessons/${id(l
 export const saveLesson = async ({ topicId, lessonId }, body) =>
   (await (lessonId ? api('PATCH', `/lessons/${id(lessonId)}`, body) : api('POST', `/topics/${id(topicId)}/lessons`, body))).lesson;
 export const addResource = async (lessonId, body) => (await api('POST', `/lessons/${id(lessonId)}/resources`, body)).resource;
+export const saveResource = async (lessonId, resourceId, body) => (await api('PATCH', `/lessons/${id(lessonId)}/resources/${id(resourceId)}`, body)).resource;
+export const removeResource = (lessonId, resourceId) => api('DELETE', `/lessons/${id(lessonId)}/resources/${id(resourceId)}`);
