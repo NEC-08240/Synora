@@ -13,8 +13,8 @@ const reply = (status, body) => {
 };
 const q = (over = {}) => ({ questionText: 'Q', explanation: '', points: '2', options: [{ optionText: 'a', isCorrect: true }, { optionText: 'b', isCorrect: false }], ...over });
 
-test('Practice has no Publish; archived has no actions; Draft and Published can archive', () => {
-  assert.equal(canPublish({ status: 'Draft', activityType: 'Practice' }), false);
+test('Draft publishes, Practice included; archived has no actions; Draft and Published can archive', () => {
+  assert.equal(canPublish({ status: 'Draft', activityType: 'Practice' }), true);
   assert.equal(canPublish({ status: 'Draft', activityType: 'Quiz' }), true);
   assert.equal(canPublish({ status: 'Published', activityType: 'Quiz' }), false);
   assert.equal(canArchive({ status: 'Archived' }), false);

@@ -48,6 +48,16 @@ test('create validates and defaults, admin and student get 403, bad ids 400/404'
   assert.equal((await api('GET', '/api/v1/activities/99999999', { cookie: faculty })).status, 404);
 });
 
+test('a published Practice reaches the student with an editor language', async () => {
+  const { topicId } = await draftFixture();
+  const c = await create(topicId, base({ activityType: 'Practice', isGraded: false, maxScore: undefined }));
+  const id = c.body.activity.activityId;
+  assert.equal((await api('POST', `/api/v1/activities/${id}/status`, { cookie: faculty, body: { status: 'Published' } })).status, 200);
+  const r = await api('GET', `/api/v1/activities/${id}`, { cookie: student });
+  assert.equal(r.status, 200);
+  assert.ok(['c', 'cpp', 'sql'].includes(r.body.activity.language));
+});
+
 test('coding timeLimitMs defaults; PATCH edits, null clears hints, status ignored', async () => {
   const { topicId } = await draftFixture();
   const c = await create(topicId, base({ activityType: 'Coding', hints: 'h' }));

@@ -27,8 +27,7 @@ const isPositive = (v) => !blank(v) && Number.isFinite(Number(v)) && Number(v) >
 export const isGradedType = (type) => type !== 'Practice';
 /** Quiz questions, test cases and SQL specs are only editable while Draft. */
 export const isEditable = (activity) => activity?.status === 'Draft';
-/** Practice activities stay draft-only (D6): no Publish button. */
-export const canPublish = (activity) => activity?.status === 'Draft' && activity.activityType !== 'Practice';
+export const canPublish = (activity) => activity?.status === 'Draft';
 export const canArchive = (activity) => activity?.status === 'Draft' || activity?.status === 'Published';
 
 /** Returns { field: message }; empty object when valid. Quiz maxScore is derived from question points by the server. */

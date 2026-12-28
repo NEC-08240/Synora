@@ -74,6 +74,10 @@ The page shows "Submitted" after you submit.
 3. Select **Submit**.
 4. The system runs your answer against the test cases or setup script and shows the score.
 
+### Practice activities
+
+Open the activity to get its instructions, an editor in the subject's language and a **Run** button. Your draft saves as you type. There is nothing to submit and no grade.
+
 ### Assignment (written answer)
 
 1. Open the assignment.

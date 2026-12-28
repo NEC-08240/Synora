@@ -110,7 +110,7 @@ function UpcomingAssessments({ subject, topics, progress }) {
   const key = candidates.map((t) => t.topicId).join();
   useEffect(() => {
     let live = true;
-    Promise.all(candidates.map((t) => loadActivities(t.topicId).then((a) => (a.some((x) => x.status !== 'Archived') ? t : null), () => t)))
+    Promise.all(candidates.map((t) => loadActivities(t.topicId).then((a) => (a.some((x) => x.status !== 'Archived' && x.activityType !== 'Practice') ? t : null), () => t)))
       .then((found) => live && setOpen({ key, topics: found.filter(Boolean) }));
     return () => { live = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed by the topic ids

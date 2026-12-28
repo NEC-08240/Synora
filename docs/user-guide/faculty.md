@@ -88,7 +88,7 @@ The quiz max score is the sum of the question points.
 3. A failed check shows "Cannot publish: <reason>".
 4. To remove an activity from students, select **Archive**.
 
-A published activity can only be archived. Archived activities cannot be changed.
+A published activity can go back to draft with **Back to draft** while no student has submitted or saved a draft; otherwise it can only be archived. Archived activities cannot be changed.
 
 The API has no due date field, so Synora stores no due date.
 

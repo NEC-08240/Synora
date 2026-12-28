@@ -157,6 +157,8 @@ activitiesRouter.get('/activities/:id', async (req, res) => {
   const details = await loadDetails(activity);
   const view = isStudent(req.user) ? activityStudent(activity, details) : activityFaculty(activity, details);
   if (activity.ActivityType === 'Coding') view.language = await codingLanguage(activity.SubjectId);
+  // Practice can be set in the SQL subject too, where there is no coding language.
+  if (activity.ActivityType === 'Practice') view.language = (await codingLanguage(activity.SubjectId)) ?? 'sql';
   res.json({ activity: view });
 });
 

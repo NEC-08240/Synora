@@ -76,7 +76,17 @@ function QuizTake({ activityId }) {
           </div>
         </section>
       ))}
-      {activity && !CODE_TYPES.includes(activity.activityType) && !['Quiz', 'Assignment'].includes(activity.activityType) && <p className="text-muted-foreground">This activity cannot be submitted. Go back and open it from the topic's assessments.</p>}
+      {!closed && activity?.activityType === 'Practice' && (
+        <section aria-labelledby="h-practice">
+          <h1 id="h-practice" className="text-3xl font-semibold">{activity.title}</h1>
+          {activity.instructions && <p className="mb-2 whitespace-pre-wrap text-muted-foreground">{activity.instructions}</p>}
+          <p className="mb-4 text-sm text-muted-foreground">Practice is not graded. Your draft is saved as you type.</p>
+          <div className="h-[32rem] overflow-hidden rounded border border-border">
+            <PracticePanel task={{ activity }} />
+          </div>
+        </section>
+      )}
+      {activity && !CODE_TYPES.includes(activity.activityType) && !['Quiz', 'Assignment', 'Practice'].includes(activity.activityType) && <p className="text-muted-foreground">This activity cannot be submitted. Go back and open it from the topic's assessments.</p>}
       {!closed && activity?.activityType === 'Assignment' && (
         <AssignmentForm activity={activity} result={result} onResult={setResult} />
       )}
