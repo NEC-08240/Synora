@@ -35,7 +35,7 @@ foreach ($i in 1..30) {
 }
 if (-not $runner) { Write-Warning 'C/C++ runner is not answering. Everything else will still work.' }
 if (-not (Select-String -Path $EnvFile -Pattern '^GEMINI_API_KEY=.+' -Quiet)) { Write-Warning 'GEMINI_API_KEY is empty: the AI tutor is off.' }
-if ((Get-Service 'MSSQL$SQL2022' -ErrorAction SilentlyContinue).Status -ne 'Running') { Write-Warning 'SQL Server (SQL2022) is not running.' }
+if (-not (Get-Service 'MSSQLSERVER', 'MSSQL$*' -ErrorAction SilentlyContinue | Where-Object Status -eq 'Running')) { Write-Warning 'No SQL Server service is running.' }
 
 Write-Host "Synora: http://localhost:$port" -ForegroundColor Green
 try {
