@@ -205,7 +205,7 @@ Mounted under `requireAuth` with `/api/v1`. Per-route role rules are below. Scop
 - Response 200: `{ "content": string | null }`.
 
 ### PUT /api/v1/activities/:id/draft
-- Roles: Student; Faculty to preview a lesson of a subject they teach (drafts included, no telemetry).
+- Roles: Student only.
 - Body: `content` string required, max 64 KB. Activity type must be one of Coding, SQL, Assignment, Practice.
 - Response 200: `{ "saved": true }`.
 - Errors: 400 `Drafts are not supported for this activity type`.
@@ -218,7 +218,7 @@ Mounted under `requireAuth` with `/api/v1`. Per-route role rules are below. Scop
 - Response 201: student projection: `submissionId`, `activityId`, `attemptNo`, `status`, `score`, `feedback`, `submittedContent`, `submittedAt`, `gradedAt`. Plus `passed` and `total` when `total > 0`, and `compileError` and `timedOut` for graded types.
 
 ### GET /api/v1/activities/:id/submissions/mine
-- Roles: Student; Faculty to preview a lesson of a subject they teach (drafts included, no telemetry).
+- Roles: Student only.
 - Response 200: array of student submission rows ordered by `AttemptNo`.
 
 ### GET /api/v1/submissions/:id
@@ -227,7 +227,7 @@ Mounted under `requireAuth` with `/api/v1`. Per-route role rules are below. Scop
 - Errors: 404 `Submission not found` (also returned to students for another student's submission, to avoid leaking existence).
 
 ### POST /api/v1/activities/:id/events
-- Roles: Student; Faculty to preview a lesson of a subject they teach (drafts included, no telemetry).
+- Roles: Student only.
 - Body: `eventType` enum `['TabSwitch']`, required.
 - Response 201: `{ "recorded": true }`. Response 204 when a TabSwitch was already recorded in the last 5 seconds (no body).
 
