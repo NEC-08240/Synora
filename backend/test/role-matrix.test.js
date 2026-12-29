@@ -87,8 +87,8 @@ const MATRIX = [
   ['DELETE', (i) => `/lessons/${i.lessonId}/resources/${MISSING}`, [403, 404, 404, 403, 401]],
   ['POST', (i) => `/lessons/${i.lessonId}/events`, [400, 403, 403, 403, 401]],
   ['POST', (i) => `/activities/${i.activityId}/events`, [400, 403, 403, 403, 401]],
-  // student-only AI session
-  ['POST', () => '/ai/sessions', [201, 403, 403, 403, 401]],
+  // AI session: students learn, faculty preview; no tutor for Admin
+  ['POST', () => '/ai/sessions', [201, 201, 201, 403, 401]],
 ];
 
 for (const [method, pathOf, expected] of MATRIX) {

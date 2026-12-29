@@ -205,7 +205,7 @@ Mounted under `requireAuth` with `/api/v1`. Per-route role rules are below. Scop
 - Response 200: `{ "content": string | null }`.
 
 ### PUT /api/v1/activities/:id/draft
-- Roles: Student only.
+- Roles: Student; Faculty to preview a lesson of a subject they teach (drafts included, no telemetry).
 - Body: `content` string required, max 64 KB. Activity type must be one of Coding, SQL, Assignment, Practice.
 - Response 200: `{ "saved": true }`.
 - Errors: 400 `Drafts are not supported for this activity type`.
@@ -218,7 +218,7 @@ Mounted under `requireAuth` with `/api/v1`. Per-route role rules are below. Scop
 - Response 201: student projection: `submissionId`, `activityId`, `attemptNo`, `status`, `score`, `feedback`, `submittedContent`, `submittedAt`, `gradedAt`. Plus `passed` and `total` when `total > 0`, and `compileError` and `timedOut` for graded types.
 
 ### GET /api/v1/activities/:id/submissions/mine
-- Roles: Student only.
+- Roles: Student; Faculty to preview a lesson of a subject they teach (drafts included, no telemetry).
 - Response 200: array of student submission rows ordered by `AttemptNo`.
 
 ### GET /api/v1/submissions/:id
@@ -227,7 +227,7 @@ Mounted under `requireAuth` with `/api/v1`. Per-route role rules are below. Scop
 - Errors: 404 `Submission not found` (also returned to students for another student's submission, to avoid leaking existence).
 
 ### POST /api/v1/activities/:id/events
-- Roles: Student only.
+- Roles: Student; Faculty to preview a lesson of a subject they teach (drafts included, no telemetry).
 - Body: `eventType` enum `['TabSwitch']`, required.
 - Response 201: `{ "recorded": true }`. Response 204 when a TabSwitch was already recorded in the last 5 seconds (no body).
 
@@ -275,7 +275,7 @@ Mounted under `requireAuth` + `requireRole('Student','Faculty')` + `executeLimit
 Mounted under `requireAuth` + `aiSessionLimit`.
 
 ### POST /api/v1/ai/sessions
-- Roles: Student only.
+- Roles: Student; Faculty to preview a lesson of a subject they teach (drafts included, no telemetry).
 - Body: `lessonId` int >= 1, optional. If given, the lesson must be Published and allocated to the student's batch.
 - Response 201: `{ "sessionId", "wsPath", "expiresAt", "available", "context" }`. `wsPath` is `<WS_PATH>?session=<sessionId>`. `available` is `Boolean(config.ai.apiKey)`. `context` is `{ lessonId, lessonTitle }` or `null`.
 - Errors: 404 `Lesson not found`. 429 `Too many pending AI sessions, try again shortly` (max 5 pending per user, 1000 total).

@@ -8,7 +8,7 @@ import { WebSocketServer, WebSocket as WsClient } from 'ws';
 process.env.RATE_LIMIT_AI_PER_MIN = '1000';
 const { api, login, startServer, stopServer } = await import('./helpers.js');
 const { attachAiRelay } = await import('../src/ai/relay.js');
-const { queryOne } = await import('../src/db.js');
+const { query, queryOne } = await import('../src/db.js');
 
 let student;
 let baseUrl;
@@ -32,12 +32,31 @@ function connect(url, cookie, onOpen) {
   });
 }
 
-test('only students can open AI sessions; opening one records no AIQuery (that is per turn)', async () => {
+test('faculty preview the tutor on a draft lesson of their own subject only', async () => {
+  const faculty = await login('faculty');
+  const lessonIn = (mine) => queryOne(
+    `SELECT TOP 1 l.LessonId, l.Status FROM dbo.Lessons l JOIN dbo.Topics t ON t.TopicId = l.TopicId
+      WHERE ${mine ? '' : 'NOT'} EXISTS (SELECT 1 FROM dbo.FacultyAssignments fa JOIN dbo.Users u ON u.UserId = fa.FacultyId
+             WHERE fa.SubjectId = t.SubjectId AND u.Email = N'faculty@synora.local')`,
+  );
+  const { LessonId, Status } = await lessonIn(true);
+  const open = (lessonId) => api('POST', '/api/v1/ai/sessions', { cookie: faculty, body: { lessonId } });
+  try {
+    await query(`UPDATE dbo.Lessons SET Status = N'Draft' WHERE LessonId = @id`, { id: LessonId });
+    assert.equal((await open(LessonId)).status, 201);
+    assert.equal((await api('POST', '/api/v1/ai/sessions', { cookie: student, body: { lessonId: LessonId } })).status, 404);
+    const other = await lessonIn(false);
+    if (other) assert.equal((await open(other.LessonId)).status, 404);
+  } finally {
+    await query(`UPDATE dbo.Lessons SET Status = @status WHERE LessonId = @id`, { id: LessonId, status: Status });
+  }
+});
+
+test('students open AI sessions, admins cannot; opening one records no AIQuery (that is per turn)', async () => {
   const me = (await api('GET', '/api/v1/auth/me', { cookie: student })).body.user;
   const before = (await queryOne(`SELECT COUNT(*) AS n FROM dbo.LearningActivity WHERE StudentId = @id AND EventType = N'AIQuery'`, { id: me.userId })).n;
 
-  const faculty = await login('faculty');
-  assert.equal((await api('POST', '/api/v1/ai/sessions', { cookie: faculty, body: {} })).status, 403);
+  assert.equal((await api('POST', '/api/v1/ai/sessions', { cookie: await login('admin'), body: {} })).status, 403);
 
   const topics = (await api('GET', '/api/v1/subjects/1/topics', { cookie: student })).body.topics;
   const lessons = (await api('GET', `/api/v1/topics/${topics[0].topicId}/lessons`, { cookie: student })).body.lessons;

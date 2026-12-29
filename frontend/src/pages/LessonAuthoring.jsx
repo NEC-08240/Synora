@@ -38,6 +38,7 @@ export default function TopicLessons() {
                 <span className="font-medium">{l.title}</span>
                 <span className="flex items-center gap-3">
                   <StatusBadge status={l.status} />
+                  <Link className="text-sm text-primary underline" to={`/manage/lessons/${l.lessonId}/preview`} aria-label={`Preview ${l.title}`}>Preview</Link>
                   {faculty && <Button variant="outline" size="sm" onClick={() => setEditing(l.lessonId)} aria-label={`Edit ${l.title}`}>Edit</Button>}
                 </span>
               </li>
