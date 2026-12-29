@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { badgeFor, loadCourse, pendingAssessments, trailStops } from '../src/courses.js';
+import { badgeFor, loadCourse, pendingAssessments, trailStops, upcomingTopics } from '../src/courses.js';
 
 const topics = [{ topicId: 1 }, { topicId: 2 }, { topicId: 3 }, { topicId: 4 }];
 const progress = [{ topicId: '1', aggregateScorePct: 80 }, { topicId: 3, aggregateScorePct: null }];
@@ -30,4 +30,18 @@ test('loadCourse keeps a topic when its lessons fail', async () => {
   };
   const course = await loadCourse(5);
   assert.deepEqual(course.map((t) => [t.lessons.length, t.lessonsFailed]), [[1, false], [0, true]]);
+});
+
+test('upcomingTopics covers every subject, skips graded and empty topics, and stops at n', async () => {
+  const topics = { 1: [{ topicId: 1 }, { topicId: 2 }], 2: [{ topicId: 3 }, { topicId: 4 }, { topicId: 5 }] };
+  const asked = [];
+  const found = await upcomingTopics(
+    [{ subjectId: 1, title: 'C' }, { subjectId: 2, title: 'SQL' }],
+    [{ topicId: 1, aggregateScorePct: 90 }],
+    async (id) => topics[id],
+    async (id) => { asked.push(id); return id === 3 ? [{ activityType: 'Practice' }] : [{ activityType: 'Quiz' }]; },
+    2,
+  );
+  assert.deepEqual(found.map((t) => [t.topicId, t.subjectTitle]), [[2, 'C'], [4, 'SQL']]);
+  assert.deepEqual(asked, [2, 3, 4]);
 });

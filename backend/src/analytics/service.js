@@ -85,9 +85,11 @@ export async function refreshAfterGrade(studentId) {
 /**
  * Read-only student flags for a batch (R1-R3 from rules.js, no dedupe, nothing written).
  * Returns [{ studentId, studentName, rule, detail }], one row per fired rule.
+ * A facultyId limits scores and tab switches to the subjects that faculty teaches this batch (inactivity is overall).
  */
-export async function batchAlerts(batchId, now = new Date()) {
-  const p = { b: batchId };
+export async function batchAlerts(batchId, facultyId = null, now = new Date()) {
+  const p = { b: batchId, f: facultyId };
+  const mySubjects = `(@f IS NULL OR t.SubjectId IN (SELECT fa.SubjectId FROM dbo.FacultyAssignments fa WHERE fa.BatchId = @b AND fa.FacultyId = @f))`;
   const [students, graded, lastAny, lastTopic, switches] = await Promise.all([
     query(`SELECT u.UserId, u.Name FROM dbo.Users u JOIN dbo.Roles r ON r.RoleId = u.RoleId
             WHERE u.BatchId = @b AND r.RoleName = N'Student' AND u.Status = N'Active' ORDER BY u.Name, u.UserId`, p),
@@ -95,7 +97,7 @@ export async function batchAlerts(batchId, now = new Date()) {
       `SELECT s.StudentId, t.TopicId, t.Title, s.ActivityId, s.Score, a.MaxScore
          FROM dbo.Submissions s JOIN dbo.Users u ON u.UserId = s.StudentId
          JOIN dbo.Activities a ON a.ActivityId = s.ActivityId JOIN dbo.Topics t ON t.TopicId = a.TopicId
-        WHERE u.BatchId = @b AND s.Status = N'Graded' AND a.IsGraded = 1`, p),
+        WHERE u.BatchId = @b AND s.Status = N'Graded' AND a.IsGraded = 1 AND ${mySubjects}`, p),
     query(
       `SELECT la.StudentId, MAX(la.OccurredAt) AS at FROM dbo.LearningActivity la JOIN dbo.Users u ON u.UserId = la.StudentId
         WHERE u.BatchId = @b GROUP BY la.StudentId`, p),
@@ -112,7 +114,7 @@ export async function batchAlerts(batchId, now = new Date()) {
       `SELECT la.StudentId, la.ActivityId, a.TopicId, t.Title, COUNT(*) AS Cnt
          FROM dbo.LearningActivity la JOIN dbo.Users u ON u.UserId = la.StudentId
          JOIN dbo.Activities a ON a.ActivityId = la.ActivityId JOIN dbo.Topics t ON t.TopicId = a.TopicId
-        WHERE u.BatchId = @b AND la.EventType = N'TabSwitch'
+        WHERE u.BatchId = @b AND la.EventType = N'TabSwitch' AND ${mySubjects}
         GROUP BY la.StudentId, la.ActivityId, a.TopicId, t.Title`, p),
   ]);
   const mine = (rows, id) => rows.filter((r) => r.StudentId === id);

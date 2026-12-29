@@ -38,6 +38,24 @@ export const trailStops = (topics, progress) => {
   });
 };
 
+/**
+ * The first n ungraded topics, across all subjects, that have something to submit. Loads one topic at a time and
+ * stops at n, to stay under the rate limit. A failed activity request keeps the topic; a failed subject is skipped.
+ */
+export const upcomingTopics = async (subjects, progress, loadTopics, loadActivities, n = 3) => {
+  const found = [];
+  for (const subject of subjects) {
+    const topics = await loadTopics(subject.subjectId).catch(() => []);
+    for (const t of pendingAssessments(topics, progress, Infinity)) {
+      const open = await loadActivities(t.topicId).then(
+        (a) => a.some((x) => x.status !== 'Archived' && x.activityType !== 'Practice'), () => true);
+      if (open) found.push({ ...t, subjectTitle: subject.title });
+      if (found.length === n) return found;
+    }
+  }
+  return found;
+};
+
 /** Assessments still to take: ungraded topics in course order, at most n. */
 export const pendingAssessments = (topics, progress, n = 3) => {
   const done = gradedTopicIds(progress);
