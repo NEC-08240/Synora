@@ -80,6 +80,7 @@ const MATRIX = [
   ['GET', () => '/progress/me', [200, 403, 403, 403, 401]],
   ['GET', () => '/recommendations/me', [200, 403, 403, 403, 401]],
   ['GET', (i) => `/analytics/batches/${i.batchId}/topics`, [403, 200, 404, 200, 401]],
+  ['GET', () => '/analytics/platform', [403, 403, 403, 200, 401]],
   ['GET', (i) => `/analytics/batches/${i.batchId}/alerts`, [403, 200, 404, 200, 401]],
   ['GET', (i) => `/analytics/batches/${i.batchId}/students`, [403, 200, 404, 200, 401]],
   // telemetry events (student-only; a student with an empty body stops at validation)

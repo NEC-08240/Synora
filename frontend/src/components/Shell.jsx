@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import { useAuth } from '../auth.jsx';
 import { loadQueue } from '../grading.js';
-import { ArrowLeft, BookOpen, ChartColumn, ClipboardCheck, House, Layers, Link2, LogOut, Users } from 'lucide-react';
+import { ArrowLeft, BookOpen, ChartColumn, ClipboardCheck, House, Activity, Layers, Link2, LogOut, Users } from 'lucide-react';
 
 /** Sets the browser tab title for the current screen. */
 export function usePageTitle(title) {
@@ -11,7 +11,7 @@ export function usePageTitle(title) {
 
 const STUDENT_NAV = [['/learn', 'Dashboard', House], ['/learn/courses', 'Courses', BookOpen], ['/learn/assessments', 'Assessments', ClipboardCheck], ['/learn/progress', 'Progress', ChartColumn]];
 const STAFF_NAV = [['/manage', 'Overview', House], ['/manage/grading', 'Grading queue', ClipboardCheck], ['/manage/analytics', 'Analytics', ChartColumn]];
-const ADMIN_NAV = [['/manage/users', 'Users', Users], ['/manage/batches', 'Batches', Layers], ['/manage/assignments', 'Assignments', Link2]];
+const ADMIN_NAV = [['/manage/platform', 'Platform', Activity], ['/manage/users', 'Users', Users], ['/manage/batches', 'Batches', Layers], ['/manage/assignments', 'Assignments', Link2]];
 
 const initials = (name = '') => name.split(' ').filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase() || '?';
 
@@ -63,7 +63,7 @@ function Topbar({ user, logout }) {
   const count = useQueueCount(staff);
   const items = staff ? [...STAFF_NAV, ...(user?.role === 'Administrator' ? ADMIN_NAV : [])] : STUDENT_NAV;
   return (
-    <header className="sticky top-0 z-20 border-b border-border bg-card/90 backdrop-blur-md">
+    <header className="print:hidden sticky top-0 z-20 border-b border-border bg-card/90 backdrop-blur-md">
       <div className="flex flex-wrap items-center gap-x-6 px-4 sm:px-6">
         <Link to="/" className="flex h-14 items-center rounded-md"><Wordmark /></Link>
         <nav aria-label="Main" className="order-3 -mx-4 w-[calc(100%+2rem)] overflow-x-auto border-t border-border px-4 py-1.5 [scrollbar-width:none] md:order-none md:mx-0 md:w-auto md:border-0 md:p-0">

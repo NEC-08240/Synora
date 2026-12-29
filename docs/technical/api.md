@@ -295,6 +295,10 @@ Mounted at `/api/v1` next to the assessment router. Rule semantics: [ADR 0006](.
 - Side effect: re-evaluates the rules for the caller first (so inactivity can fire); repeat reads do not duplicate (same rule and topic within 7 days is skipped).
 - Response 200: newest first, at most 20: `[ { "recommendationId", "topicId", "topicTitle", "activityId" (null except FOCUS_LOSS), "ruleCode" ("LOW_SCORE"|"INACTIVE"|"FOCUS_LOSS"), "reason", "createdAt" } ]`. `[]` when none.
 
+### GET /api/v1/analytics/platform
+- Roles: Administrator only.
+- 200: `{ users: [{ role, active, total }], batches: [{ batchId, name, academicYear, status, students, submissions }], last7Days: { lessonViews, submissions, tutorQuestions, tabSwitches }, health: { database, codeRunner, tutorConfigured } }`. Counts only. `tutorConfigured` means a Gemini key is set, not that Gemini is reachable.
+
 ### GET /api/v1/analytics/batches/:id/topics
 - Roles: Faculty (assigned to at least one subject in that batch), Administrator. Students 403.
 - Faculty see only topics of subjects they are assigned to in this batch; Administrator sees every subject allocated to the batch.

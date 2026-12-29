@@ -6,6 +6,7 @@ import Workspace from './pages/Workspace.jsx';
 import Activities from './pages/Activities.jsx';
 import Quiz from './pages/Quiz.jsx';
 import Progress from './pages/Progress.jsx';
+import Platform from './pages/Platform.jsx';
 import Analytics from './pages/Analytics.jsx';
 import Manage from './pages/Manage.jsx';
 import { GradingQueue, ActivitySubmissions, GradeSubmission } from './pages/Grading.jsx';
@@ -51,6 +52,7 @@ export default function App() {
         <Route path="/manage/topics/:topicId/activities" element={<RequireRole roles={['Faculty', 'Administrator']}><TopicActivities /></RequireRole>} />
         <Route path="/manage/topics/:topicId/activities/new" element={<RequireRole roles={['Faculty', 'Administrator']}><ActivityEditor /></RequireRole>} />
         <Route path="/manage/activities/:activityId/edit" element={<RequireRole roles={['Faculty', 'Administrator']}><ActivityEditor /></RequireRole>} />
+        <Route path="/manage/platform" element={<RequireRole roles={['Administrator']}><Platform /></RequireRole>} />
         <Route path="/manage/users" element={<RequireRole roles={['Administrator']}><AdminUsers /></RequireRole>} />
         <Route path="/manage/batches" element={<RequireRole roles={['Administrator']}><AdminBatches /></RequireRole>} />
         <Route path="/manage/assignments" element={<RequireRole roles={['Administrator']}><AdminAssignments /></RequireRole>} />

@@ -5,6 +5,7 @@ import { notFound } from '../http.js';
 import { idParam } from '../validate.js';
 import { requireRole } from '../auth/middleware.js';
 import { ROLE } from '../auth/roles.js';
+import { isCodeRunnerReachable } from '../practice/code.js';
 import { batchAlerts, refreshStudent } from './service.js';
 
 export const analyticsRouter = Router();
@@ -98,4 +99,36 @@ analyticsRouter.get('/analytics/batches/:id/alerts', requireRole(ROLE.FACULTY, R
   );
   if (!assigned) throw notFound('Batch not found');
   res.json(await batchAlerts(batchId, facultyId));
+});
+
+// Platform usage and health (synopsis: Admin analytics). Counts and names of batches only; no student content or settings values.
+analyticsRouter.get('/analytics/platform', requireRole(ROLE.ADMIN), async (req, res) => {
+  const [users, batches, activity, runnerUp] = await Promise.all([
+    query(
+      `SELECT r.RoleName AS role, SUM(CASE WHEN u.Status = N'Active' THEN 1 ELSE 0 END) AS active, COUNT(u.UserId) AS total
+         FROM dbo.Roles r LEFT JOIN dbo.Users u ON u.RoleId = r.RoleId GROUP BY r.RoleName ORDER BY r.RoleName`,
+    ),
+    query(
+      `SELECT b.BatchId AS batchId, b.Name AS name, b.AcademicYear AS academicYear, b.Status AS status,
+              (SELECT COUNT(*) FROM dbo.Users u WHERE u.BatchId = b.BatchId AND u.Status = N'Active') AS students,
+              (SELECT COUNT(*) FROM dbo.Submissions s JOIN dbo.Users u ON u.UserId = s.StudentId WHERE u.BatchId = b.BatchId) AS submissions
+         FROM dbo.Batches b ORDER BY b.Name`,
+    ),
+    query(
+      `SELECT EventType AS type, COUNT(*) AS count FROM dbo.LearningActivity
+        WHERE OccurredAt >= DATEADD(day, -7, SYSUTCDATETIME()) GROUP BY EventType`,
+    ),
+    isCodeRunnerReachable(),
+  ]);
+  const week = Object.fromEntries(activity.map((r) => [r.type, r.count]));
+  res.json({
+    users,
+    batches,
+    last7Days: {
+      lessonViews: week.LessonViewed ?? 0, submissions: week.ActivitySubmitted ?? 0,
+      tutorQuestions: week.AIQuery ?? 0, tabSwitches: week.TabSwitch ?? 0,
+    },
+    // The database answered the queries above, so it is up. The tutor is only checked for a configured key (a real call costs quota).
+    health: { database: true, codeRunner: runnerUp, tutorConfigured: Boolean(config.ai.apiKey) },
+  });
 });

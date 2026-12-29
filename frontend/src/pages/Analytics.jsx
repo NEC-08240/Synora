@@ -3,6 +3,7 @@ import { BarChart3 } from 'lucide-react';
 import Shell from '../components/Shell.jsx';
 import Bar from '../components/Bar.jsx';
 import { EmptyState, ListState, Panel, StaffHeader, useLoad } from '../components/staff.jsx';
+import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -20,6 +21,7 @@ export default function Analytics() {
 
   const picker = batches.data?.length > 0 && (
     <div className="flex items-center gap-2">
+      {batchId && <Button variant="outline" size="sm" className="print:hidden" onClick={() => window.print()}>Print report</Button>}
       <Label htmlFor="batch" className="font-normal text-muted-foreground">Batch</Label>
       <Select value={batchId} onValueChange={setBatchId}>
         <SelectTrigger id="batch" size="sm" className="w-56 bg-card"><SelectValue placeholder="Select a batch" /></SelectTrigger>

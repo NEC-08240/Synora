@@ -161,3 +161,13 @@ test('faculty alerts ignore scores from subjects the faculty does not teach that
       { ...p, f: fac.UserId, by: AssignedBy });
   }
 });
+
+test('platform report: admin gets counts and health, faculty 403', async () => {
+  const res = await api('GET', '/api/v1/analytics/platform', { cookie: admin });
+  assert.equal(res.status, 200);
+  assert.ok(res.body.users.find((u) => u.role === 'Student').total >= 1);
+  assert.ok(res.body.batches.find((b) => b.batchId === stu.BatchId).submissions >= 1);
+  assert.ok(res.body.last7Days.submissions >= 0);
+  assert.deepEqual(res.body.health, { database: true, codeRunner: false, tutorConfigured: false });
+  assert.equal((await api('GET', '/api/v1/analytics/platform', { cookie: faculty })).status, 403);
+});
