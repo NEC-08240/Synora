@@ -97,5 +97,5 @@ analyticsRouter.get('/analytics/batches/:id/alerts', requireRole(ROLE.FACULTY, R
     { b: batchId, f: facultyId },
   );
   if (!assigned) throw notFound('Batch not found');
-  res.json(await batchAlerts(batchId));
+  res.json(await batchAlerts(batchId, facultyId));
 });

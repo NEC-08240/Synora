@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { loadCourse, loadSubjects, pendingAssessments } from '../courses.js';
+import { loadCourse, loadSubjects, upcomingTopics } from '../courses.js';
 import { loadActivities } from '../assessment.js';
 import Shell, { card } from '../components/Shell.jsx';
 import Bar from '../components/Bar.jsx';
@@ -42,7 +42,7 @@ export default function Hub() {
       <div className="mt-4 grid items-start gap-4 lg:grid-cols-3">
         <ContinueCard lastId={last} subject={subjects?.[0]} lesson={course.lesson} />
         <Recommendations />
-        <UpcomingAssessments subject={subjects?.[0]} topics={course.topics} progress={progress} />
+        <UpcomingAssessments subjects={subjects} progress={progress} progressFailed={progressFailed} />
       </div>
     </Shell>
   );
@@ -102,37 +102,32 @@ function Recommendations() {
   );
 }
 
-/** Ungraded topics of the first course, in order. The API has no due dates, so "upcoming" means not yet taken. */
-function UpcomingAssessments({ subject, topics, progress }) {
-  // Only topics that actually have an activity, otherwise the link opens an empty page.
-  const [open, setOpen] = useState(null);
-  const candidates = pendingAssessments(topics, progress, Infinity);
-  const key = candidates.map((t) => t.topicId).join();
+/** Ungraded topics across the student's subjects, in order. The API has no due dates, so "upcoming" means not yet taken. */
+function UpcomingAssessments({ subjects, progress, progressFailed }) {
+  const [pending, setPending] = useState(null);
+  const waiting = !subjects || (!progress && !progressFailed);
   useEffect(() => {
+    if (waiting) return;
     let live = true;
-    Promise.all(candidates.map((t) => loadActivities(t.topicId).then((a) => (a.some((x) => x.status !== 'Archived' && x.activityType !== 'Practice') ? t : null), () => t)))
-      .then((found) => live && setOpen({ key, topics: found.filter(Boolean) }));
+    const topicsOf = (id) => api('GET', `/subjects/${encodeURIComponent(id)}/topics`).then((d) => d.topics);
+    upcomingTopics(subjects, progress, topicsOf, loadActivities).then((found) => live && setPending(found));
     return () => { live = false; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed by the topic ids
-  }, [key]);
-  // Until the answer for these topics is in, show the skeleton rather than a false "All caught up".
-  const ready = topics && open?.key === key;
-  const pending = (ready ? open.topics : []).filter((t) => candidates.some((c) => c.topicId === t.topicId)).slice(0, 3);
+  }, [waiting, subjects, progress]);
   return (
     <section aria-labelledby="h-upcoming" className={card}>
       <div className={cardHead}>
         <h2 id="h-upcoming" className="text-lg">Upcoming assessments</h2>
         <Link to="/learn/assessments" className={seeAll}>See all<ArrowRight aria-hidden="true" className="size-4" /></Link>
       </div>
-      {!ready && <div className="skeleton h-16" />}
-      {ready && pending.length === 0 && <p className="text-sm text-muted-foreground">All caught up in {subject?.title ?? 'this course'}.</p>}
+      {!pending && <div className="skeleton h-16" />}
+      {pending?.length === 0 && <p className="text-sm text-muted-foreground">All caught up.</p>}
       <ul className="space-y-2">
-        {pending.map((t) => (
+        {pending?.map((t) => (
           <li key={t.topicId}>
             <Link to={`/learn/topics/${t.topicId}/activities`} className="flex items-center gap-2 text-sm hover:text-primary">
               <ClipboardCheck aria-hidden="true" className="size-4 shrink-0 text-mari-ink" />
               <span className="min-w-0 flex-1 truncate">{t.title}</span>
-              <span className="text-xs text-muted-foreground">{subject?.title}</span>
+              <span className="text-xs text-muted-foreground">{t.subjectTitle}</span>
             </Link>
           </li>
         ))}
