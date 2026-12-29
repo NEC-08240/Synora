@@ -39,6 +39,13 @@ function release() {
   else running -= 1;
 }
 
+/** Code language of a Subject ('c', 'cpp' or null), taken from its title (D3). */
+export async function codingLanguage(subjectId) {
+  const subject = await queryOne('SELECT Title FROM dbo.Subjects WHERE SubjectId = @id', { id: subjectId });
+  const m = /^c(\+\+)?(\s|$)/i.exec(subject?.Title ?? '');
+  return m ? (m[1] ? 'cpp' : 'c') : null;
+}
+
 /**
  * Server-side only: hydrates the activity with everything its grader needs, hidden data included
  * (IsCorrect, test cases, ExpectedResult as the stored JSON string). Never feed the result to a student projection.
@@ -56,9 +63,7 @@ export async function loadGradable(activity) {
   }
   if (activity.ActivityType === 'Coding') {
     const testCases = await query('SELECT * FROM dbo.TestCases WHERE ActivityId = @id ORDER BY OrderIndex', { id });
-    const subject = await queryOne('SELECT Title FROM dbo.Subjects WHERE SubjectId = @id', { id: activity.SubjectId });
-    const m = /^c(\+\+)?(\s|$)/i.exec(subject?.Title ?? ''); // same rule as the publish check (D3): language comes from the Subject
-    return { ...activity, testCases, language: m ? (m[1] ? 'cpp' : 'c') : null };
+    return { ...activity, testCases, language: await codingLanguage(activity.SubjectId) };
   }
   if (activity.ActivityType === 'SQL') {
     return { ...activity, sqlSpec: await queryOne('SELECT * FROM dbo.SqlTaskSpecs WHERE ActivityId = @id', { id }) };

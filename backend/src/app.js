@@ -1,3 +1,4 @@
+import { join, extname } from 'node:path';
 import express from 'express';
 import cookieParser from 'cookie-parser';
 import { config } from './config.js';
@@ -15,7 +16,7 @@ import { aiRouter } from './ai/sessions.js';
 import { executeRouter } from './practice/routes.js';
 import { rateLimit, userOrIpKey } from './rateLimit.js';
 
-export function createApp() {
+export function createApp({ webRoot } = {}) {
   const app = express();
   app.disable('x-powered-by');
   if (config.trustProxy !== undefined) app.set('trust proxy', config.trustProxy);
@@ -48,6 +49,16 @@ export function createApp() {
   app.use('/api/v1/execute', requireAuth, requireRole('Student', 'Faculty'), executeLimit, executeRouter);
   app.post('/api/v1/activities/:id/submissions', requireAuth, submitLimit);
   app.use('/api/v1', requireAuth, assessmentRouter, analyticsRouter, contentRouter);
+
+  // Built frontend on the same origin as the API, so one address (local or tunnelled) is enough.
+  if (webRoot) {
+    app.use(express.static(webRoot));
+    app.use((req, res, next) => {
+      const isPage = req.method === 'GET' && req.accepts('html') && !extname(req.path) && !/^\/api(\/|$)/i.test(req.path);
+      if (!isPage) return next();
+      res.sendFile('index.html', { root: webRoot });
+    });
+  }
 
   app.use((req, res) => res.status(404).json({ error: 'Route not found' }));
 

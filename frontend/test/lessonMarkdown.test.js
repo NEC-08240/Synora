@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseLessonMarkdown, renderLessonMarkdown } from '../src/lessonMarkdown.js';
+import { parseLessonMarkdown, renderLessonMarkdown, youtubeId } from '../src/lessonMarkdown.js';
 
 test('parses headings, paragraphs, bullet lists and fenced code in order', () => {
   const blocks = parseLessonMarkdown('# T\n\n## Theory\n\nFirst line\ncontinued.\n\n- one\n- two\n\n```c\nint x;\n```\n');
@@ -40,6 +40,14 @@ test('HTML in content is kept as inert text, never as elements', () => {
   assert.equal(para.props.children.every((c) => typeof c === 'string'), true);
 });
 
+test('only real YouTube addresses become a video', () => {
+  for (const u of ['https://youtu.be/dQw4w9WgXcQ', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=4', 'https://youtube.com/shorts/dQw4w9WgXcQ']) assert.equal(youtubeId(u), 'dQw4w9WgXcQ');
+  for (const u of ['http://youtu.be/dQw4w9WgXcQ', 'https://youtube.com.evil.test/watch?v=dQw4w9WgXcQ', 'https://youtu.be/short', 'javascript:alert(1)', '']) assert.equal(youtubeId(u), null);
+  const blocks = parseLessonMarkdown('https://youtu.be/dQw4w9WgXcQ\n\n![Intro](https://www.youtube.com/watch?v=dQw4w9WgXcQ)\n\nsee https://youtu.be/dQw4w9WgXcQ\n\nhttps://example.com');
+  assert.deepEqual(blocks.map((b) => b.type), ['video', 'video', 'p', 'p']);
+  assert.equal(blocks[1].title, 'Intro');
+});
+
 test('null or missing content renders nothing', () => {
   assert.deepEqual(renderLessonMarkdown(null, { title: 'x' }), []);
 });
@@ -63,4 +71,15 @@ test('parses * bullets and numbered lists', () => {
     { type: 'ul', items: ['a', 'b'] },
     { type: 'ol', items: ['one', 'two'] },
   ]);
+});
+
+test('parses pipe tables and images, and leaves unsafe image URLs as text', () => {
+  assert.deepEqual(parseLessonMarkdown('| a | b |\n|---|:-:|\n| 1 | 2 |\nafter'), [
+    { type: 'table', head: ['a', 'b'], rows: [['1', '2']] },
+    { type: 'p', text: 'after' },
+  ]);
+  assert.deepEqual(parseLessonMarkdown('![Stack](https://example.com/s.png)'), [{ type: 'img', alt: 'Stack', src: 'https://example.com/s.png' }]);
+  for (const url of ['javascript:alert(1)', 'data:image/png;base64,AA', '//evil.example/x.png']) {
+    assert.equal(parseLessonMarkdown(`![x](${url})`)[0].type, 'p', url);
+  }
 });

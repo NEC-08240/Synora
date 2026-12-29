@@ -26,6 +26,16 @@ export function validateUser(f) {
   return e;
 }
 
+/** Edit: blank password keeps the current one; only students have a batch (null clears it). */
+export const toUserEdit = (f) => ({
+  name: f.name.trim(),
+  role: f.role,
+  ...(f.role === 'Student' && { batchId: f.batchId === '' ? null : Number(f.batchId) }),
+  ...(f.password && { password: f.password }),
+});
+
+export const updateUser = (id, body) => api('PATCH', `/users/${id}`, body).then((d) => d.user);
+
 export const toUserBody = (f) => ({
   name: f.name.trim(), email: f.email.trim(), password: f.password, role: f.role,
   ...(f.role === 'Student' && f.batchId !== '' ? { batchId: Number(f.batchId) } : {}),
@@ -37,3 +47,9 @@ export function validateBatch(f) {
   if (!f.academicYear.trim() || f.academicYear.trim().length > 20) e.academicYear = 'Enter an academic year of up to 20 characters.';
   return e;
 }
+
+/** Case-insensitive filter over name, email and role. */
+export const matchUsers = (users, search) => {
+  const q = search.trim().toLowerCase();
+  return q ? users.filter((u) => `${u.name} ${u.email} ${u.role}`.toLowerCase().includes(q)) : users;
+};

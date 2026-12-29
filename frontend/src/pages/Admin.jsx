@@ -9,7 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { errorText } from '../authoring.js';
-import { ROLES, createAssignment, createBatch, createUser, deleteAssignment, loadAssignments, loadBatches, loadUsers, setBatchStatus, setUserStatus, toUserBody, validateBatch, validateUser } from '../admin.js';
+import { ROLES, createAssignment, createBatch, createUser, deleteAssignment, loadAssignments, loadBatches, loadUsers, setBatchStatus, setUserStatus, toUserEdit, updateUser, toUserBody, validateBatch, validateUser, matchUsers } from '../admin.js';
 import { api } from '../api.js';
 
 const CRUMBS = [['/manage', 'Overview']];
@@ -112,9 +112,13 @@ export function AdminUsers() {
   const [errors, setErrors] = useState({});
   const [open, setOpen] = useState(false);
   const [msg, run, setMsg] = useAction();
+  const [edit, setEdit] = useState(null);
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
   const setVal = (k) => (v) => setForm((f) => ({ ...f, [k]: v }));
+  const setEditVal = (k) => (v) => setEdit((f) => ({ ...f, [k]: v }));
   const [users, batches] = state.data ?? [];
+  const [search, setSearch] = useState('');
+  const found = matchUsers(users ?? [], search);
 
   async function submit(e) {
     e.preventDefault();
@@ -129,16 +133,30 @@ export function AdminUsers() {
     });
     if (ok) setOpen(false);
   }
+  async function saveEdit(e) {
+    e.preventDefault();
+    const { name, batchId: batchError, password } = validateUser({ ...edit, password: edit.password || 'unchanged' });
+    setErrors({ name, batchId: batchError, password });
+    if (name || batchError || password) { setMsg({ status: '', error: 'Fix the highlighted fields.' }); return; }
+    const ok = await run('Saving…', async () => {
+      const updated = await updateUser(edit.userId, toUserEdit(edit));
+      setData([users.map((x) => (x.userId === updated.userId ? updated : x)), batches]);
+      return `Saved ${updated.name}.`;
+    });
+    if (ok) setEdit(null);
+  }
+  const startEdit = (u) => { setMsg({ status: '', error: '' }); setErrors({}); setEdit({ ...u, batchId: u.batchId ?? '', password: '' }); };
   const toggle = (u) => run(`Updating ${u.name}…`, async () => {
     const next = u.status === 'Active' ? 'Suspended' : 'Active';
+    if (next === 'Suspended' && !window.confirm(`Deactivate ${u.name}? They are signed out at once.`)) return;
     const updated = await setUserStatus(u.userId, next);
     setData([users.map((x) => (x.userId === u.userId ? { ...x, status: updated.status } : x)), batches]);
     return `${u.name} is now ${updated.status}.`;
   });
 
   return (
-    <Page title="Users" intro="Accounts for students, faculty and administrators." state={state} reload={reload} msg={open ? { status: '', error: '' } : msg}
-      add={<AddButton onClick={() => { setMsg({ status: '', error: '' }); setOpen(true); }}>Add user</AddButton>}>
+    <Page title="Users" intro="Accounts for students, faculty and administrators." state={state} reload={reload} msg={open || edit ? { status: '', error: '' } : msg}
+      add={<AddButton onClick={() => { setErrors({}); setMsg({ status: '', error: '' }); setOpen(true); }}>Add user</AddButton>}>
       <FormSheet open={open} onOpenChange={setOpen} title="Add user" description="The user signs in with this email and password." msg={msg}>
         <form onSubmit={submit} noValidate aria-label="Add user" className="grid gap-4">
           <Field id="u-name" name="Name" error={errors.name}><Input className="bg-card" maxLength={100} value={form.name} onChange={set('name')} {...aria('u-name', errors.name)} /></Field>
@@ -154,19 +172,40 @@ export function AdminUsers() {
           <Button type="submit" className="mt-2">Create user</Button>
         </form>
       </FormSheet>
+      <FormSheet open={Boolean(edit)} onOpenChange={(o) => { if (!o) setEdit(null); }} title="Edit user" description={edit?.email ?? ''} msg={msg}>
+        {edit && (
+          <form onSubmit={saveEdit} noValidate aria-label="Edit user" className="grid gap-4">
+            <Field id="e-name" name="Name" error={errors.name}><Input className="bg-card" maxLength={100} value={edit.name} onChange={(e) => setEditVal('name')(e.target.value)} {...aria('e-name', errors.name)} /></Field>
+            <Field id="e-role" name="Role"><Choice id="e-role" value={edit.role} onChange={setEditVal('role')} options={ROLES.map((r) => [r, r])} /></Field>
+            {edit.role === 'Student' && (
+              <Field id="e-batch" name="Batch" error={errors.batchId}>
+                <Choice id="e-batch" error={errors.batchId} value={edit.batchId} onChange={setEditVal('batchId')} noneText="No batch"
+                  options={batches?.filter((b) => b.status === 'Active' || b.batchId === edit.batchId).map((b) => [b.batchId, `${b.name} (${b.academicYear})`])} />
+              </Field>
+            )}
+            <Field id="e-password" name="New password (optional)" error={errors.password}><Input className="bg-card" type="password" autoComplete="new-password" value={edit.password} onChange={(e) => setEditVal('password')(e.target.value)} {...aria('e-password', errors.password)} /></Field>
+            <Button type="submit" className="mt-2">Save changes</Button>
+          </form>
+        )}
+      </FormSheet>
       {users?.length === 0 && <EmptyState title="No users yet.">Add the first account with the button above.</EmptyState>}
       {users?.length > 0 && (
+        <Input type="search" className="mx-5 mb-3 max-w-sm" aria-label="Search users" placeholder="Search by name, email or role" value={search} onChange={(e) => setSearch(e.target.value)} />
+      )}
+      {users?.length > 0 && found.length === 0 && <p role="status" className="mx-5 mb-4 text-sm text-muted-foreground">No users match that search.</p>}
+      {found.length > 0 && (
         <Table label="Users">
           <TableHeader><TableRow>
             <TableHead scope="col">Name</TableHead><TableHead scope="col" className="hidden sm:table-cell">Email</TableHead><TableHead scope="col">Role</TableHead>
             <TableHead scope="col">Status</TableHead><TableHead scope="col" className="text-right">Action</TableHead>
           </TableRow></TableHeader>
           <TableBody>
-            {users.map((u) => (
+            {found.map((u) => (
               <TableRow key={u.userId}>
                 <TableCell as="th" scope="row" className="font-medium whitespace-nowrap">{u.name}</TableCell>
                 <TableCell className="hidden text-muted-foreground sm:table-cell">{u.email}</TableCell><TableCell>{u.role}</TableCell><TableCell><StatusBadge status={u.status} /></TableCell>
                 <TableCell className="text-right">
+                  <Button variant="outline" size="sm" className="mr-2" onClick={() => startEdit(u)} aria-label={`Edit ${u.name}`}>Edit</Button>
                   {u.status !== 'Archived' && (
                     <Button variant="outline" size="sm" onClick={() => toggle(u)} aria-label={`${u.status === 'Active' ? 'Deactivate' : 'Reactivate'} ${u.name}`}>
                       {u.status === 'Active' ? 'Deactivate' : 'Reactivate'}
@@ -206,6 +245,7 @@ export function AdminBatches() {
     if (ok) setOpen(false);
   }
   const toggle = (b) => run(`Updating ${b.name}…`, async () => {
+    if (b.status === 'Active' && !window.confirm(`Archive the batch ${b.name}?`)) return;
     const updated = await setBatchStatus(b.batchId, b.status === 'Active' ? 'Archived' : 'Active');
     setData([batches.map((x) => (x.batchId === b.batchId ? { ...x, status: updated.status } : x))]);
     return `${b.name} is now ${updated.status}.`;
@@ -272,6 +312,7 @@ export function AdminAssignments() {
     if (ok) setOpen(false);
   }
   const remove = (a) => run('Removing…', async () => {
+    if (!window.confirm(`Remove ${a.facultyName} from ${a.subjectTitle} for ${a.batchName}?`)) return;
     await deleteAssignment(a.assignmentId);
     setData([assignments.filter((x) => x.assignmentId !== a.assignmentId), batches, subjects, users]);
     return 'Assignment removed.';

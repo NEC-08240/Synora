@@ -109,3 +109,15 @@ test('a network failure becomes a plain-language ApiError', async () => {
   globalThis.fetch = async () => { throw new TypeError('Failed to fetch'); };
   await assert.rejects(api('GET', '/subjects'), (e) => e instanceof ApiError && e.status === 0 && /check your internet/i.test(e.message));
 });
+
+test('page loads carry a time limit and explain a timeout; writes do not', async () => {
+  const seen = [];
+  globalThis.fetch = async (url, init) => {
+    seen.push(Boolean(init.signal));
+    if (init.method === 'GET') throw new DOMException('slow', 'TimeoutError');
+    return new Response('{}', { status: 200 });
+  };
+  await assert.rejects(api('GET', '/subjects'), /taking too long/);
+  await api('POST', '/execute/sql', { sql: 'SELECT 1' });
+  assert.deepEqual(seen, [true, false]);
+});

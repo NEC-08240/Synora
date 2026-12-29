@@ -82,13 +82,57 @@ export const DEMO_ACTIVITIES = [
     subject: 'DBMS/SQL', topic: 1, type: 'SQL', title: 'Demo SQL: Students above 80', maxScore: 20,
     instructions: 'Return the names of students scoring above 80, ordered by name.',
     sqlSpec: {
-      setup: "CREATE TABLE Students (Name TEXT, Score INT); INSERT INTO Students VALUES ('Asha', 91), ('Ben', 72), ('Cara', 85);",
-      expected: [{ Name: 'Asha' }, { Name: 'Cara' }],
+      setup: "CREATE TABLE Students (Name VARCHAR(50), Score INT); INSERT INTO Students VALUES ('Asha', 91), ('Ben', 72), ('Cara', 85);",
+      expected: { columns: ['Name'], rows: [['Asha'], ['Cara']], orderMatters: true },
     },
   },
   {
     subject: 'C Programming', topic: 2, type: 'Assignment', title: 'Demo Assignment: Array report', maxScore: 50,
-    instructions: 'Write a short report with code on array traversal and pointer arithmetic, and upload it.',
+    instructions: 'Write a short report with code on array traversal and pointer arithmetic, and paste it in the answer box.',
+  },
+  // Debugging tasks (synopsis 5.2): the starter code runs but is wrong; the student fixes it.
+  {
+    subject: 'C Programming', topic: 1, type: 'Coding', title: 'Demo Debug (C): Sum from 1 to n', maxScore: 20,
+    hints: 'Check which values of i the loop actually visits.',
+    instructions: 'This program should read n and print 1 + 2 + ... + n, but the answer is wrong. Find the bug and fix it.',
+    starterCode: '#include <stdio.h>\n\nint main(void) {\n    int n, sum = 0;\n    scanf("%d", &n);\n    for (int i = 1; i < n; i++) {\n        sum += i;\n    }\n    printf("%d\\n", sum);\n    return 0;\n}\n',
+    testCases: [['5', '15'], ['10', '55']],
+  },
+  {
+    subject: 'C++ Programming', topic: 1, type: 'Coding', title: 'Demo Debug (C++): Largest of three', maxScore: 20,
+    hints: 'Try three negative numbers. What does largest start as?',
+    instructions: 'This program should print the largest of three integers, but it is wrong for some inputs. Find the bug and fix it.',
+    starterCode: '#include <iostream>\n\nint main() {\n    int largest = 0, x;\n    for (int i = 0; i < 3; i++) {\n        std::cin >> x;\n        if (x > largest) largest = x;\n    }\n    std::cout << largest << "\\n";\n    return 0;\n}\n',
+    testCases: [['3 9 4', '9'], ['-5 -2 -8', '-2']],
+  },
+  {
+    subject: 'DBMS/SQL', topic: 1, type: 'SQL', title: 'Demo Debug (SQL): Pass list', maxScore: 20,
+    hints: 'Should a score of exactly 80 pass?',
+    instructions: 'This query should return the names of students who scored 80 or more, ordered by name. One student is missing. Fix the query.',
+    starterCode: 'SELECT Name FROM Students WHERE Score > 80 ORDER BY Name;\n',
+    sqlSpec: {
+      setup: "CREATE TABLE Students (Name VARCHAR(50), Score INT); INSERT INTO Students VALUES ('Asha', 91), ('Ben', 80), ('Cara', 72);",
+      expected: { columns: ['Name'], rows: [['Asha'], ['Ben']], orderMatters: true },
+    },
+  },
+  // Guided exercises (synopsis 5.2): ungraded Practice with numbered steps, partial code and a hint.
+  {
+    subject: 'C Programming', topic: 1, type: 'Practice', title: 'Demo Guided (C): Count the even numbers',
+    instructions: 'Read n, then n integers, and print how many are even.\n1. Run the code with input: 4 1 2 3 4\n2. Add the test for an even number inside the loop.\n3. Run it again; it should print 2.',
+    hints: 'A number is even when the remainder after dividing by 2 is zero: x % 2 == 0.',
+    starterCode: '#include <stdio.h>\n\nint main(void) {\n    int n, evens = 0;\n    scanf("%d", &n);\n    for (int i = 0; i < n; i++) {\n        int x;\n        scanf("%d", &x);\n        /* Step 2: add 1 to evens when x is even */\n    }\n    printf("%d\\n", evens);\n    return 0;\n}\n',
+  },
+  {
+    subject: 'C++ Programming', topic: 1, type: 'Practice', title: 'Demo Guided (C++): Reverse a word',
+    instructions: 'Read one word and print it backwards.\n1. Run the code with input: synora\n2. Add a loop that appends the characters of word to reversed, last one first.\n3. Run it again; it should print aronys.',
+    hints: 'Loop i from word.size() - 1 down to 0 and use reversed += word[i]. Use int for i so the loop can end.',
+    starterCode: '#include <iostream>\n#include <string>\n\nint main() {\n    std::string word;\n    std::cin >> word;\n    std::string reversed;\n    // Step 2: build reversed from the characters of word, last one first\n    std::cout << reversed << "\\n";\n    return 0;\n}\n',
+  },
+  {
+    subject: 'DBMS/SQL', topic: 1, type: 'Practice', title: 'Demo Guided (SQL): Filter and sort',
+    instructions: 'Find the books that cost more than 200, cheapest first.\n1. Run the code to see every row.\n2. Add a WHERE clause on Price.\n3. Add ORDER BY Price and run it again.',
+    hints: 'The order of the clauses is SELECT, FROM, WHERE, ORDER BY.',
+    starterCode: 'CREATE TABLE Books (Title VARCHAR(50), Price INT);\nINSERT INTO Books VALUES (\'C Basics\', 250), (\'SQL Guide\', 400), (\'Networks\', 150);\n\n-- Step 1: run this as it is\nSELECT Title, Price FROM Books;\n',
   },
 ];
 
@@ -102,9 +146,9 @@ async function ensure(selectSql, insertSql, params) {
 async function seedActivity(a, topicId, by) {
   const activityId = await ensure(
     `SELECT ActivityId AS Id FROM dbo.Activities WHERE TopicId = @topicId AND Title = @title`,
-    `INSERT INTO dbo.Activities (TopicId, Title, Instructions, ActivityType, IsGraded, MaxScore, StarterCode, Status, CreatedBy)
-     OUTPUT INSERTED.ActivityId AS Id VALUES (@topicId, @title, @instructions, @type, 1, @maxScore, @starterCode, N'Published', @by)`,
-    { topicId, title: a.title, instructions: a.instructions, type: a.type, maxScore: a.maxScore, starterCode: a.starterCode ?? null, by },
+    `INSERT INTO dbo.Activities (TopicId, Title, Instructions, ActivityType, IsGraded, MaxScore, StarterCode, Hints, Status, CreatedBy)
+     OUTPUT INSERTED.ActivityId AS Id VALUES (@topicId, @title, @instructions, @type, @isGraded, @maxScore, @starterCode, @hints, N'Published', @by)`,
+    { topicId, title: a.title, instructions: a.instructions, type: a.type, isGraded: a.type !== 'Practice', maxScore: a.maxScore ?? null, starterCode: a.starterCode ?? null, hints: a.hints ?? null, by },
   );
   for (const [i, [text, points, options, correct]] of (a.questions ?? []).entries()) {
     const questionId = await ensure(

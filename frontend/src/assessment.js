@@ -15,13 +15,24 @@ export const submitQuiz = (id, selected) => api('POST', `/activities/${encodeURI
 export const submitCode = (activity, text) =>
   api('POST', `/activities/${encodeURIComponent(activity.activityId)}/submissions`, activity.activityType === 'SQL' ? { sql: text } : { source: text });
 
+export const submitAssignment = (id, content) => api('POST', `/activities/${encodeURIComponent(id)}/submissions`, { content });
+
+export const loadAttempts = (id) => api('GET', `/activities/${encodeURIComponent(id)}/submissions/mine`);
+
 /** SCR-04 result line: score and passed/total counts only, never answers. */
 export const resultSummary = (result, maxScore) => {
   const parts = [];
   if (result?.score != null) parts.push(`Score: ${result.score} / ${maxScore}`);
   if (result?.total != null) parts.push(`Passed: ${result.passed} / ${result.total}`);
+  if (result?.compileError) parts.push('Your code did not compile; press Run to see the compiler message');
+  if (result?.timedOut) parts.push('A test ran past the time limit; check for an endless loop');
   return parts.length ? `Your answers were submitted. ${parts.join('. ')}` : 'Your answers were submitted.';
 };
 
 /** Calm text for a missing activity (404); other errors keep their own message. */
 export const activityError = (e) => (e.status === 404 ? 'This activity is not available.' : e.message);
+
+/** A 500 or a lost connection can arrive after the attempt was saved, so a blind resubmit could add a second one. */
+export const submitError = (e) => (e.status === 500 || e.status === 0
+  ? 'We could not confirm that your answers were saved. Open this page in a new tab and check Your attempts before submitting again.'
+  : activityError(e));

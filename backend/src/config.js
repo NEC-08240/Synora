@@ -93,7 +93,7 @@ export const config = Object.freeze({
   rateLimits: Object.freeze({
     execute: parseIntEnv(process.env.RATE_LIMIT_EXECUTE_PER_MIN, 30, 'RATE_LIMIT_EXECUTE_PER_MIN'),
     aiSessions: parseIntEnv(process.env.RATE_LIMIT_AI_PER_MIN, 10, 'RATE_LIMIT_AI_PER_MIN'),
-    login: parseIntEnv(process.env.RATE_LIMIT_LOGIN_PER_MIN, 20, 'RATE_LIMIT_LOGIN_PER_MIN'),
+    login: parseIntEnv(process.env.RATE_LIMIT_LOGIN_PER_MIN, 300, 'RATE_LIMIT_LOGIN_PER_MIN'),
     // Limits how fast a student can probe hidden test cases through repeated submissions.
     submit: parseIntEnv(process.env.RATE_LIMIT_SUBMIT_PER_MIN, 10, 'RATE_LIMIT_SUBMIT_PER_MIN'),
   }),

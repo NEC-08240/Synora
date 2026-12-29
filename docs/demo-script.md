@@ -4,7 +4,7 @@ A walkthrough for the project defence. It uses the three seeded demo roles.
 
 ## Before the demo
 
-- Run the database, backend and frontend as described in the root `README.md` ("Running locally").
+- Start the app with `scripts/start-local.ps1` (root `README.md`, "Hosting on a laptop"). Keep `http://localhost:4000` ready in case the public link fails, and record a backup video.
 - Seed the demo data on a disposable database only: `ALLOW_SEED=1 npm run seed` in `backend/`.
 - Demo accounts:
 
@@ -24,12 +24,12 @@ A walkthrough for the project defence. It uses the three seeded demo roles.
 |---|---|---|---|
 | 0:00–0:45 | none | Open the login page. | Synora is one system for learning, practice, assessment, analytics and recommendations. |
 | 0:45–2:00 | Student | Sign in as `student@synora.local`. Open the Learning Hub. | Students see only the subjects allocated to their batch. |
-| 2:00–3:15 | Student | Open a published lesson. Show the lesson pane, the practice pane and the tutor pane. | Learn, then practise in the same screen. The tutor is text only. Voice is planned. |
+| 2:00–3:15 | Student | Open a published lesson. Show the lesson pane, the practice pane and the tutor pane. | Learn, then practise in the same screen. Ask the tutor about the code in the editor, by typing; the mic also works. |
 | 3:15–4:15 | Student | Run a C program or an SQL query in the practice pane. | Code runs on a separate runner. SQL runs in a sandbox database. |
-| 4:15–5:15 | Student | Open an assessment and submit a quiz. | The quiz is graded by the system at once. |
+| 4:15–5:15 | Student | Open an assessment and submit a quiz or coding task. | Graded by the system at once. Past attempts and feedback stay visible. |
 | 5:15–6:00 | Student | Open **My progress and recommendations**. | Scores come from graded work. Recommendations come from fixed rules. |
 | 6:00–6:30 | Second window, then Faculty | Sign in as `faculty@synora.local`. Open **Manage**. | Faculty see only their assigned subjects. |
-| 6:30–7:30 | Faculty | Open a Draft activity. Show the questions and the **Publish** action. | Publishing runs a server check. A failed check shows the reason. |
+| 6:30–7:30 | Faculty | Show a topic's **Lessons** screen, then open a Draft activity. Show the questions and the **Publish** action. | Publishing runs a server check. A failed check shows the reason. |
 | 7:30–8:15 | Faculty | Open **Grading queue**. Grade a written submission with a score and feedback. | Manual grading is for assignments. Other types are graded by the system. |
 | 8:15–8:45 | Faculty | Open **Analytics** and pick a batch. | Topic averages and submission counts for the batch. |
 | 8:45–9:30 | Third window, then Administrator | Sign in as `admin@synora.local`. Open **Users**, **Batches** and **Assignments**. | Administrators manage accounts, batches and assignments. |
@@ -44,4 +44,4 @@ A walkthrough for the project defence. It uses the three seeded demo roles.
 ## Questions to expect
 
 - **Is it secure?** Role checks run on the server. SQL runs in a sandbox database. Hidden test cases stay hidden from students.
-- **What is not built yet?** Voice tutor, C/C++ live execution verification, and the lesson authoring screens. See the module status table in the root `README.md`.
+- **What is not built yet?** Hints, guided exercises and debugging tasks. The tutor needs internet and a Google preview model, and it runs on one laptop.
