@@ -112,14 +112,7 @@ test('faculty analytics: averages and submission counts match seeded data; admin
   assert.equal(adm.body.find((r) => r.topicId === fx.topicId).submissionCount, 3);
 });
 
-test('faculty analytics: per-student rows list the batch student', async () => {
-  const res = await api('GET', `/api/v1/analytics/batches/${stu.BatchId}/students`, { cookie: faculty });
-  assert.equal(res.status, 200);
-  const row = res.body.find((r) => r.studentId === stu.UserId);
-  assert.ok(row && row.submissionCount > 0 && typeof row.avgScorePct === 'number');
-  assert.equal((await api('GET', `/api/v1/analytics/batches/${stu.BatchId}/students`, { cookie: student })).status, 403);
-});
-
+test('faculty analytics: per-student rows list the batch student', async () => {  const res = await api('GET', `/api/v1/analytics/batches/${stu.BatchId}/students`, { cookie: faculty });  assert.equal(res.status, 200);  const row = res.body.find((r) => r.studentId === stu.UserId);  assert.ok(row && row.submissionCount > 0 && typeof row.avgScorePct === 'number');  assert.equal((await api('GET', `/api/v1/analytics/batches/${stu.BatchId}/students`, { cookie: student })).status, 403);});
 test('faculty analytics: students 403, unknown batch 404, unassigned faculty 404, only assigned subjects', async () => {
   assert.equal((await api('GET', `/api/v1/analytics/batches/${stu.BatchId}/topics`, { cookie: student })).status, 403);
   assert.equal((await api('GET', '/api/v1/analytics/batches/99999999/topics', { cookie: faculty })).status, 404);
@@ -147,4 +140,24 @@ test('faculty alerts: flags the batch student with rule and detail; admin sees t
   assert.ok(!res.body.some((r) => r.rule === 'LOW_SCORE' && r.studentId === stu.UserId), '52.5% is not weak');
   assert.deepEqual((await api('GET', path, { cookie: admin })).body, res.body);
   assert.equal((await api('GET', path, { cookie: student })).status, 403);
+});
+
+test('faculty alerts ignore scores from subjects the faculty does not teach that batch', async () => {
+  const path = `/api/v1/analytics/batches/${stu.BatchId}/alerts`;
+  const other = await createActivityFixture({ subject: 'DBMS/SQL' });
+  await addSubmission(other.activityId, 0);
+  const low = async (cookie) => (await api('GET', path, { cookie })).body
+    .some((r) => r.studentId === stu.UserId && r.rule === 'LOW_SCORE');
+  const link = `WHERE BatchId = @b AND SubjectId = @s`;
+  const p = { b: stu.BatchId, s: other.subjectId };
+  const { AssignedBy } = await queryOne(`SELECT AssignedBy FROM dbo.FacultyAssignments ${link}`, p);
+  assert.equal(await low(faculty), true);
+  await query(`DELETE FROM dbo.FacultyAssignments ${link}`, p);
+  try {
+    assert.equal(await low(faculty), false);
+    assert.equal(await low(admin), true);
+  } finally {
+    await query(`INSERT dbo.FacultyAssignments (BatchId, SubjectId, FacultyId, AssignedBy) VALUES (@b, @s, @f, @by)`,
+      { ...p, f: fac.UserId, by: AssignedBy });
+  }
 });

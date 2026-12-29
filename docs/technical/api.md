@@ -275,7 +275,7 @@ Mounted under `requireAuth` + `requireRole('Student','Faculty')` + `executeLimit
 Mounted under `requireAuth` + `aiSessionLimit`.
 
 ### POST /api/v1/ai/sessions
-- Roles: Student only.
+- Roles: Student; Faculty to preview a lesson of a subject they teach (drafts included, no telemetry).
 - Body: `lessonId` int >= 1, optional. If given, the lesson must be Published and allocated to the student's batch.
 - Response 201: `{ "sessionId", "wsPath", "expiresAt", "available", "context" }`. `wsPath` is `<WS_PATH>?session=<sessionId>`. `available` is `Boolean(config.ai.apiKey)`. `context` is `{ lessonId, lessonTitle }` or `null`.
 - Errors: 404 `Lesson not found`. 429 `Too many pending AI sessions, try again shortly` (max 5 pending per user, 1000 total).

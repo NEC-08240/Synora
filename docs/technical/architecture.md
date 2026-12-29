@@ -47,7 +47,7 @@ Student opens an activity, optionally posts `TabSwitch` events, then submits (`a
 
 ## 6. Websocket flow (AI tutor)
 
-1. Student (role `Student` only) calls `POST /api/v1/ai/sessions` with optional `lessonId`. The server checks the lesson is published and visible to the student's batch, stores a single-use session in memory (5 minute TTL, max 5 pending per user). The relay later writes one content-free `AIQuery` row per forwarded user turn.
+1. Student, or Faculty previewing calls `POST /api/v1/ai/sessions` with optional `lessonId`. The server checks the lesson is published and visible to the student's batch, stores a single-use session in memory (5 minute TTL, max 5 pending per user). The relay later writes one content-free `AIQuery` row per forwarded user turn.
 2. Response returns `wsPath` = `/api/v1/ai/ws?session=<uuid>`.
 3. Browser opens the WebSocket on the same host. `relay.js` `upgrade` handler:
    - rejects paths other than `/api/v1/ai/ws` and foreign `Origin` values (403);

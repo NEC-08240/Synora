@@ -145,7 +145,7 @@ export function bridge(client, session, { upstreamUrl = GEMINI_WS, apiKey = conf
     upstream.send(JSON.stringify({ realtimeInput: { audio: { data: data.toString('base64'), mimeType: INPUT_AUDIO_MIME } } }));
     if (!voiceTurnOpen) {
       voiceTurnOpen = true;
-      recordAiQuery(session.userId, session.lessonId);
+      if (!session.preview) recordAiQuery(session.userId, session.lessonId);
     }
   }
 
@@ -197,7 +197,7 @@ export function bridge(client, session, { upstreamUrl = GEMINI_WS, apiKey = conf
       clientContent: { turns: [{ role: 'user', parts }], turnComplete: true },
     }));
     // One AIQuery per tutor turn; only the fact is recorded, never the content (locked decision).
-    recordAiQuery(session.userId, session.lessonId);
+    if (!session.preview) recordAiQuery(session.userId, session.lessonId);
   });
 
   client.on('close', () => {
@@ -221,7 +221,7 @@ export function attachAiRelay(server, options) {
       const origin = req.headers.origin;
       if (origin && !config.corsOrigins.includes(origin)) return reject(socket, 403);
       const user = await userFromToken(parseCookie(req.headers.cookie));
-      if (!user || user.RoleName !== 'Student') return reject(socket, 401);
+      if (!user || !['Student', 'Faculty'].includes(user.RoleName)) return reject(socket, 401);
       // The client may have dropped during the await; its 'close' already fired, so a slot reserved now would never be released.
       if (socket.destroyed) return;
       // Check + reserve with no await in between, so concurrent upgrades cannot all pass the check.

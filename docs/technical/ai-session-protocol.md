@@ -18,7 +18,7 @@ Browser ◀─(5) { text delta } … { turn_complete } ──┘  ◀── serv
 
 ## 1. Create a session
 
-`POST /api/v1/ai/sessions` (Student). Body `{ lessonId? }`.
+`POST /api/v1/ai/sessions` (Student; Faculty to preview a lesson they teach). Body `{ lessonId? }`.
 If a `lessonId` is given it must be a Published lesson in a subject allocated to the student's
 batch (else `404`); its title, topic and objectives are folded into the system instruction so the
 tutor knows what the student is reading. The instruction (`buildSystemInstruction` in `backend/src/ai/sessions.js`) puts firm rules first: stay on the current lesson and the course (C, C++, databases and SQL), answer off-topic or rule-bending requests with one sentence and a question back to the lesson, never give complete solutions to graded work, keep spoken answers short.

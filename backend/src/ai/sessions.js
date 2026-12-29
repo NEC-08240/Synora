@@ -11,7 +11,7 @@ import { notFound, tooManyRequests } from '../http.js';
 import { requireRole } from '../auth/middleware.js';
 import { validate } from '../validate.js';
 
-const sessions = new Map(); // sessionId -> { userId, lessonId, systemInstruction, expiresAt }
+const sessions = new Map(); // sessionId -> { userId, lessonId, preview, systemInstruction, expiresAt }
 
 export const WS_PATH = '/api/v1/ai/ws';
 
@@ -39,7 +39,9 @@ function buildSystemInstruction(user, lesson) {
     lines.push(`Current lesson: "${lesson.Title}", in the topic "${lesson.TopicTitle}" of the course ${lesson.SubjectTitle}.`);
     if (lesson.Objectives) lines.push(`Lesson objectives: ${lesson.Objectives}`);
   }
-  lines.push(`The student's name is ${user.Name}.`);
+  lines.push(user.RoleName === 'Faculty'
+    ? `You are talking to ${user.Name}, a teacher previewing what students get. Follow the same rules.`
+    : `The student's name is ${user.Name}.`);
   return lines.join('\n');
 }
 
@@ -60,20 +62,24 @@ export async function recordAiQuery(userId, lessonId, write = insertAiQuery) {
 
 export const aiRouter = Router();
 
-aiRouter.post('/sessions', requireRole('Student'), async (req, res, next) => {
+aiRouter.post('/sessions', requireRole('Student', 'Faculty'), async (req, res, next) => {
   try {
     const body = validate(req.body, { lessonId: { type: 'int', min: 1 } });
     let lesson = null;
     if (body.lessonId !== undefined) {
-      // Same visibility rule as GET /lessons/:id — published and allocated to the student's batch.
+      // Same visibility rule as GET /lessons/:id: students get published lessons of their batch,
+      // faculty preview any lesson (drafts too) of a subject they teach.
+      const faculty = req.user.RoleName === 'Faculty';
       lesson = await queryOne(
         `SELECT l.LessonId, l.Title, l.Objectives, t.Title AS TopicTitle, s.Title AS SubjectTitle
            FROM dbo.Lessons l
            JOIN dbo.Topics t ON t.TopicId = l.TopicId
            JOIN dbo.Subjects s ON s.SubjectId = t.SubjectId
-           JOIN dbo.FacultyAssignments fa ON fa.SubjectId = s.SubjectId AND fa.BatchId = @batchId
-          WHERE l.LessonId = @lessonId AND l.Status = N'Published' AND t.Status = N'Published'`,
-        { lessonId: body.lessonId, batchId: req.user.BatchId ?? -1 },
+          WHERE l.LessonId = @lessonId
+            AND EXISTS (SELECT 1 FROM dbo.FacultyAssignments fa WHERE fa.SubjectId = s.SubjectId
+                         AND ${faculty ? 'fa.FacultyId = @who' : 'fa.BatchId = @who'})
+            ${faculty ? '' : "AND l.Status = N'Published' AND t.Status = N'Published'"}`,
+        { lessonId: body.lessonId, who: faculty ? req.user.UserId : req.user.BatchId ?? -1 },
       );
       if (!lesson) return next(notFound('Lesson not found'));
     }
@@ -87,7 +93,7 @@ aiRouter.post('/sessions', requireRole('Student'), async (req, res, next) => {
 
     const sessionId = randomUUID();
     const expiresAt = Date.now() + config.ai.sessionTtlSeconds * 1000;
-    sessions.set(sessionId, { userId: req.user.UserId, lessonId: body.lessonId, systemInstruction: buildSystemInstruction(req.user, lesson), expiresAt });
+    sessions.set(sessionId, { userId: req.user.UserId, lessonId: body.lessonId, preview: req.user.RoleName === 'Faculty', systemInstruction: buildSystemInstruction(req.user, lesson), expiresAt });
 
     res.status(201).json({
       sessionId,

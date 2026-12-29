@@ -46,6 +46,7 @@ export default function App() {
         <Route path="/manage/activities/:activityId/submissions" element={<RequireRole roles={['Faculty', 'Administrator']}><ActivitySubmissions /></RequireRole>} />
         <Route path="/manage/submissions/:submissionId" element={<RequireRole roles={['Faculty', 'Administrator']}><GradeSubmission /></RequireRole>} />
         <Route path="/manage/subjects/:subjectId" element={<RequireRole roles={['Faculty', 'Administrator']}><SubjectTopics /></RequireRole>} />
+        <Route path="/manage/lessons/:lessonId/preview" element={<RequireRole roles={['Faculty', 'Administrator']}><Workspace /></RequireRole>} />
         <Route path="/manage/topics/:topicId/lessons" element={<RequireRole roles={['Faculty', 'Administrator']}><TopicLessons /></RequireRole>} />
         <Route path="/manage/topics/:topicId/activities" element={<RequireRole roles={['Faculty', 'Administrator']}><TopicActivities /></RequireRole>} />
         <Route path="/manage/topics/:topicId/activities/new" element={<RequireRole roles={['Faculty', 'Administrator']}><ActivityEditor /></RequireRole>} />

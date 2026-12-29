@@ -5,6 +5,7 @@ import { ArrowRight, ChevronRight } from 'lucide-react';
 import Shell from '../components/Shell.jsx';
 import PracticePanel from '../components/PracticePanel.jsx';
 import TutorPanel from '../components/TutorPanel.jsx';
+import { useAuth } from '../auth.jsx';
 import { renderLessonMarkdown, youtubeFrame, youtubeId } from '../lessonMarkdown.js';
 
 const TABS = ['Theory', 'Objectives', 'Resources'];
@@ -14,6 +15,7 @@ const PANES = ['Lesson', 'Practice', 'Tutor'];
 const paneClass = (active, name) => `${active === name ? 'flex' : 'hidden'} min-h-0 flex-1 flex-col lg:flex lg:flex-none`;
 
 /** SCR-03 Interactive Learning Workspace: content | practice | AI tutor. */
+/** Staff open the same page at /manage/lessons/:id/preview: faculty get all three panes, the admin the lesson only. */
 export default function Workspace() {
   const { lessonId } = useParams();
   // Keyed by lesson so switching lessons remounts all state (lesson, tab, editor) instead of carrying it over.
@@ -21,18 +23,27 @@ export default function Workspace() {
 }
 
 /** Trail: Courses / subject / lesson n of m as segments (teal done, marigold here), then the next step. */
-function LessonNav({ lesson }) {
+function LessonNav({ lesson, preview }) {
   const [lessons, setLessons] = useState(undefined); // undefined = loading, null = failed
   useEffect(() => {
+    if (preview) return undefined;
     let ignore = false;
     api('GET', `/topics/${lesson.topicId}/lessons`)
       .then((d) => { if (!ignore) setLessons(d.lessons); })
       .catch(() => { if (!ignore) setLessons(null); }); // optional shortcut: the hub still works
     return () => { ignore = true; };
-  }, [lesson.topicId, lesson.lessonId]);
+  }, [preview, lesson.topicId, lesson.lessonId]);
   const i = lessons ? lessons.findIndex((l) => l.lessonId === lesson.lessonId) : -1;
   const next = lessons === undefined ? undefined : (i >= 0 ? lessons[i + 1] : undefined) ?? null;
   const link = 'inline-flex items-center gap-1 rounded-md px-2 py-1 font-medium text-primary hover:bg-primary-soft';
+  if (preview) {
+    return (
+      <nav aria-label="Lesson navigation" className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-border px-4 py-2.5 text-sm">
+        <Link to={`/manage/topics/${lesson.topicId}/lessons`} className={link}>Back to lessons</Link>
+        <span className="text-muted-foreground">Preview of the student view</span>
+      </nav>
+    );
+  }
   return (
     <nav aria-label="Lesson navigation" className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-border px-4 py-2.5 text-sm">
       <ol className="flex min-w-0 items-center gap-1.5 text-muted-foreground">
@@ -61,8 +72,12 @@ function WorkspaceLesson({ lessonId }) {
   const [error, setError] = useState('');
   const [tab, setTab] = useState('Theory');
   // The hub's "Talk to Synora" opens a lesson with the tutor pane up and focused.
-  const openTutor = useLocation().state?.tutor === true;
+  const location = useLocation();
+  const openTutor = location.state?.tutor === true;
   const [pane, setPane] = useState(openTutor ? 'Tutor' : 'Lesson');
+  const preview = location.pathname.startsWith('/manage/');
+  const { user } = useAuth();
+  const panes = user?.role === 'Administrator' ? ['Lesson'] : PANES;
 
   useEffect(() => {
     let ignore = false;
@@ -79,7 +94,7 @@ function WorkspaceLesson({ lessonId }) {
     return (
       <Shell title="Workspace">
         <p role="alert" className="alert">{error}</p>
-        <Link to="/learn" className="mt-4 inline-block text-primary">Back to the hub</Link>
+        <Link to={preview ? '/manage' : '/learn'} className="mt-4 inline-block text-primary">{preview ? 'Back to manage' : 'Back to the hub'}</Link>
       </Shell>
     );
   }
@@ -87,11 +102,11 @@ function WorkspaceLesson({ lessonId }) {
 
   return (
     <Shell title={lesson.title} full>
-      <div className="flex h-full min-h-0 flex-col lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_minmax(0,0.8fr)] lg:gap-3 lg:p-3">
+      <div className={`flex h-full min-h-0 flex-col lg:grid ${panes.length > 1 ? 'lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_minmax(0,0.8fr)]' : 'lg:grid-cols-1'} lg:gap-3 lg:p-3`}>
         {/* One h1 that stays in the outline whichever pane or tab is showing (the visible title below repeats it). */}
         <h1 className="sr-only">{lesson.title}</h1>
         <section id="pane-Lesson" role="tabpanel" aria-labelledby="pane-tab-Lesson" className={`${paneClass(pane, 'Lesson')} bg-card lg:overflow-hidden lg:rounded-[var(--radius-card)] lg:border lg:border-border lg:shadow-[var(--shadow-card)]`} aria-label="Lesson content">
-          <LessonNav lesson={lesson} />
+          <LessonNav lesson={lesson} preview={preview} />
           <div role="tablist" aria-label="Lesson sections" className="mx-4 mt-3 inline-flex w-fit gap-1 rounded-lg bg-muted p-[3px]">
             {TABS.map((t) => (
               <button
@@ -133,15 +148,17 @@ function WorkspaceLesson({ lessonId }) {
             )}
           </div>
         </section>
-        <div id="pane-Practice" role="tabpanel" aria-labelledby="pane-tab-Practice" className={`${paneClass(pane, 'Practice')} bg-card lg:overflow-hidden lg:rounded-[var(--radius-card)] lg:border lg:border-border lg:shadow-[var(--shadow-card)]`}>
-          <PracticePanel lesson={lesson} onContext={(text) => { editorRef.current = text; }} />
-        </div>
-        <div id="pane-Tutor" role="tabpanel" aria-labelledby="pane-tab-Tutor" className={`${paneClass(pane, 'Tutor')} bg-card lg:overflow-hidden lg:rounded-[var(--radius-card)] lg:border lg:border-border lg:shadow-[var(--shadow-card)]`}>
-          <TutorPanel key={lessonId} lessonId={Number(lessonId)} lessonTitle={lesson.title} focusOnMount={openTutor} contextRef={editorRef} />
-        </div>
+        {panes.length > 1 && <>
+          <div id="pane-Practice" role="tabpanel" aria-labelledby="pane-tab-Practice" className={`${paneClass(pane, 'Practice')} bg-card lg:overflow-hidden lg:rounded-[var(--radius-card)] lg:border lg:border-border lg:shadow-[var(--shadow-card)]`}>
+            <PracticePanel lesson={lesson} onContext={(text) => { editorRef.current = text; }} />
+          </div>
+          <div id="pane-Tutor" role="tabpanel" aria-labelledby="pane-tab-Tutor" className={`${paneClass(pane, 'Tutor')} bg-card lg:overflow-hidden lg:rounded-[var(--radius-card)] lg:border lg:border-border lg:shadow-[var(--shadow-card)]`}>
+            <TutorPanel key={lessonId} lessonId={Number(lessonId)} lessonTitle={lesson.title} focusOnMount={openTutor} contextRef={editorRef} />
+          </div>
+        </>}
         {/* Below lg the three panes become full-height tabs (bottom bar, after the panes in DOM and on screen); at lg and up they sit side by side. */}
-        <div role="tablist" aria-label="Lesson panes" className="flex border-t border-border bg-card lg:hidden">
-          {PANES.map((p) => (
+        <div role="tablist" aria-label="Lesson panes" className={`${panes.length > 1 ? 'flex' : 'hidden'} border-t border-border bg-card lg:hidden`}>
+          {panes.map((p) => (
             <button
               key={p}
               role="tab"
