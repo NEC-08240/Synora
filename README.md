@@ -121,6 +121,8 @@ User guides (student, faculty, administrator) and the 10-minute defence demo scr
 
 ## Hosting on a laptop
 
+Setting up a new laptop: follow [docs/technical/laptop-setup.md](docs/technical/laptop-setup.md) (`scripts/setup-laptop.ps1` does the database, `.env`, demo data and runner). The manual steps:
+
 The app is served from one address by the backend, so no separate web server or cloud host is needed.
 
 1. Set up the database and `backend/.env` as above. Add `http://localhost:4000` and, for public access, the public address to `CORS_ORIGINS`; set `COOKIE_SECURE=true` and `TRUST_PROXY=1`.
