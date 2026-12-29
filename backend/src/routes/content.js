@@ -1,6 +1,6 @@
 import { Router } from 'express';
-import { query, queryOne } from '../db.js';
-import { badRequest, notFound } from '../http.js';
+import { isUniqueViolation, query, queryOne } from '../db.js';
+import { badRequest, conflict, notFound } from '../http.js';
 import { idParam, validate } from '../validate.js';
 import { requireRole } from '../auth/middleware.js';
 import { assertAssignedToSubject } from '../auth/access.js';
@@ -104,6 +104,41 @@ contentRouter.get('/subjects', async (req, res) => {
 });
 
 /* ---------------------------------- topics ---------------------------------- */
+
+const SUBJECT_FIELDS = { title: { type: 'string', max: 150 }, description: { type: 'string', max: 1000 } };
+const SUBJECT_OUTPUT = 'OUTPUT INSERTED.SubjectId AS subjectId, INSERTED.Title AS title, INSERTED.Description AS description, INSERTED.Status AS status';
+
+/** Runs a subject write; a duplicate title becomes 409. */
+async function writeSubject(sqlText, params) {
+  try {
+    return await queryOne(sqlText, params);
+  } catch (err) {
+    if (isUniqueViolation(err)) throw conflict('A subject with this title already exists');
+    throw err;
+  }
+}
+
+contentRouter.post('/subjects', requireRole(ROLE.ADMIN), async (req, res) => {
+  const body = validate(req.body, { ...SUBJECT_FIELDS, title: { ...SUBJECT_FIELDS.title, required: true } });
+  const subject = await writeSubject(
+    `INSERT INTO dbo.Subjects (Title, Description, Status) ${SUBJECT_OUTPUT} VALUES (@title, @description, N'Active')`,
+    { title: body.title, description: body.description ?? null },
+  );
+  res.status(201).json({ subject });
+});
+
+contentRouter.patch('/subjects/:id', requireRole(ROLE.ADMIN), async (req, res) => {
+  const subjectId = idParam(req.params.id, 'subject id');
+  const body = validate(req.body, SUBJECT_FIELDS);
+  if (!body.title && !body.description) throw badRequest('Nothing to update');
+  const subject = await writeSubject(
+    `UPDATE dbo.Subjects SET Title = COALESCE(@title, Title), Description = COALESCE(@description, Description)
+     ${SUBJECT_OUTPUT} WHERE SubjectId = @subjectId`,
+    { subjectId, title: body.title ?? null, description: body.description ?? null },
+  );
+  if (!subject) throw notFound('Subject not found');
+  res.json({ subject });
+});
 
 contentRouter.get('/subjects/:id/topics', async (req, res) => {
   const subjectId = idParam(req.params.id, 'subject id');
