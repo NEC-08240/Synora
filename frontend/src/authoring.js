@@ -39,7 +39,6 @@ export function validateActivity(f) {
   else if (f.instructions.length > MAX_TEXT) e.instructions = `Instructions must be at most ${MAX_TEXT} characters.`;
   if (!ACTIVITY_TYPES.includes(f.activityType)) e.activityType = 'Choose a type.';
   if (isGradedType(f.activityType) && f.activityType !== 'Quiz' && !isPositive(f.maxScore)) e.maxScore = 'Enter a maximum score greater than 0.';
-  if (!blank(f.timeLimitMs) && !(Number.isInteger(Number(f.timeLimitMs)) && Number(f.timeLimitMs) >= 1 && Number(f.timeLimitMs) <= MAX_TIME_LIMIT_MS)) e.timeLimitMs = `Time limit must be a whole number from 1 to ${MAX_TIME_LIMIT_MS} ms.`;
   if (String(f.starterCode ?? '').length > MAX_TEXT) e.starterCode = `Starter code must be at most ${MAX_TEXT} characters.`;
   if (String(f.hints ?? '').length > MAX_TEXT) e.hints = `Hints must be at most ${MAX_TEXT} characters.`;
   return e;
@@ -52,7 +51,6 @@ export function toActivityBody(f, { creating }) {
   if (creating) { body.activityType = f.activityType; body.isGraded = graded; }
   if (graded && f.activityType !== 'Quiz') body.maxScore = Number(f.maxScore);
   if (creating && f.activityType === 'Quiz') body.maxScore = 1; // placeholder; the server replaces it with the sum of question points on save
-  body.timeLimitMs = blank(f.timeLimitMs) ? (creating ? undefined : null) : Number(f.timeLimitMs);
   if (creating) { if (blank(body.starterCode)) delete body.starterCode; if (blank(body.hints)) delete body.hints; }
   else { if (blank(body.starterCode)) body.starterCode = null; if (blank(body.hints)) body.hints = null; }
   return body;

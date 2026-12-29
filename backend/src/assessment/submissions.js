@@ -205,7 +205,8 @@ submissionsRouter.get('/submissions/:id', async (req, res) => {
   await assertCanReadSubmission(req.user, row);
   if (req.user.RoleName === 'Student') return res.json(studentRow(row));
   const names = await queryOne(
-    `SELECT u.Name AS StudentName, a.Title AS ActivityTitle, a.ActivityType, a.MaxScore
+    `SELECT u.Name AS StudentName, a.Title AS ActivityTitle, a.ActivityType, a.MaxScore,
+            (SELECT COUNT(*) FROM dbo.LearningActivity WHERE StudentId = @s AND ActivityId = @a AND EventType = N'TabSwitch') AS TabSwitches
        FROM dbo.Users u CROSS JOIN dbo.Activities a WHERE u.UserId = @s AND a.ActivityId = @a`,
     { s: row.StudentId, a: row.ActivityId },
   );

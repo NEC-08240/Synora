@@ -139,7 +139,7 @@ export function TopicActivities() {
                       {faculty && canPublish(a) && <Button variant="outline" size="sm" disabled={busy === a.activityId} aria-label={`Publish ${a.title}`} onClick={() => change(a, 'Published')}>Publish</Button>}
                   {faculty && a.status === 'Published' && <Button variant="outline" size="sm" disabled={busy === a.activityId} aria-label={`Move ${a.title} back to draft`} onClick={() => window.confirm(`Move "${a.title}" back to draft? Students will no longer see it until you publish it again. This only works if nobody has started it.`) && change(a, 'Draft')}>Back to draft</Button>}
                       {faculty && canArchive(a) && <Button variant="outline" size="sm" disabled={busy === a.activityId} aria-label={`Archive ${a.title}`} onClick={() => window.confirm(`Archive "${a.title}"? Students can no longer attempt it; their past attempts and grades stay visible.`) && change(a, 'Archived')}>Archive</Button>}
-                      {a.status === 'Published' && a.activityType !== 'Practice' && <Button asChild variant="outline" size="sm"><Link to={`/manage/activities/${a.activityId}/submissions`} aria-label={`Submissions for ${a.title}`}>Submissions</Link></Button>}
+                      {a.status !== 'Draft' && a.activityType !== 'Practice' && <Button asChild variant="outline" size="sm"><Link to={`/manage/activities/${a.activityId}/submissions`} aria-label={`Submissions for ${a.title}`}>Submissions</Link></Button>}
                     </div>
                   </TableCell>
                 </TableRow>
@@ -153,8 +153,8 @@ export function TopicActivities() {
   );
 }
 
-const BLANK = { title: '', instructions: '', activityType: 'Quiz', maxScore: '', timeLimitMs: '', starterCode: '', hints: '' };
-const toForm = (a) => ({ title: a.title, instructions: a.instructions, activityType: a.activityType, maxScore: a.maxScore ?? '', timeLimitMs: a.timeLimitMs ?? '', starterCode: a.starterCode ?? '', hints: a.hints ?? '' });
+const BLANK = { title: '', instructions: '', activityType: 'Quiz', maxScore: '', starterCode: '', hints: '' };
+const toForm = (a) => ({ title: a.title, instructions: a.instructions, activityType: a.activityType, maxScore: a.maxScore ?? '', starterCode: a.starterCode ?? '', hints: a.hints ?? '' });
 
 function Field({ id, name, errors, children }) {
   return <div className="grid gap-1.5"><Label htmlFor={id}>{name}</Label>{children}<FieldError id={`${id}-err`}>{errors[id.replace('f-', '')]}</FieldError></div>;
@@ -196,7 +196,6 @@ function DetailsForm({ activity, topicId, onSaved }) {
               <SelectContent>{ACTIVITY_TYPES.map((t) => <SelectItem key={t} value={t}>{t}</SelectItem>)}</SelectContent>
             </Select>
           </Field>
-          <Field id="f-timeLimitMs" name="Time limit (ms, optional)" errors={errors}><Input className="bg-card" inputMode="numeric" {...bind('timeLimitMs')} /></Field>
           {showScore && <Field id="f-maxScore" name="Max score" errors={errors}><Input className="bg-card" type="number" min="0" step="any" {...bind('maxScore')} /></Field>}
         </div>
         {form.activityType === 'Quiz' && <p className="text-sm text-muted-foreground">Quiz max score is the sum of the question points.</p>}

@@ -70,7 +70,7 @@ export function GradingQueue() {
 /** Submissions of one activity with a status filter. */
 export function ActivitySubmissions() {
   const { activityId } = useParams();
-  const [filter, setFilter] = useState('pending');
+  const [filter, setFilter] = useState('all');
   const { data, error, reload } = useLoad(() => loadSubmissions(activityId, filter), `${activityId}/${filter}`);
   const filterControl = (
     <div className="flex items-center gap-2">
@@ -146,6 +146,7 @@ function GradeForm({ row, onSaved }) {
           <div className="flex gap-1"><dt className="text-muted-foreground">Attempt</dt><dd className="tabular-nums">{row.attemptNo}</dd></div>
           <div><dt className="sr-only">Status</dt><dd><StatusBadge status={row.status} /></dd></div>
           <div className="flex gap-1"><dt className="text-muted-foreground">Submitted</dt><dd>{when(row.submittedAt)}</dd></div>
+          {row.tabSwitches > 0 && <div className="flex gap-1"><dt className="text-muted-foreground">Tab switches on this activity</dt><dd className="tabular-nums">{row.tabSwitches}</dd></div>}
         </dl>
         <pre tabIndex={0} aria-label="Submitted content" className="max-h-[32rem] min-h-48 overflow-auto whitespace-pre-wrap bg-code-bg p-4 font-mono text-[0.8125rem] leading-relaxed text-code-text">{content || 'No content submitted.'}</pre>
       </Panel>

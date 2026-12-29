@@ -248,13 +248,18 @@ contentRouter.patch('/lessons/:id', requireRole(ROLE.FACULTY), async (req, res) 
     orderIndex: { type: 'int', min: 1 },
     status: { type: 'enum', values: CONTENT_STATUSES },
   });
+  // Sending '' or null empties a field; leaving it out keeps the current value.
+  const cleared = (key) => Number(req.body[key] === '' || req.body[key] === null);
   await query(
-    `UPDATE dbo.Lessons SET Title = COALESCE(@title, Title), ContentBody = COALESCE(@contentBody, ContentBody),
-        Objectives = COALESCE(@objectives, Objectives), OrderIndex = COALESCE(@orderIndex, OrderIndex),
+    `UPDATE dbo.Lessons SET Title = COALESCE(@title, Title),
+        ContentBody = CASE WHEN @clearBody = 1 THEN NULL ELSE COALESCE(@contentBody, ContentBody) END,
+        Objectives = CASE WHEN @clearObjectives = 1 THEN NULL ELSE COALESCE(@objectives, Objectives) END, OrderIndex = COALESCE(@orderIndex, OrderIndex),
         Status = COALESCE(@status, Status) WHERE LessonId = @id`,
     {
       id: lessonId,
       title: body.title ?? null,
+      clearBody: cleared('contentBody'),
+      clearObjectives: cleared('objectives'),
       contentBody: body.contentBody ?? null,
       objectives: body.objectives ?? null,
       orderIndex: body.orderIndex ?? null,
