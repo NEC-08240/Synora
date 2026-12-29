@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { grade, resultsMatch } from '../src/assessment/graders/sql.js';
+import { uniqueNames } from '../src/practice/sql.js';
 import { HttpError } from '../src/http.js';
 
 const expected = (o) => JSON.stringify({ columns: ['id', 'name'], rows: [[1, 'a'], [2, null]], orderMatters: false, ...o });
@@ -62,4 +63,9 @@ test('sql: sandbox failures propagate; bad ExpectedResult is a 500; bad payload 
   await assert.rejects(grade(activity('not json'), { sql: 's' }, { runSql: run([]) }), { status: 500 });
   await assert.rejects(grade(activity(), {}, { runSql: run([]) }), { status: 400 });
   await assert.rejects(grade(activity(), { sql: 'x'.repeat(70000) }, { runSql: run([]) }), { status: 400 });
+});
+
+test('unnamed and repeated result columns each keep their own key', () => {
+  assert.deepEqual(uniqueNames(['', '', 'name', 'name']), ['(column 1)', '(column 2)', 'name', 'name (2)']);
+  assert.deepEqual(uniqueNames(['a (2)', 'a', 'a']), ['a (2)', 'a', 'a (3)']);
 });
