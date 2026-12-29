@@ -18,6 +18,15 @@ export const tidyStderr = (s) => scrubPaths(s).replace(/\.(c|cpp)\.\1\b/g, '.$1'
 
 export const isCodeRunnerAvailable = () => Boolean(config.practice.executorUrl);
 
+export async function isCodeRunnerReachable(executorUrl = config.practice.executorUrl) {
+  if (!executorUrl) return false;
+  try {
+    return (await fetch(`${executorUrl}/api/v2/runtimes`, { signal: AbortSignal.timeout(3000) })).ok;
+  } catch {
+    return false;
+  }
+}
+
 /** @returns {Promise<{stdout,stderr,exitCode,timedOut,compileError,durationMs}>} */
 export async function runCode({ language, source, stdin = '' }, { executorUrl = config.practice.executorUrl } = {}) {
   if (!executorUrl) throw serviceUnavailable('The code runner is not configured on this server');

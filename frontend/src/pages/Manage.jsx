@@ -172,6 +172,7 @@ export default function Manage() {
           <ul className="grid gap-2 text-sm font-medium text-primary">
             <li><Link to="/manage/grading" className="hover:underline">Grading queue</Link></li>
             <li><Link to="/manage/analytics" className="hover:underline">Batch analytics</Link></li>
+            {isAdmin && <li><Link to="/manage/platform" className="hover:underline">Platform usage and health</Link></li>}
             {isAdmin && <li><Link to="/manage/users" className="hover:underline">Users</Link></li>}
             {isAdmin && <li><Link to="/manage/batches" className="hover:underline">Batches</Link></li>}
           </ul>
