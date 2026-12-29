@@ -22,18 +22,18 @@ test('Draft publishes, Practice included; archived has no actions; Draft and Pub
 });
 
 test('validateActivity flags missing fields and bad numbers', () => {
-  const e = validateActivity({ title: ' ', instructions: '', activityType: 'Coding', maxScore: '0', timeLimitMs: '1.5' });
-  assert.deepEqual(Object.keys(e).sort(), ['instructions', 'maxScore', 'timeLimitMs', 'title']);
-  assert.deepEqual(validateActivity({ title: 'T', instructions: 'i', activityType: 'Practice', maxScore: '', timeLimitMs: '' }), {});
+  const e = validateActivity({ title: ' ', instructions: '', activityType: 'Coding', maxScore: '0' });
+  assert.deepEqual(Object.keys(e).sort(), ['instructions', 'maxScore', 'title']);
+  assert.deepEqual(validateActivity({ title: 'T', instructions: 'i', activityType: 'Practice', maxScore: '' }), {});
   assert.deepEqual(validateActivity({ title: 'T', instructions: 'i', activityType: 'Quiz', maxScore: '' }), {}); // quiz score is derived
 });
 
 test('toActivityBody: create sends type and isGraded; edit omits them and nulls cleared optionals', () => {
-  const f = { title: ' T ', instructions: 'i', activityType: 'Assignment', maxScore: '10', timeLimitMs: '', starterCode: '', hints: '' };
-  assert.deepEqual(toActivityBody(f, { creating: true }), { title: 'T', instructions: 'i', activityType: 'Assignment', isGraded: true, maxScore: 10, timeLimitMs: undefined });
+  const f = { title: ' T ', instructions: 'i', activityType: 'Assignment', maxScore: '10', starterCode: '', hints: '' };
+  assert.deepEqual(toActivityBody(f, { creating: true }), { title: 'T', instructions: 'i', activityType: 'Assignment', isGraded: true, maxScore: 10 });
   const edit = toActivityBody(f, { creating: false });
   assert.equal(edit.activityType, undefined);
-  assert.deepEqual([edit.starterCode, edit.hints, edit.timeLimitMs], [null, null, null]);
+  assert.deepEqual([edit.starterCode, edit.hints], [null, null]);
   assert.equal(toActivityBody({ ...f, activityType: 'Practice' }, { creating: true }).isGraded, false);
 });
 

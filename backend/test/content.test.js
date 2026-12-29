@@ -117,6 +117,22 @@ test('faculty authors a draft topic and lesson that students cannot see until pu
   assert.equal(dupOrder.status, 409);
 });
 
+test('an empty value clears lesson content and objectives; an omitted one is kept', async () => {
+  const { LessonId, ContentBody, Objectives } = await queryOne(
+    `SELECT TOP 1 LessonId, ContentBody, Objectives FROM dbo.Lessons WHERE ContentBody IS NOT NULL ORDER BY LessonId`,
+  );
+  const patch = (body) => api('PATCH', `/api/v1/lessons/${LessonId}`, { cookie: faculty, body });
+  const read = () => queryOne(`SELECT ContentBody, Objectives FROM dbo.Lessons WHERE LessonId = @id`, { id: LessonId });
+  try {
+    assert.equal((await patch({ objectives: 'Kept' })).status, 200);
+    assert.equal((await read()).ContentBody, ContentBody);
+    assert.equal((await patch({ contentBody: '', objectives: null })).status, 200);
+    assert.deepEqual(await read(), { ContentBody: null, Objectives: null });
+  } finally {
+    await patch({ contentBody: ContentBody, objectives: Objectives });
+  }
+});
+
 test('authoring authorisation: students are refused, faculty need an allocation', async () => {
   assert.equal(
     (await api('POST', '/api/v1/subjects/1/topics', { cookie: student, body: { title: 'x', orderIndex: 99 } })).status,

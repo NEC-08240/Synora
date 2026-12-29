@@ -102,6 +102,7 @@ export const submissionFaculty = (s) => ({
   ...submissionBase(s),
   studentId: s.StudentId,
   gradedBy: s.GradedBy ?? null,
+  ...(s.TabSwitches === undefined ? {} : { tabSwitches: s.TabSwitches }),
   // present when the query joined the user and activity
   ...(s.StudentName === undefined ? {} : {
     studentName: s.StudentName,
