@@ -104,13 +104,13 @@ Mounted under `requireAuth` with `/api/v1`. Per-route role rules are below. Scop
 - Response 200: `{ "topics": [ {...} ] }`, each with `lessonCount`, ordered by OrderIndex.
 
 ### POST /api/v1/subjects/:id/topics
-- Roles: Fac, Admin. Authoring scope check (`assertCanAuthorSubject`).
+- Roles: Fac (admin does not author). Authoring scope check (`assertCanAuthorSubject`).
 - Body: `title` string required max 150. `orderIndex` int required >= 1. `status` enum from `CONTENT_STATUSES`, optional (default `Draft`).
 - Response 201: `{ "topic": {...} }`.
 - Errors: 400 `Validation failed`.
 
 ### PATCH /api/v1/topics/:id
-- Roles: Fac, Admin. Authoring scope check.
+- Roles: Fac (admin does not author). Authoring scope check.
 - Body (all optional): `title` string max 150. `orderIndex` int >= 1. `status` enum `CONTENT_STATUSES`.
 - Response 200: `{ "topic": {...} }`.
 - Errors: 400 `Validation failed`. 404 if topic not found (via `loadTopic`).
@@ -131,20 +131,25 @@ Mounted under `requireAuth` with `/api/v1`. Per-route role rules are below. Scop
 - Response 201: `{ "recorded": true }`. Response 204 (no body) for a duplicate within 60 s.
 
 ### POST /api/v1/topics/:id/lessons
-- Roles: Fac, Admin. Authoring scope check.
+- Roles: Fac (admin does not author). Authoring scope check.
 - Body: `title` string required max 150. `contentBody` string max 200000. `objectives` string max 4000. `orderIndex` int required >= 1. `status` enum `CONTENT_STATUSES`, optional (default `Draft`).
 - Response 201: `{ "lesson": {...} }` with `resources: []`.
 
 ### PATCH /api/v1/lessons/:id
-- Roles: Fac, Admin. Authoring scope check.
+- Roles: Fac (admin does not author). Authoring scope check.
 - Body (all optional): `orderIndex` int >= 1, `status` enum `CONTENT_STATUSES`. Other fields (title, contentBody, objectives) UNVERIFIED: the field list between `loadLesson` and the `UPDATE` statement was not read.
 - Response 200: `{ "lesson": { ...lessonDto, contentBody, resources } }`.
 
 ### POST /api/v1/lessons/:id/resources
-- Roles: Fac, Admin. Authoring scope check.
+- Roles: Fac (admin does not author). Authoring scope check.
 - Body: `resourceType` enum `Image|Video|Link` required. `title` string required max 150. `url` string required max 500, must match `^https?://`. `orderIndex` int required >= 1.
 - Response 201: `{ "resource": {...} }`.
 - Errors: 400 `Validation failed` (`url` must start with http:// or https://).
+
+### PATCH, DELETE /api/v1/lessons/:id/resources/:resourceId
+- Roles and scope as for POST. A resource that is not on that lesson returns 404 `Resource not found`.
+- PATCH body (all optional): `resourceType`, `title`, `url`, same rules as POST. Response 200 `{ "resource": {...} }`.
+- DELETE response 204. The row is removed; this is not reversible.
 
 ## Assessment (`backend/src/assessment/`)
 
@@ -172,8 +177,8 @@ Mounted under `requireAuth` with `/api/v1`. Per-route role rules are below. Scop
 
 ### POST /api/v1/activities/:id/status
 - Roles: Fac assigned to subject.
-- Body: `status` enum `Published|Archived`, required.
-- Transitions: Draft to Published or Archived. Published to Archived. Any other change: 409 `Cannot change status from X to Y`.
+- Body: `status` enum `Draft|Published|Archived`, required.
+- Transitions: Draft to Published or Archived. Published to Draft (only while it has no submissions or saved drafts, else 409) or Archived. Any other change: 409 `Cannot change status from X to Y`.
 - Publish checks: Quiz needs questions with points summing to MaxScore. Coding needs test cases and a C/C++ subject. SQL needs a SQL spec and sandbox. Failures return 400 `Cannot publish: ...`. A missing SQL sandbox returns 503 `SQL sandbox unavailable; cannot validate the setup script`.
 - Response 200: `{ "activity": {...} }`.
 
@@ -295,6 +300,10 @@ Mounted at `/api/v1` next to the assessment router. Rule semantics: [ADR 0006](.
 - Faculty see only topics of subjects they are assigned to in this batch; Administrator sees every subject allocated to the batch.
 - Response 200: `[ { "topicId", "topicTitle", "subjectId", "subjectTitle", "avgScorePct" (mean of students' progress, null if none), "submissionCount" (all attempts by the batch's students) } ]` for Published topics.
 - Errors: 404 `Batch not found` (unknown batch, batch with no allocation, or faculty not assigned in it).
+
+### GET /api/v1/analytics/batches/:id/students
+- Roles and access: same as `/analytics/batches/:id/topics`.
+- 200: `[{ studentId, name, avgScorePct | null, submissionCount }]` for active students of the batch, over the caller's published topics.
 
 ### GET /api/v1/analytics/batches/:id/alerts
 - Roles and access: same as `/analytics/batches/:id/topics` (assigned Faculty, Administrator; Students 403; 404 `Batch not found`).

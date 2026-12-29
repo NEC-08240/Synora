@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ChevronRight, Plus } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import Shell, { input } from '../components/Shell.jsx';
 import { ErrorState, ListState, Panel, RowsSkeleton, StaffHeader, StatusBadge, useLoad } from '../components/staff.jsx';
 import { Button } from '@/components/ui/button';
@@ -12,7 +12,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { useAuth } from '../auth.jsx';
 import {
   ACTIVITY_TYPES, canArchive, canPublish, createActivity, emptyOption, emptyQuestion, errorText, expectedResultText, fromQuestions,
-  isEditable, isGradedType, loadActivityForEdit, loadTopicActivities, loadTopics, questionPointsTotal, saveQuestions, saveSqlSpec,
+  createTopic, isEditable, isGradedType, nextOrder, renameTopic, setTopicStatus, loadActivityForEdit, loadTopicActivities, loadTopics, questionPointsTotal, saveQuestions, saveSqlSpec,
   saveTestCases, setStatus, toActivityBody, toQuestionsBody, toTestCasesBody, updateActivity, validateActivity, validateQuestions,
   validateSqlSpec, validateTestCases,
 } from '../authoring.js';
@@ -36,24 +36,60 @@ function Status({ status, error }) {
 export function SubjectTopics() {
   const { subjectId } = useParams();
   const { data, error, reload } = useLoad(() => loadTopics(subjectId), subjectId);
+  const faculty = useAuth().user?.role === 'Faculty';
+  const [msg, setMsg] = useState({ status: '', error: '' });
+  const run = async (action, done) => {
+    setMsg({ status: 'Saving', error: '' });
+    try {
+      await action();
+      setMsg({ status: done, error: '' });
+      reload();
+    } catch (e) {
+      setMsg({ status: '', error: errorText(e) });
+    }
+  };
+  const add = (e) => {
+    e.preventDefault();
+    const el = e.currentTarget;
+    const title = new FormData(el).get('title');
+    run(async () => { await createTopic(subjectId, { title, orderIndex: nextOrder(data) }); el.reset(); }, 'Topic added as a draft.');
+  };
+  const rename = (t) => {
+    const title = window.prompt('New title for this topic', t.title)?.trim().slice(0, 150);
+    if (title && title !== t.title) run(() => renameTopic(t.topicId, title), 'Topic renamed.');
+  };
   return (
     <Shell title="Topics">
-      <StaffHeader title="Topics" crumbs={CRUMBS}>Pick a topic to manage its activities.</StaffHeader>
+      <StaffHeader title="Topics" crumbs={CRUMBS}>Manage each topic's lessons and activities.</StaffHeader>
       <Panel id="h-topics" title={data ? `Topics (${data.length})` : 'Topics'}>
         <ListState data={data} error={error} onRetry={reload} loading="Loading topics" empty="This subject has no topics yet." />
         {data?.length > 0 && (
           <ul className="divide-y divide-border">
             {data.map((t) => (
-              <li key={t.topicId}>
-                <Link to={`/manage/topics/${t.topicId}/activities`} className="flex items-center justify-between gap-3 px-5 py-3 hover:bg-muted/50 focus-visible:bg-muted/50">
-                  <span className="font-medium">{t.title}</span>
-                  <span className="flex items-center gap-3"><StatusBadge status={t.status} /><span className="text-sm text-primary">Activities</span><ChevronRight aria-hidden="true" className="size-4 text-muted-foreground" /></span>
-                </Link>
+              <li key={t.topicId} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
+                <span className="font-medium">{t.title}</span>
+                <span className="flex flex-wrap items-center gap-3">
+                  <StatusBadge status={t.status} />
+                  {['lessons', 'activities'].map((kind) => (
+                    <Link key={kind} to={`/manage/topics/${t.topicId}/${kind}`} className="text-sm capitalize text-primary underline" aria-label={`${kind} of ${t.title}`}>{kind}</Link>
+                  ))}
+                  {faculty && <Button variant="outline" size="sm" aria-label={`Rename ${t.title}`} onClick={() => rename(t)}>Rename</Button>}
+                  {faculty && (t.status === 'Published'
+                    ? <Button variant="outline" size="sm" onClick={() => window.confirm(`Archive the topic "${t.title}"? Students will no longer see it.`) && run(() => setTopicStatus(t.topicId, 'Archived'), 'Topic archived.')}>Archive</Button>
+                    : <Button variant="outline" size="sm" onClick={() => run(() => setTopicStatus(t.topicId, 'Published'), 'Topic published.')}>Publish</Button>)}
+                </span>
               </li>
             ))}
           </ul>
         )}
+        {faculty && data && (
+          <form className="flex flex-wrap items-end gap-3 border-t border-border px-5 py-4" onSubmit={add}>
+            <label className="grow text-sm font-medium">New topic title<input className={`${input} mt-1`} name="title" required maxLength={150} /></label>
+            <Button type="submit">Add topic</Button>
+          </form>
+        )}
       </Panel>
+      <Status status={msg.status} error={msg.error} />
     </Shell>
   );
 }
@@ -101,8 +137,9 @@ export function TopicActivities() {
                     <div className="flex flex-wrap justify-end gap-2">
                       {faculty && a.status === 'Draft' && <Button asChild variant="outline" size="sm"><Link to={`/manage/activities/${a.activityId}/edit`} aria-label={`Edit ${a.title}`}>Edit</Link></Button>}
                       {faculty && canPublish(a) && <Button variant="outline" size="sm" disabled={busy === a.activityId} aria-label={`Publish ${a.title}`} onClick={() => change(a, 'Published')}>Publish</Button>}
-                      {faculty && canArchive(a) && <Button variant="outline" size="sm" disabled={busy === a.activityId} aria-label={`Archive ${a.title}`} onClick={() => change(a, 'Archived')}>Archive</Button>}
-                      {a.status === 'Published' && <Button asChild variant="outline" size="sm"><Link to={`/manage/activities/${a.activityId}/submissions`} aria-label={`Submissions for ${a.title}`}>Submissions</Link></Button>}
+                  {faculty && a.status === 'Published' && <Button variant="outline" size="sm" disabled={busy === a.activityId} aria-label={`Move ${a.title} back to draft`} onClick={() => window.confirm(`Move "${a.title}" back to draft? Students will no longer see it until you publish it again. This only works if nobody has started it.`) && change(a, 'Draft')}>Back to draft</Button>}
+                      {faculty && canArchive(a) && <Button variant="outline" size="sm" disabled={busy === a.activityId} aria-label={`Archive ${a.title}`} onClick={() => window.confirm(`Archive "${a.title}"? Students can no longer attempt it; their past attempts and grades stay visible.`) && change(a, 'Archived')}>Archive</Button>}
+                      {a.status === 'Published' && a.activityType !== 'Practice' && <Button asChild variant="outline" size="sm"><Link to={`/manage/activities/${a.activityId}/submissions`} aria-label={`Submissions for ${a.title}`}>Submissions</Link></Button>}
                     </div>
                   </TableCell>
                 </TableRow>
@@ -165,8 +202,7 @@ function DetailsForm({ activity, topicId, onSaved }) {
         {form.activityType === 'Quiz' && <p className="text-sm text-muted-foreground">Quiz max score is the sum of the question points.</p>}
         {form.activityType === 'Coding' || form.activityType === 'Practice'
           ? <Field id="f-starterCode" name="Starter code (optional)" errors={errors}><textarea className={mono} rows={6} {...bind('starterCode')} /></Field> : null}
-        <Field id="f-hints" name="Hints (optional)" errors={errors}><textarea className={input} rows={3} {...bind('hints')} /></Field>
-        <p className="text-sm text-muted-foreground">The API has no due date field, so none is stored.</p>
+        <Field id="f-hints" name="Hint shown to students (optional)" errors={errors}><textarea className={input} rows={3} {...bind('hints')} /></Field>
         {locked ? <Locked /> : <Button type="submit" className="w-fit">{creating ? 'Create draft' : 'Save details'}</Button>}
         <Status status={msg.status} error={msg.error} />
       </form>

@@ -7,7 +7,7 @@ export function createConnectionPool() {
   const pool = new sql.ConnectionPool({
     ...config.db,
     options: { encrypt: true, trustServerCertificate: config.db.trustServerCertificate },
-    pool: { max: 10, min: 0, idleTimeoutMillis: 30000 },
+    pool: { max: 30, min: 0, idleTimeoutMillis: 30000 },
   });
   // Without a listener an idle-connection error would crash the process; log the message only (it can carry connection details).
   pool.on('error', (err) => console.error('SQL pool error:', err?.message));
@@ -29,6 +29,19 @@ async function connectPool(makePool) {
 export function getPool(makePool = createConnectionPool) {
   poolPromise ??= connectPool(makePool);
   return poolPromise;
+}
+
+/** getPool() for startup: a slow SQL Server gets a few tries; a refused login fails at once. */
+export async function connectWithRetry({ connect = getPool, attempts = 5, delayMs = 3000 } = {}) {
+  for (let i = 1; ; i++) {
+    try {
+      return await connect();
+    } catch (err) {
+      if (err?.code === 'ELOGIN' || i >= attempts) throw err;
+      console.error(`SQL connect attempt ${i}/${attempts} failed: ${err?.message}`);
+      await new Promise((done) => setTimeout(done, delayMs));
+    }
+  }
 }
 
 /**

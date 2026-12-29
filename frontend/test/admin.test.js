@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { loadUsers, createUser, setUserStatus, loadBatches, createBatch, setBatchStatus, loadAssignments, createAssignment, deleteAssignment, validateUser, validateBatch, toUserBody } from '../src/admin.js';
+import { loadUsers, createUser, setUserStatus, loadBatches, createBatch, setBatchStatus, loadAssignments, createAssignment, deleteAssignment, validateUser, validateBatch, toUserBody, toUserEdit, matchUsers } from '../src/admin.js';
 
 const reply = (status, body) => {
   const calls = [];
@@ -60,4 +60,16 @@ test('toUserBody trims, drops empty batch, and keeps batch for students only', (
 test('validateBatch requires name and year within limits', () => {
   assert.deepEqual(validateBatch({ name: 'B1', academicYear: '2026-27' }), {});
   assert.deepEqual(Object.keys(validateBatch({ name: '', academicYear: 'x'.repeat(21) })).sort(), ['academicYear', 'name']);
+});
+
+test('toUserEdit keeps the password when blank and sends batch only for students', () => {
+  assert.deepEqual(toUserEdit({ name: ' A ', role: 'Student', batchId: '', password: '' }), { name: 'A', role: 'Student', batchId: null });
+  assert.deepEqual(toUserEdit({ name: 'B', role: 'Faculty', batchId: '', password: 'longenough' }), { name: 'B', role: 'Faculty', password: 'longenough' });
+});
+
+test('user search matches name, email or role, ignoring case', () => {
+  const users = [{ name: 'Priya Nair', email: 'faculty@synora.local', role: 'Faculty' }, { name: 'Arjun Menon', email: 'student@synora.local', role: 'Student' }];
+  assert.deepEqual(matchUsers(users, ' PRIYA ').map((u) => u.name), ['Priya Nair']);
+  assert.deepEqual(matchUsers(users, 'student').map((u) => u.name), ['Arjun Menon']);
+  assert.equal(matchUsers(users, '').length, 2);
 });

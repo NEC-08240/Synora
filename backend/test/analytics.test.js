@@ -68,6 +68,10 @@ test('recommendations: LOW_SCORE below threshold, deduped on repeat, only the ca
   const again = await api('GET', '/api/v1/recommendations/me', { cookie: student });
   assert.equal(again.body.filter((r) => r.topicId === fx.topicId && r.ruleCode === 'LOW_SCORE').length, 1, 'no duplicate within 7 days');
   assert.equal((await api('GET', '/api/v1/recommendations/me', { cookie: faculty })).status, 403);
+  await query('UPDATE dbo.Submissions SET Score = 10 WHERE StudentId=@s AND ActivityId=@a', { s: stu.UserId, a: fx.activityId });
+  const recovered = await api('GET', '/api/v1/recommendations/me', { cookie: student });
+  assert.ok(!recovered.body.some((r) => r.topicId === fx.topicId && r.ruleCode === 'LOW_SCORE'), 'hidden once the score recovers');
+  await query('UPDATE dbo.Submissions SET Score = 1 WHERE StudentId=@s AND ActivityId=@a', { s: stu.UserId, a: fx.activityId });
 });
 
 test('recommendations: a student with no data gets []', async () => {
@@ -108,6 +112,14 @@ test('faculty analytics: averages and submission counts match seeded data; admin
   assert.equal(adm.body.find((r) => r.topicId === fx.topicId).submissionCount, 3);
 });
 
+test('faculty analytics: per-student rows list the batch student', async () => {
+  const res = await api('GET', `/api/v1/analytics/batches/${stu.BatchId}/students`, { cookie: faculty });
+  assert.equal(res.status, 200);
+  const row = res.body.find((r) => r.studentId === stu.UserId);
+  assert.ok(row && row.submissionCount > 0 && typeof row.avgScorePct === 'number');
+  assert.equal((await api('GET', `/api/v1/analytics/batches/${stu.BatchId}/students`, { cookie: student })).status, 403);
+});
+
 test('faculty analytics: students 403, unknown batch 404, unassigned faculty 404, only assigned subjects', async () => {
   assert.equal((await api('GET', `/api/v1/analytics/batches/${stu.BatchId}/topics`, { cookie: student })).status, 403);
   assert.equal((await api('GET', '/api/v1/analytics/batches/99999999/topics', { cookie: faculty })).status, 404);

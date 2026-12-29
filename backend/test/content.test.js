@@ -42,6 +42,8 @@ test('viewing a lesson returns its content and records a LessonViewed event for 
   assert.equal(lesson.status, 200);
   assert.ok(lesson.body.lesson.contentBody.length > 0);
   assert.ok(Array.isArray(lesson.body.lesson.resources));
+  // FR1.2: resume follows the account, not the browser.
+  assert.equal((await api('GET', '/api/v1/lessons/last', { cookie: student })).body.lessonId, lessons[0].lessonId);
 
   await api('GET', `/api/v1/lessons/${lessons[0].lessonId}`, { cookie: faculty });
 
@@ -97,6 +99,17 @@ test('faculty authors a draft topic and lesson that students cannot see until pu
   assert.equal(visible.status, 200);
   assert.equal(visible.body.lesson.resources.length, 1);
 
+  const one = `/resources/${resource.body.resource.resourceId}`;
+  const edited = await api('PATCH', `/api/v1/lessons/${lessonId}${one}`, { cookie: faculty, body: { title: 'New title' } });
+  assert.equal(edited.body.resource.title, 'New title');
+  assert.equal(edited.body.resource.url, 'https://example.com/docs');
+  assert.equal((await api('PATCH', `/api/v1/lessons/${lessonId}${one}`, { cookie: faculty, body: { url: 'javascript:alert(1)' } })).status, 400);
+  assert.equal((await api('DELETE', `/api/v1/lessons/${lessonId}${one}`, { cookie: student })).status, 403);
+  const other = await api('POST', `/api/v1/topics/${topicId}/lessons`, { cookie: faculty, body: { title: 'Other', contentBody: 'x', orderIndex: 99 } });
+  assert.equal((await api('DELETE', `/api/v1/lessons/${other.body.lesson.lessonId}${one}`, { cookie: faculty })).status, 404, 'wrong lesson');
+  assert.equal((await api('DELETE', `/api/v1/lessons/${lessonId}${one}`, { cookie: faculty })).status, 204);
+  assert.equal((await api('GET', `/api/v1/lessons/${lessonId}`, { cookie: student })).body.lesson.resources.length, 0);
+
   const dupOrder = await api('POST', `/api/v1/subjects/${subjectId}/topics`, {
     cookie: faculty,
     body: { title: 'Clash', orderIndex },
@@ -116,7 +129,7 @@ test('authoring authorisation: students are refused, faculty need an allocation'
   });
   const otherLogin = await api('POST', '/api/v1/auth/login', { body: { email: other.body.user.email, password: 'Password123' } });
   const res = await api('POST', '/api/v1/subjects/1/topics', { cookie: otherLogin.cookie, body: { title: 'x', orderIndex: 99 } });
-  assert.equal(res.status, 403);
+  assert.equal(res.status, 404);
   assert.deepEqual((await api('GET', '/api/v1/subjects', { cookie: otherLogin.cookie })).body.subjects, []);
 });
 
@@ -126,10 +139,13 @@ test('a student with no batch sees no subjects and cannot read topics', async ()
   await api('POST', '/api/v1/users', { cookie: admin, body: { name: 'No Batch', email, password: 'Password123', role: 'Student' } });
   const cookie = (await api('POST', '/api/v1/auth/login', { body: { email, password: 'Password123' } })).cookie;
   assert.deepEqual((await api('GET', '/api/v1/subjects', { cookie })).body.subjects, []);
-  assert.equal((await api('GET', '/api/v1/subjects/1/topics', { cookie })).status, 403);
+  const foreign = await api('GET', '/api/v1/subjects/1/topics', { cookie });
+  const missing = await api('GET', '/api/v1/subjects/2000000000/topics', { cookie });
+  assert.equal(foreign.status, 404);
+  assert.deepEqual(foreign.body, missing.body, 'not yours must look exactly like not there (#91)');
 });
 
-test('shared subject: faculty may author only when assigned in every batch that has the subject', async () => {
+test('shared subject: any faculty assigned to it may author', async () => {
   const tag = unique();
   const mk = async (body, path = 'users') => (await api('POST', `/api/v1/${path}`, { cookie: admin, body })).body;
   const subject = { subjectId: (await queryOne("INSERT INTO dbo.Subjects (Title, Status) OUTPUT INSERTED.SubjectId VALUES (@t, N'Active')", { t: `Shared ${tag}` })).SubjectId };
@@ -143,12 +159,12 @@ test('shared subject: faculty may author only when assigned in every batch that 
   const assign = (batchId, f) => api('POST', '/api/v1/assignments', { cookie: admin, body: { batchId, subjectId: subject.subjectId, facultyId: f.id } });
   const author = (cookie, orderIndex = 1) => api('POST', `/api/v1/subjects/${subject.subjectId}/topics`, { cookie, body: { title: 't', orderIndex } });
 
-  assert.equal((await author(f1.cookie)).status, 403, 'unassigned faculty refused');
+  assert.equal((await author(f1.cookie)).status, 404, 'unassigned faculty refused');
   await assign(b1.batchId, f1);
   assert.equal((await author(f1.cookie)).status, 201, 'assigned in the only batch: allowed');
   await assign(b2.batchId, f2);
-  assert.equal((await author(f1.cookie)).status, 403, 'a second batch has someone else: refused');
-  assert.equal((await author(f2.cookie)).status, 403, 'and vice versa');
+  assert.equal((await author(f1.cookie, 2)).status, 201, 'a second batch with someone else does not block');
+  assert.equal((await author(f2.cookie, 3)).status, 201, 'and the other faculty may author too');
   assert.equal((await api('GET', `/api/v1/subjects/${subject.subjectId}/topics`, { cookie: f1.cookie })).status, 200, 'read access is unchanged');
-  assert.equal((await author(admin, 2)).status, 201, 'admin always allowed');
+  assert.equal((await author(admin, 4)).status, 403, 'admin does not author');
 });

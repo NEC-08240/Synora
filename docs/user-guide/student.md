@@ -29,6 +29,8 @@ The Learning Hub shows the subjects allocated to your batch.
 
 Only published content appears. If a subject shows "No published lessons yet", your instructor has not published the lesson.
 
+**Resume lesson** on the Learning Hub reopens the lesson you last viewed, on any computer.
+
 ## 3. Work in the lesson workspace
 
 The lesson workspace has three panes:
@@ -47,7 +49,7 @@ Select **Back to the hub** to leave the workspace.
 
 ### AI tutor
 
-- The tutor answers in text only. Voice is planned and is not available.
+- The tutor answers typed questions in text, and the **Mic** button lets you talk to it. Typed questions include the code in your editor and the last run error. Questions and voice are sent to Google Gemini.
 - The tutor is off when the server has no AI key. The page then shows "The AI tutor is not configured on this server yet."
 
 ## 4. Take a quiz or submit an assessment
@@ -68,20 +70,36 @@ The page shows "Submitted" after you submit.
 ### Coding and SQL tasks
 
 1. Open the task. The page shows the instructions and a practice panel.
-2. Write your code or query. Select **Run** to test it first.
+2. Write your code or query. Your draft saves by itself shortly after you stop typing ("Draft saved") and is restored when you return. Select **Run** to test it first.
 3. Select **Submit**.
 4. The system runs your answer against the test cases or setup script and shows the score.
+
+### Practice activities
+
+Open the activity to get its instructions, an editor in the subject's language and a **Run** button. Your draft saves as you type. There is nothing to submit and no grade.
+
+If your instructor wrote a hint, the activity page shows a **Hint** heading; open it when you are stuck.
 
 ### Assignment (written answer)
 
 1. Open the assignment.
-2. Write your answer in the text box. You can save a draft before you submit.
-3. Submit it. The answer can be up to 1,048,576 characters.
-4. Your instructor grades it by hand. The score stays empty until then.
+2. Write your answer in the text box. Your draft saves by itself shortly after you stop typing ("Draft saved") and is restored when you return.
+3. Select **Submit assignment**. The answer can be up to 1,048,576 characters.
+4. Your instructor grades it by hand. Until then it shows "Waiting for grading".
 
-You can submit again. Each submission counts as a new attempt.
+To send a new version, select **Submit another attempt**.
+
+### Your attempts and feedback
+
+**Your attempts** on the activity page lists each submission with its score and any feedback from your instructor.
+
+### Leaving the tab
+
+While an activity is open, switching to another tab is recorded for your instructor. The page tells you this. It does not change your score.
 
 Practice activities are not graded. Quiz, coding and SQL submissions are graded by the system. Assignments wait for your instructor.
+
+After a quiz, **Try again** starts a new attempt. Your attempts and grades stay visible if faculty later archive the activity.
 
 ## 5. See your progress
 

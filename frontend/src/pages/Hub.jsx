@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { loadCourse, loadSubjects, pendingAssessments } from '../courses.js';
+import { loadActivities } from '../assessment.js';
 import Shell, { card } from '../components/Shell.jsx';
 import Bar from '../components/Bar.jsx';
 import { ArrowRight, ClipboardCheck, Mic, Play } from 'lucide-react';
 import Orb from '../components/Orb.jsx';
-import { lastLessonKey, parseLessonId } from '../uiState.js';
 import { useAuth } from '../auth.jsx';
+import { api } from '../api.js';
 import { loadMyProgress, loadMyRecommendations, overallPct, pctText, recommendationLink, ruleLabel, topRecommendations } from '../progress.js';
 
 /** SCR-02 Student dashboard: one screen of status and next steps. Course content lives on /learn/courses. */
@@ -16,9 +17,12 @@ export default function Hub() {
   const [error, setError] = useState('');
   const [progress, setProgress] = useState(null);
   const [progressFailed, setProgressFailed] = useState(false);
+  const [last, setLast] = useState(null);
 
   useEffect(() => {
     let ignore = false;
+    // On failure the card falls back to the first lesson.
+    api('GET', '/lessons/last').then((d) => { if (!ignore) setLast(d.lessonId); }, () => {});
     loadMyProgress().then((d) => { if (!ignore) setProgress(d); }).catch(() => { if (!ignore) setProgressFailed(true); });
     loadSubjects().then((s) => { if (!ignore) setSubjects(s); }).catch((e) => { if (!ignore) setError(e.message); });
     return () => { ignore = true; };
@@ -26,8 +30,6 @@ export default function Hub() {
 
   const firstName = user?.name?.split(' ')[0] ?? '';
   const course = useFirstCourse(subjects?.[0]?.subjectId);
-  let last = null;
-  try { last = parseLessonId(localStorage.getItem(lastLessonKey(user?.userId))); } catch { /* storage off */ }
 
   return (
     <Shell title="Dashboard">
@@ -82,7 +84,7 @@ function Recommendations() {
     <section aria-labelledby="h-recs" className={card}>
       <h2 id="h-recs" className={`${cardHead} text-lg`}>Recommended for you</h2>
       {!recs && !failed && <div className="skeleton h-16" />}
-      {recs?.length === 0 && <p className="text-sm text-muted-foreground">No recommendations yet. They appear after you finish an assessment.</p>}
+      {recs?.length === 0 && <p className="text-sm text-muted-foreground">Nothing to revise right now. Recommendations appear when a score is low.</p>}
       {failed && <p className="text-sm text-muted-foreground">Your recommendations could not be loaded. Reload the page to try again.</p>}
       {recs?.length > 0 && (
         <ol className="space-y-3">
@@ -102,15 +104,28 @@ function Recommendations() {
 
 /** Ungraded topics of the first course, in order. The API has no due dates, so "upcoming" means not yet taken. */
 function UpcomingAssessments({ subject, topics, progress }) {
-  const pending = pendingAssessments(topics, progress);
+  // Only topics that actually have an activity, otherwise the link opens an empty page.
+  const [open, setOpen] = useState(null);
+  const candidates = pendingAssessments(topics, progress, Infinity);
+  const key = candidates.map((t) => t.topicId).join();
+  useEffect(() => {
+    let live = true;
+    Promise.all(candidates.map((t) => loadActivities(t.topicId).then((a) => (a.some((x) => x.status !== 'Archived' && x.activityType !== 'Practice') ? t : null), () => t)))
+      .then((found) => live && setOpen({ key, topics: found.filter(Boolean) }));
+    return () => { live = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed by the topic ids
+  }, [key]);
+  // Until the answer for these topics is in, show the skeleton rather than a false "All caught up".
+  const ready = topics && open?.key === key;
+  const pending = (ready ? open.topics : []).filter((t) => candidates.some((c) => c.topicId === t.topicId)).slice(0, 3);
   return (
     <section aria-labelledby="h-upcoming" className={card}>
       <div className={cardHead}>
         <h2 id="h-upcoming" className="text-lg">Upcoming assessments</h2>
         <Link to="/learn/assessments" className={seeAll}>See all<ArrowRight aria-hidden="true" className="size-4" /></Link>
       </div>
-      {!topics && <div className="skeleton h-16" />}
-      {topics && pending.length === 0 && <p className="text-sm text-muted-foreground">All caught up in {subject?.title ?? 'this course'}.</p>}
+      {!ready && <div className="skeleton h-16" />}
+      {ready && pending.length === 0 && <p className="text-sm text-muted-foreground">All caught up in {subject?.title ?? 'this course'}.</p>}
       <ul className="space-y-2">
         {pending.map((t) => (
           <li key={t.topicId}>

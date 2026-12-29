@@ -16,6 +16,8 @@ const ADMIN_NAV = [['/manage/users', 'Users', Users], ['/manage/batches', 'Batch
 const initials = (name = '') => name.split(' ').filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase() || '?';
 
 function UserChip({ user, logout }) {
+  const [failed, setFailed] = useState(false);
+  const signOut = () => { setFailed(false); logout().catch(() => setFailed(true)); };
   return (
     <div className="flex min-w-0 items-center gap-2.5">
       <span className="hidden min-w-0 text-right leading-tight sm:block">
@@ -23,7 +25,8 @@ function UserChip({ user, logout }) {
         <span className="block text-xs text-muted-foreground">{user?.role}</span>
       </span>
       <span aria-hidden="true" className="flex size-8 shrink-0 items-center justify-center rounded-full bg-foreground text-xs font-semibold text-white">{initials(user?.name)}</span>
-      <button onClick={logout} className="flex h-8 shrink-0 items-center gap-1.5 rounded-md px-2.5 text-[0.8125rem] font-medium text-muted-foreground hover:bg-muted hover:text-foreground">
+      {failed && <span role="alert" className="text-xs text-destructive">Could not sign out, try again.</span>}
+      <button onClick={signOut} className="flex h-8 shrink-0 items-center gap-1.5 rounded-md px-2.5 text-[0.8125rem] font-medium text-muted-foreground hover:bg-muted hover:text-foreground">
         <LogOut aria-hidden="true" className="size-4" />Sign out
       </button>
     </div>

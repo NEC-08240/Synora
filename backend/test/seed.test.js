@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { after } from 'node:test';
 import { assertSeedAllowed, DEMO_ACTIVITIES, DEMO_BATCHES, DEMO_STUDENTS, syncCourseContent } from '../scripts/seed.js';
+import { resultsMatch } from '../src/assessment/graders/sql.js';
 import { closePool, query, queryOne } from '../src/db.js';
 
 const VALID_ENV = Object.freeze({ NODE_ENV: 'development', ALLOW_SEED: '1', SEED_PASSWORD: 'correct-horse-9' });
@@ -28,7 +29,9 @@ test('seed guard refuses when ALLOW_SEED is missing', () => {
 
 test('demo activities cover Quiz, Coding C, Coding C++, SQL and Assignment with unique titles', () => {
   const kinds = DEMO_ACTIVITIES.map((a) => (a.type === 'Coding' ? `Coding ${a.subject}` : a.type));
-  assert.deepEqual(kinds, ['Quiz', 'Coding C Programming', 'Coding C++ Programming', 'SQL', 'Assignment']);
+  assert.deepEqual(kinds, ['Quiz', 'Coding C Programming', 'Coding C++ Programming', 'SQL', 'Assignment', 'Coding C Programming', 'Coding C++ Programming', 'SQL', 'Practice', 'Practice', 'Practice']);
+  for (const a of DEMO_ACTIVITIES.filter((x) => x.type === 'Practice')) assert.ok(a.starterCode && a.hints && a.maxScore === undefined);
+  for (const a of DEMO_ACTIVITIES.filter((x) => x.title.startsWith('Demo Debug'))) assert.ok(a.starterCode);
   assert.equal(new Set(DEMO_ACTIVITIES.map((a) => a.title)).size, DEMO_ACTIVITIES.length);
   for (const a of DEMO_ACTIVITIES.filter((x) => x.type === 'Coding')) assert.ok(a.testCases.length > 0);
   assert.ok(DEMO_ACTIVITIES.find((a) => a.type === 'SQL').sqlSpec);
@@ -73,3 +76,8 @@ This lesson body is seed content. Faculty replace it.`;
 });
 
 after(() => closePool());
+
+test('the demo SQL task is gradable: its expected result accepts the right answer', () => {
+  const { expected } = DEMO_ACTIVITIES.find((a) => a.type === 'SQL').sqlSpec;
+  assert.ok(resultsMatch(expected, { columns: ['Name'], rows: [{ Name: 'Asha' }, { Name: 'Cara' }] }));
+});

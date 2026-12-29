@@ -7,15 +7,21 @@ const AuthContext = createContext(null);
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(undefined); // undefined = loading, null = anonymous
   const [expired, setExpired] = useState(false); // true after a 401 on a signed-in session
+  const [unreachable, setUnreachable] = useState(false);
 
   useEffect(() => {
     setUnauthorizedHandler(() => { setExpired(true); setUser(null); });
     return () => setUnauthorizedHandler(null);
   }, []);
 
-  useEffect(() => {
-    api('GET', '/auth/me').then((d) => setUser(d.user)).catch(() => setUser(null));
-  }, []);
+  // Only a 401 means signed out; a network or server error must not look like it.
+  const loadMe = () => {
+    setUnreachable(false);
+    api('GET', '/auth/me')
+      .then((d) => setUser(d.user))
+      .catch((e) => (e.status === 401 ? setUser(null) : setUnreachable(true)));
+  };
+  useEffect(loadMe, []);
 
   const login = async (email, password) => {
     const d = await api('POST', '/auth/login', { email, password });
@@ -24,11 +30,20 @@ export function AuthProvider({ children }) {
     return d.user;
   };
   const logout = async () => {
-    await api('POST', '/auth/logout').catch(() => {});
+    // A failed sign-out leaves the cookie in place, so stay signed in and let the caller say so.
+    await api('POST', '/auth/logout').catch((e) => { if (e.status !== 401) throw e; });
     setExpired(false);
     setUser(null);
   };
 
+  if (unreachable) {
+    return (
+      <div role="alert" className="p-8">
+        <p>Synora could not reach the server.</p>
+        <button onClick={loadMe} className="mt-3 rounded-md border px-3 py-1.5 text-sm font-medium">Try again</button>
+      </div>
+    );
+  }
   return <AuthContext.Provider value={{ user, expired, login, logout }}>{children}</AuthContext.Provider>;
 }
 

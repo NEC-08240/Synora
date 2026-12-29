@@ -16,7 +16,7 @@ INSERT INTO Course VALUES (1, 'Databases', 4), (2, 'Networks', 3), (3, 'Algorith
 INSERT INTO Enrol VALUES (1, 1, 90), (1, 3, 85), (2, 1, 70), (3, 2, 88), (4, 2, 60);`;
 const ACCT = `CREATE TABLE Acct (AccId INT PRIMARY KEY, Bal INT NOT NULL CHECK (Bal >= 0));
 INSERT INTO Acct VALUES (1, 500), (2, 300);`;
-const SCHEMA_NOTE = 'Sample data used by these lessons: Dept(DeptId, DeptName), Student(StudentId, Name, DeptId, Score), Course(CourseId, Title, Credits), Enrol(StudentId, CourseId, Grade). The setup script goes above your query in the SQL practice box; the sandbox starts empty and is reset after every run.';
+const SCHEMA_NOTE = 'Sample data used by these lessons: Dept(DeptId, DeptName), Student(StudentId, Name, DeptId, Score), Course(CourseId, Title, Credits), Enrol(StudentId, CourseId, Grade). On a lesson page these tables are created for you on every Run, so type only your query; the sandbox is reset after each run.';
 const TRANSFER = 'UPDATE Acct SET Bal = CASE AccId WHEN 1 THEN Bal - 200 WHEN 2 THEN Bal + 200 END WHERE AccId IN (1, 2);';
 
 const ex = (title, code, expected, setup = SETUP) => ({ title, setup, code, expected });

@@ -30,8 +30,8 @@ Roles: Student / Faculty / Administrator. Administrator is **read-only** on asse
 All routes sit behind `requireAuth`. Access decisions live in **one module** `backend/src/assessment/access.js` (foundation task) exporting:
 
 - `assertCanReadActivity(user, activity)` — Student: Published activity under a **Published Topic** (`Topics.Status`, schema.sql:107) whose Subject is allocated to the student's batch (via `FacultyAssignments`, same rule as `assertCanReadSubject` in content.js); Faculty: assigned to that subject in ≥1 batch; Admin: any (read-only).
-- `assertCanAuthorActivity(user, subjectId, activity?)` — **the only place the authoring rule (§10-D1, decided: Option A) is implemented.** Returns/throws 403.
-- `assertCanGradeSubmission(user, submission)` — Faculty assigned (FacultyAssignments) to the **student's batch** for the activity's subject. Admin → 403 (read-only). Batch-level scope, unlike authoring.
+- `assertCanAuthorActivity(user, subjectId, activity?)` — **the only place the authoring rule (§10-D1, decided: Option A) is implemented.** Throws 403 for a non-faculty role, 404 for a subject that is not theirs.
+- `assertCanGradeSubmission(user, submission)` — Faculty assigned (FacultyAssignments) to the **student's batch** for the activity's subject. Admin → 403 (read-only), unassigned faculty → 404. Batch-level scope, unlike authoring.
 - `assertStudent(user)` for student endpoints.
 
 content.js `assert*` helpers are not exported today; foundation task exports/reuses them rather than copying.
@@ -112,7 +112,7 @@ Stored `Submitted`; only faculty grading (#16) moves it to `Graded`.
 7.5 **Edit lock.** Once an Activity is Published or has any Submission, question/option/test-case/spec edits are 409 (FKs :305-308, :325 are NO ACTION, edits would fail or rewrite history). Archive instead.
 7.6 **Concurrency (≈30 students).** `runSql` is serial with queue max/wait (sandbox config); grading semaphore bounds code runs; surplus ⇒ 429 with Retry-After, never an unbounded wait.
 7.7 **Telemetry.** `TabSwitch` accepted only for Published activities the student may read, ≤ 1 per 5 s per (student, activity) (excess ⇒ 204 dropped silently). Grading and scoring code **must not read** `LearningActivity`.
-7.8 **Practice.** Not graded; no submission endpoint use (see #11).
+7.8 **Practice.** Not graded; no submission endpoint use (see #11). Faculty publish it like any other activity; students get an editor, Run and a saved draft.
 
 ## 8. Implementation task split
 

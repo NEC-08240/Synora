@@ -24,6 +24,24 @@ From **Manage** you can also open:
 - **Grading queue** for submissions that need a manual grade,
 - **Analytics** for batch results.
 
+### Topics
+
+On the subject page you can:
+
+- add a topic: type a **New topic title** and select **Add topic**,
+- select **Rename** to change a topic title,
+- select **Publish** or **Archive** on a topic.
+
+### Lessons
+
+1. Select **lessons** on a topic.
+2. Select **New lesson**, or **Edit** on an existing one.
+3. Fill in **Title**, **Objectives** and **Content** (Markdown, code in ``` blocks).
+4. Choose the **Status**. Students see only **Published** lessons.
+5. Select **Save lesson**.
+
+After a lesson is saved you can add images, videos and links (YouTube videos play inside the lesson, and a YouTube address on its own line in **Content** does too): choose the **Type**, enter a title and an address, and select **Add resource**. Each resource has **Edit** and **Delete**; deleting cannot be undone.
+
 ## 3. Create and publish activities
 
 Activities belong to a topic. Open a subject, then a topic, then **Activities**.
@@ -35,7 +53,7 @@ Activities belong to a topic. Open a subject, then a topic, then **Activities**.
 3. Set whether the activity is graded and its max score.
 4. Save. The new activity starts as **Draft**.
 
-Activity types are Practice, Quiz, Coding, SQL and Assignment. Practice activities are not graded.
+Activity types are Practice, Quiz, Coding, SQL and Assignment. Practice activities are not graded. Anything you type in **Hint** is shown to students, so do not use it for private notes.
 
 ### Edit a draft
 
@@ -70,7 +88,7 @@ The quiz max score is the sum of the question points.
 3. A failed check shows "Cannot publish: <reason>".
 4. To remove an activity from students, select **Archive**.
 
-A published activity can only be archived. Archived activities cannot be changed.
+A published activity can go back to draft with **Back to draft** while no student has submitted or saved a draft; otherwise it can only be archived. Archived activities cannot be changed.
 
 The API has no due date field, so Synora stores no due date.
 
@@ -90,7 +108,7 @@ Coding attempts show students only a passed and total count. Per-case results ar
 ## 5. View batch analytics
 
 1. Open **Analytics** from **Manage**.
-2. Select a batch.
+2. Select a batch. Only batches assigned to you are listed.
 3. The table lists each published topic in your subjects with:
    - the **Average score** of the batch on that topic,
    - the number of **Submissions** from the batch.
@@ -98,6 +116,8 @@ Coding attempts show students only a passed and total count. Per-case results ar
 If the batch is not found, the page shows "Batch not found".
 
 Select **Back to Manage** to return.
+
+**Student results**, under a batch, lists how each student in it is doing.
 
 ## 6. Limits
 

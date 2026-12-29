@@ -1,6 +1,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { api, login, startServer, stopServer, unique } from './helpers.js';
+import { queryOne } from '../src/db.js';
+import { api, login, startServer, stopServer, unique, demoUser } from './helpers.js';
 
 let admin;
 before(async () => {
@@ -13,6 +14,8 @@ test('admin creates a batch, a student in it, a faculty member and an allocation
   const tag = unique();
   const batch = await api('POST', '/api/v1/batches', { cookie: admin, body: { name: `Batch ${tag}`, academicYear: '2026-27' } });
   assert.equal(batch.status, 201);
+  const bad = await api('POST', '/api/v1/batches', { cookie: admin, body: { name: `Bad ${tag}`, academicYear: 'banana' } });
+  assert.equal(bad.status, 400);
   const batchId = batch.body.batch.batchId;
 
   const student = await api('POST', '/api/v1/users', {
@@ -112,4 +115,46 @@ test('faculty sees only their own allocations', async () => {
   assert.equal(res.status, 200);
   assert.ok(res.body.assignments.length >= 3, 'seed allocates all three subjects to the demo faculty');
   assert.ok(res.body.assignments.every((a) => a.facultyName === 'Dr. Priya Nair'));
+});
+
+test('faculty list only the batches they are allocated to', async () => {
+  const tag = unique();
+  const create = async (path, body) => {
+    const res = await api('POST', `/api/v1/${path}`, { cookie: admin, body });
+    assert.equal(res.status, 201);
+    return res.body;
+  };
+  const { batch } = await create('batches', { name: `Mine ${tag}`, academicYear: '2026-27' });
+  await create('batches', { name: `Other ${tag}`, academicYear: '2026-27' });
+  const email = `scope-${tag}@synora.local`;
+  const { user } = await create('users', { name: 'Scoped Faculty', email, password: 'Password123', role: 'Faculty' });
+  // Its own subject: a second faculty on a seeded subject would block the demo faculty in other tests.
+  const { SubjectId: subjectId } = await queryOne(
+    "INSERT INTO dbo.Subjects (Title, Status) OUTPUT INSERTED.SubjectId VALUES (@t, N'Active')",
+    { t: `Scope ${tag}` },
+  );
+  await create('assignments', { batchId: batch.batchId, subjectId, facultyId: user.userId });
+
+  const signedIn = await api('POST', '/api/v1/auth/login', { body: { email, password: 'Password123' } });
+  const seen = await api('GET', '/api/v1/batches', { cookie: signedIn.cookie });
+  assert.deepEqual(seen.body.batches.map((b) => b.batchId), [batch.batchId]);
+});
+
+test('an admin cannot deactivate their own account', async () => {
+  const me = await demoUser('admin');
+  const res = await api('PATCH', `/api/v1/users/${me.UserId}`, { cookie: admin, body: { status: 'Suspended' } });
+  assert.equal(res.status, 400);
+});
+
+test('FR4.5: role changes only for another user with no coursework, allocations or content', async () => {
+  const tag = unique();
+  const { user } = (await api('POST', '/api/v1/users', { cookie: admin, body: { name: 'Mover', email: `mv-${tag}@synora.local`, password: 'Password123', role: 'Student' } })).body;
+  const patch = (id, body) => api('PATCH', `/api/v1/users/${id}`, { cookie: admin, body });
+  const moved = await patch(user.userId, { role: 'Faculty' });
+  assert.equal(moved.status, 200);
+  assert.equal(moved.body.user.role, 'Faculty');
+  const me = (await api('GET', '/api/v1/auth/me', { cookie: admin })).body.user;
+  assert.equal((await patch(me.userId, { role: 'Student' })).status, 400);
+  const busy = (await api('GET', '/api/v1/users', { cookie: admin })).body.users.find((u) => u.email === 'faculty@synora.local');
+  assert.equal((await patch(busy.userId, { role: 'Student' })).status, 400);
 });

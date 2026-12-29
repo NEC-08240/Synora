@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { query, queryOne } from '../db.js';
 import { HttpError, badRequest, forbidden } from '../http.js';
 import { idParam } from '../validate.js';
-import { assertCanGradeSubmission, assertCanReadActivity, assertCanReadSubmission, loadActivity } from './access.js';
+import { assertCanGradeSubmission, assertFacultyGrader, assertCanReadActivity, assertCanReadSubmission, loadActivity } from './access.js';
 import { resultFaculty, submissionFaculty } from './project.js';
 import { refreshAfterGrade } from '../analytics/service.js';
 
@@ -40,9 +40,10 @@ reviewRouter.get('/activities/:id/submissions', async (req, res) => {
   const offset = intQuery(req.query.offset, 'offset', { min: 0, max: 1_000_000, fallback: 0 });
   const student = intQuery(studentId, 'studentId', { min: 1, max: 2_147_483_647, fallback: null });
   const rows = await query(
-    `SELECT s.*
+    `SELECT s.*, u.Name AS StudentName, a.Title AS ActivityTitle, a.ActivityType, a.MaxScore
        FROM dbo.Submissions s
        JOIN dbo.Users u ON u.UserId = s.StudentId
+       JOIN dbo.Activities a ON a.ActivityId = s.ActivityId
       WHERE s.ActivityId = @activityId
         AND (@status IS NULL OR s.Status = @status)
         AND (@studentId IS NULL OR s.StudentId = @studentId)
@@ -87,6 +88,7 @@ reviewRouter.get('/grading-queue', async (req, res) => {
 });
 
 reviewRouter.patch('/submissions/:id/grade', async (req, res) => {
+  assertFacultyGrader(req.user);
   const id = idParam(req.params.id);
   const submission = await loadSubmission(id);
   await assertCanGradeSubmission(req.user, submission);

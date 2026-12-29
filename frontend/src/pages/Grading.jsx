@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Link, useLocation, useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
 import Shell from '../components/Shell.jsx';
 import { ErrorState, ListState, Panel, RowsSkeleton, StaffHeader, StatusBadge, useLoad } from '../components/staff.jsx';
@@ -10,7 +10,8 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useAuth } from '../auth.jsx';
-import { STATUS_FILTERS, loadQueue, loadSubmission, loadSubmissions, saveGrade, validateGrade } from '../grading.js';
+import { loadActivity } from '../assessment.js';
+import { STATUS_FILTERS, loadQueue, loadSubmission, loadSubmissions, saveGrade, validateGrade, quizAnswerText } from '../grading.js';
 
 const when = (t) => (t ? new Date(t).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) : '-');
 const CRUMBS = [['/manage', 'Overview']];
@@ -42,7 +43,7 @@ function SubmissionTable({ rows, showActivity }) {
             <TableCell className="whitespace-nowrap text-muted-foreground">{when(r.submittedAt)}</TableCell>
             <TableCell className="text-right">
               <Button asChild variant="outline" size="sm">
-                <Link to={`/manage/submissions/${r.submissionId}`} state={{ row: r }} aria-label={`Open submission ${r.submissionId} by ${r.studentName ?? r.studentId}`}>Open</Link>
+                <Link to={`/manage/submissions/${r.submissionId}`} aria-label={`Open submission ${r.submissionId} by ${r.studentName ?? r.studentId}`}>Open</Link>
               </Button>
             </TableCell>
           </TableRow>
@@ -96,8 +97,8 @@ export function ActivitySubmissions() {
 /** Grade view. Admin sees it read-only (the API returns 403 on grade). */
 export function GradeSubmission() {
   const { submissionId } = useParams();
-  const passed = useLocation().state?.row;
-  const { data: fetched, error, reload } = useLoad(() => (passed ? Promise.resolve(passed) : loadSubmission(submissionId)), `${submissionId}/${passed ? 'p' : 'f'}`);
+  const { data: fetched, error, reload, setData } = useLoad(() => loadSubmission(submissionId), submissionId);
+  const refresh = () => loadSubmission(submissionId).then(setData, () => {});
   return (
     <Shell title="Grade">
       <StaffHeader title={`Submission ${submissionId}`} crumbs={QUEUE_CRUMBS}>
@@ -105,12 +106,12 @@ export function GradeSubmission() {
       </StaffHeader>
       {error && <Card className="py-0"><ErrorState error={error} onRetry={reload} /></Card>}
       {!fetched && !error && <Card className="py-0"><RowsSkeleton rows={6} label="Loading submission" /></Card>}
-      {fetched && <GradeForm key={fetched.submissionId} row={fetched} />}
+      {fetched && <GradeForm key={fetched.submissionId} row={fetched} onSaved={refresh} />}
     </Shell>
   );
 }
 
-function GradeForm({ row }) {
+function GradeForm({ row, onSaved }) {
   const { user } = useAuth();
   const readOnly = user?.role === 'Administrator';
   const [score, setScore] = useState(row.score ?? '');
@@ -118,6 +119,9 @@ function GradeForm({ row }) {
   const [status, setStatus] = useState({ kind: '', text: '' });
   const [saving, setSaving] = useState(false);
   const scoreRef = useRef(null);
+  const isQuiz = row.activityType === 'Quiz';
+  const quiz = useLoad(() => (isQuiz ? loadActivity(row.activityId) : Promise.resolve(null)), `quiz/${row.submissionId}`);
+  const content = isQuiz ? quizAnswerText(row.submittedContent, quiz.data?.questions) : row.submittedContent;
 
   const submit = async (e) => {
     e.preventDefault();
@@ -128,6 +132,7 @@ function GradeForm({ row }) {
     try {
       await saveGrade(row.submissionId, Number(score), feedback);
       setStatus({ kind: 'saved', text: 'Grade saved.' });
+      onSaved();
     } catch (err) {
       setStatus({ kind: 'error', text: err.message });
     } finally { setSaving(false); }
@@ -142,7 +147,7 @@ function GradeForm({ row }) {
           <div><dt className="sr-only">Status</dt><dd><StatusBadge status={row.status} /></dd></div>
           <div className="flex gap-1"><dt className="text-muted-foreground">Submitted</dt><dd>{when(row.submittedAt)}</dd></div>
         </dl>
-        <pre tabIndex={0} aria-label="Submitted content" className="max-h-[32rem] min-h-48 overflow-auto whitespace-pre-wrap bg-code-bg p-4 font-mono text-[0.8125rem] leading-relaxed text-code-text">{row.submittedContent || 'No content submitted.'}</pre>
+        <pre tabIndex={0} aria-label="Submitted content" className="max-h-[32rem] min-h-48 overflow-auto whitespace-pre-wrap bg-code-bg p-4 font-mono text-[0.8125rem] leading-relaxed text-code-text">{content || 'No content submitted.'}</pre>
       </Panel>
       <Panel id="h-grade" title="Grade" className="lg:sticky lg:top-20">
         <div className="p-5">
