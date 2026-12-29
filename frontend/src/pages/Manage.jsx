@@ -133,7 +133,6 @@ function Batches({ rows }) {
   );
 }
 
-/** Faculty/Admin landing: grading queue, weak topics, batches, quick links, then the subject list (SCR-05). */
 /** Admin: add a subject, or pick one to rename. */
 function SubjectForm({ subjects, onSaved }) {
   const [id, setId] = useState('');
@@ -171,6 +170,7 @@ function SubjectForm({ subjects, onSaved }) {
   );
 }
 
+/** Faculty/Admin landing: grading queue, weak topics, batches, quick links, then the subject list (SCR-05). */
 export default function Manage() {
   const { user } = useAuth();
   const isAdmin = user?.role === 'Administrator';
