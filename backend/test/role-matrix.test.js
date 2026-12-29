@@ -52,6 +52,8 @@ const MATRIX = [
   ['GET', () => `/lessons/${MISSING}`, [404, 404, 404, 404, 401]],
   ['GET', () => '/lessons/last', [200, 403, 403, 403, 401]],
   // content: authoring
+  ['POST', () => '/subjects', [403, 403, 403, 400, 401]],
+  ['PATCH', (i) => `/subjects/${i.subjectId}`, [403, 403, 403, 400, 401]],
   ['POST', (i) => `/subjects/${i.subjectId}/topics`, [403, 400, 404, 403, 401]],
   ['PATCH', (i) => `/lessons/${i.lessonId}`, [403, 200, 404, 403, 401]],
   // a wrong role gets the same 403 for a missing id as for a real one (#91)

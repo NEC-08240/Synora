@@ -184,3 +184,19 @@ test('shared subject: any faculty assigned to it may author', async () => {
   assert.equal((await api('GET', `/api/v1/subjects/${subject.subjectId}/topics`, { cookie: f1.cookie })).status, 200, 'read access is unchanged');
   assert.equal((await author(admin, 4)).status, 403, 'admin does not author');
 });
+
+test('admin creates and renames a subject; a duplicate title is 409', async () => {
+  const admin = await login('admin');
+  const title = `New ${unique()}`;
+  const made = await api('POST', '/api/v1/subjects', { cookie: admin, body: { title } });
+  assert.equal(made.status, 201);
+  assert.equal(made.body.subject.status, 'Active');
+  try {
+    assert.equal((await api('POST', '/api/v1/subjects', { cookie: admin, body: { title } })).status, 409);
+    const renamed = await api('PATCH', `/api/v1/subjects/${made.body.subject.subjectId}`, { cookie: admin, body: { title: `${title} II` } });
+    assert.equal(renamed.status, 200);
+    assert.equal(renamed.body.subject.title, `${title} II`);
+  } finally {
+    await queryOne('DELETE FROM dbo.Subjects WHERE SubjectId = @id', { id: made.body.subject.subjectId });
+  }
+});

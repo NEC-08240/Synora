@@ -134,6 +134,43 @@ function Batches({ rows }) {
 }
 
 /** Faculty/Admin landing: grading queue, weak topics, batches, quick links, then the subject list (SCR-05). */
+/** Admin: add a subject, or pick one to rename. */
+function SubjectForm({ subjects, onSaved }) {
+  const [id, setId] = useState('');
+  const [title, setTitle] = useState('');
+  const [msg, setMsg] = useState({ status: '', error: '' });
+  async function submit(e) {
+    e.preventDefault();
+    if (!title.trim()) { setMsg({ status: '', error: 'Enter a subject title.' }); return; }
+    try {
+      await api(id ? 'PATCH' : 'POST', id ? `/subjects/${id}` : '/subjects', { title: title.trim() });
+      onSaved((await api('GET', '/subjects')).subjects);
+      setMsg({ status: id ? 'Subject renamed.' : 'Subject added. Assign a faculty member to it under Assignments.', error: '' });
+      setId('');
+      setTitle('');
+    } catch (err) {
+      setMsg({ status: '', error: err.message });
+    }
+  }
+  return (
+    <form onSubmit={submit} className="mb-4 flex flex-wrap items-end gap-3">
+      <label className="grid gap-1 text-sm">Action
+        <select value={id} onChange={(e) => { setId(e.target.value); setTitle(subjects?.find((s) => String(s.subjectId) === e.target.value)?.title ?? ''); }} className="h-9 rounded-md border border-border bg-card px-2">
+          <option value="">New subject</option>
+          {subjects?.map((s) => <option key={s.subjectId} value={s.subjectId}>Rename {s.title}</option>)}
+        </select>
+      </label>
+      <label className="grid gap-1 text-sm">Title
+        <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={150} className="h-9 rounded-md border border-border bg-card px-2" />
+      </label>
+      <button type="submit" className={btn}>{id ? 'Rename' : 'Add subject'}</button>
+      {id && <p className={subtle}>The practice editor language follows the title (C, C++, DBMS/SQL).</p>}
+      <p role="status" aria-live="polite" className={msg.status ? 'w-full text-sm' : 'sr-only'}>{msg.status}</p>
+      {msg.error && <p role="alert" className="alert w-full">{msg.error}</p>}
+    </form>
+  );
+}
+
 export default function Manage() {
   const { user } = useAuth();
   const isAdmin = user?.role === 'Administrator';
@@ -179,6 +216,7 @@ export default function Manage() {
         </Card>
       </div>
       <h2 className="mb-3 text-lg">Subjects</h2>
+      {isAdmin && <SubjectForm subjects={subjects} onSaved={setSubjects} />}
       {error && <p role="alert" className="alert">{error}</p>}
       {!subjects && !error && <Skeleton rows={1} className="h-40" />}
       {subjects?.length === 0 && <p role="status" className="text-muted-foreground">No subjects yet.</p>}

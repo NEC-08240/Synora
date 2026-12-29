@@ -99,6 +99,14 @@ Mounted under `requireAuth` with `/api/v1`. Per-route role rules are below. Scop
 - Roles: any authenticated. Students: Active subjects allocated to their batch. Faculty: subjects they are assigned to. Admin: all.
 - Response 200: `{ "subjects": [ { subjectId, title, description, status, topicCount } ] }`.
 
+### POST /api/v1/subjects
+- Roles: Administrator only.
+- Body: `title` string, required, max 150, unique; `description` string, optional, max 1000.
+- 201: `{ subject: { subjectId, title, description, status } }`. 409 if the title exists.
+
+### PATCH /api/v1/subjects/:id
+- Roles: Administrator only. Same fields, both optional, at least one. 404 `Subject not found`, 409 on a duplicate title.
+
 ### GET /api/v1/subjects/:id/topics
 - Roles: any authenticated, subject-scope check.
 - Response 200: `{ "topics": [ {...} ] }`, each with `lessonCount`, ordered by OrderIndex.
