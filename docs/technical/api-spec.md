@@ -7,7 +7,7 @@ Base URL: `/api/v1`. All request and response bodies are JSON. Implemented in `b
 - **Auth**: `POST /auth/login` sets an `HttpOnly; SameSite=Lax` cookie `synora_token` (JWT, 8 h). Every other route except `/health` requires it. The user row is re-read on each request, so a `Suspended`/`Archived` user is locked out immediately.
 - **Roles**: `Student`, `Faculty`, `Administrator`. Routes list the roles allowed; others get `403`.
 - **Errors**: `{ "error": "<message>", "details"?: { "<field>": "<problem>" } }`.
-  `400` validation, `401` not signed in, `403` wrong role / not allocated, `404` not found or not visible to this role, `409` uniqueness or FK conflict, `500` unexpected.
+  `400` validation, `401` not signed in, `403` wrong role (or authoring a subject shared with other faculty), `404` not found or not yours, `409` uniqueness or FK conflict, `500` unexpected.
 - **Ids** are positive integers. Timestamps are ISO-8601 UTC strings. Response objects use camelCase versions of the schema columns (`UserId` → `userId`).
 - **Visibility**: students only ever see `Published` topics and lessons, and only for subjects allocated to their batch (`FacultyAssignments`). Faculty see subjects they are allocated to. Admin sees everything.
 
@@ -56,14 +56,15 @@ Base URL: `/api/v1`. All request and response bodies are JSON. Implemented in `b
 | Method | Path | Roles | Body / Response |
 |---|---|---|---|
 | GET | `/subjects` | all | `{ subjects: [{ subjectId, code, title, description, status }] }` filtered by visibility rule |
-| GET | `/subjects/:id/topics` | all | `{ topics: [{ topicId, subjectId, title, orderIndex, status, lessonCount }] }`; `403` if subject not visible |
-| POST | `/subjects/:id/topics` | Faculty (allocated), Admin | `{ title, orderIndex }` → `201 { topic }` (status `Draft`) |
-| PATCH | `/topics/:id` | Faculty (allocated), Admin | `{ title?, orderIndex?, status? }` |
+| GET | `/subjects/:id/topics` | all | `{ topics: [{ topicId, subjectId, title, orderIndex, status, lessonCount }] }`; `404` if subject not visible |
+| POST | `/subjects/:id/topics` | Faculty (allocated) | `{ title, orderIndex }` → `201 { topic }` (status `Draft`) |
+| PATCH | `/topics/:id` | Faculty (allocated) | `{ title?, orderIndex?, status? }` |
 | GET | `/topics/:id/lessons` | all | `{ lessons: [{ lessonId, topicId, title, objectives, orderIndex, status }] }` |
+| GET | `/lessons/last` | Student | `{ lessonId }`: the last lesson they opened that is still published and allocated, or `null`. |
 | GET | `/lessons/:id` | all | `{ lesson: { …, contentBody, subjectTitle, starter: { language, code } | null, resources: [{ resourceId, resourceType, title, url, orderIndex }] } }`. `starter` is parsed from the "Starter code" fence in `contentBody`. For students, inserts a `LearningActivity` row `LessonViewed`. |
-| POST | `/topics/:id/lessons` | Faculty (allocated), Admin | `{ title, contentBody, objectives?, orderIndex }` → `201 { lesson }` |
-| PATCH | `/lessons/:id` | Faculty (allocated), Admin | `{ title?, contentBody?, objectives?, orderIndex?, status? }` |
-| POST | `/lessons/:id/resources` | Faculty (allocated), Admin | `{ resourceType (Image/Video/Link), title, url (http/https), orderIndex }` → `201 { resource }` |
+| POST | `/topics/:id/lessons` | Faculty (allocated) | `{ title, contentBody, objectives?, orderIndex }` → `201 { lesson }` |
+| PATCH | `/lessons/:id` | Faculty (allocated) | `{ title?, contentBody?, objectives?, orderIndex?, status? }` |
+| POST | `/lessons/:id/resources` | Faculty (allocated) | `{ resourceType (Image/Video/Link), title, url (http/https), orderIndex }` → `201 { resource }` |
 
 ## AI tutor session (see `ai-session-protocol.md`)
 

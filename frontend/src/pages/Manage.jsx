@@ -59,7 +59,8 @@ function Card({ id, title, children, action }) {
   );
 }
 
-function ToGrade({ queue }) {
+// Admin can read the queue but only faculty can grade, so the wording differs.
+function ToGrade({ queue, action }) {
   if (!queue) return <Skeleton rows={1} className="h-24" />;
   if (queue.length === 0) return <p role="status" className="text-muted-foreground">Nothing waiting. All caught up.</p>;
   return (
@@ -69,7 +70,7 @@ function ToGrade({ queue }) {
           <li key={q.submissionId} className="flex items-center gap-3 py-2.5 text-sm">
             <span aria-hidden="true" className="flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-semibold">{initials(q.studentName)}</span>
             <span className="min-w-0 flex-1"><span className="block truncate font-medium">{q.studentName}</span><span className="block truncate text-xs text-muted-foreground">{q.activityTitle}</span></span>
-            <Link to={`/manage/submissions/${q.submissionId}`} className="inline-flex h-8 shrink-0 items-center rounded-md border border-border bg-card px-3 text-sm font-medium hover:bg-muted">Grade<span className="sr-only"> {q.studentName}, {q.activityTitle}</span></Link>
+            <Link to={`/manage/submissions/${q.submissionId}`} className="inline-flex h-8 shrink-0 items-center rounded-md border border-border bg-card px-3 text-sm font-medium hover:bg-muted">{action}<span className="sr-only"> {q.studentName}, {q.activityTitle}</span></Link>
           </li>
         ))}
       </ul>
@@ -124,7 +125,7 @@ function Batches({ rows }) {
         return (
           <li key={batch.batchId} className="flex flex-wrap items-baseline justify-between gap-x-4 py-2 text-sm">
             <span className="font-medium">{batch.name}</span>
-            <span className="text-muted-foreground">{batch.studentCount ?? 0} students · {subjects.size} {subjects.size === 1 ? "subject" : "subjects"} · avg {pctText(avg, 'none yet')}</span>
+            <span className="text-muted-foreground">{batch.studentCount ?? 0} {batch.studentCount === 1 ? 'student' : 'students'} · {subjects.size} {subjects.size === 1 ? "subject" : "subjects"} · avg {pctText(avg, 'none yet')}</span>
           </li>
         );
       })}
@@ -158,13 +159,13 @@ export default function Manage() {
         Overview · {today.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}
       </PageHeader>
       <Stats items={[
-        ['To grade', queue?.length, true],
+        [isAdmin ? 'Awaiting grading' : 'To grade', queue?.length, true],
         ['Students flagged', rows && flaggedStudents(rows.map(({ batch, alerts }) => ({ batchName: batch.name, alerts }))).length],
         ['Batches', rows?.length],
         ['Subjects', subjects?.length],
       ]} />
       <div className="mb-8 grid gap-4 lg:grid-cols-2">
-        <Card id="h-grade" title="To grade" action={<Link to="/manage/grading" className="text-sm font-medium text-primary hover:underline">View all</Link>}><ToGrade queue={queue} /></Card>
+        <Card id="h-grade" title={isAdmin ? 'Awaiting grading' : 'To grade'} action={<Link to="/manage/grading" className="text-sm font-medium text-primary hover:underline">View all</Link>}><ToGrade queue={queue} action={isAdmin ? 'View' : 'Grade'} /></Card>
         <Card id="h-attn" title="Needs attention" action={<Link to="/manage/analytics" className="text-sm font-medium text-primary hover:underline">Analytics</Link>}><Attention rows={rows} /></Card>
         <Card id="h-batches" title="Your batches"><Batches rows={rows} /></Card>
         <Card id="h-links" title="Quick links">

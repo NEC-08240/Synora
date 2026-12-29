@@ -1,3 +1,4 @@
+import { config } from '../config.js';
 import { Router } from 'express';
 import { query, queryOne } from '../db.js';
 import { notFound } from '../http.js';
@@ -26,8 +27,12 @@ analyticsRouter.get('/recommendations/me', requireRole(ROLE.STUDENT), async (req
   const rows = await query(
     `SELECT TOP 20 r.RecommendationId, r.TopicId, t.Title, r.ActivityId, r.RuleCode, r.Reason, r.CreatedAt
        FROM dbo.Recommendations r JOIN dbo.Topics t ON t.TopicId = r.TopicId
-      WHERE r.StudentId = @s ORDER BY r.CreatedAt DESC, r.RecommendationId DESC`,
-    { s: req.user.UserId },
+      WHERE r.StudentId = @s
+        -- A low-score advice stops showing once the topic score has recovered; the row is kept as history.
+        AND NOT (r.RuleCode = N'LOW_SCORE' AND EXISTS (SELECT 1 FROM dbo.StudentProgress sp
+                  WHERE sp.StudentId = r.StudentId AND sp.TopicId = r.TopicId AND sp.AggregateScorePct >= @low))
+      ORDER BY r.CreatedAt DESC, r.RecommendationId DESC`,
+    { s: req.user.UserId, low: config.analytics.lowScorePct },
   );
   res.json(rows.map((r) => ({
     recommendationId: r.RecommendationId, topicId: r.TopicId, topicTitle: r.Title, activityId: r.ActivityId,
@@ -56,6 +61,30 @@ analyticsRouter.get('/analytics/batches/:id/topics', requireRole(ROLE.FACULTY, R
   res.json(rows.map((r) => ({
     topicId: r.TopicId, topicTitle: r.Title, subjectId: r.SubjectId, subjectTitle: r.SubjectTitle,
     avgScorePct: r.AvgScorePct == null ? null : Math.round(r.AvgScorePct * 100) / 100, submissionCount: r.SubmissionCount,
+  })));
+});
+
+// Per-student view of the same data (FR4.4, FR5.5), limited to the same subjects as /topics.
+analyticsRouter.get('/analytics/batches/:id/students', requireRole(ROLE.FACULTY, ROLE.ADMIN), async (req, res) => {
+  const batchId = idParam(req.params.id);
+  const facultyId = req.user.RoleName === ROLE.FACULTY ? req.user.UserId : null;
+  const scope = `FROM dbo.FacultyAssignments fa WHERE fa.BatchId = @b AND (@f IS NULL OR fa.FacultyId = @f)`;
+  const p = { b: batchId, f: facultyId, role: ROLE.STUDENT };
+  if (!(await queryOne(`SELECT 1 AS ok ${scope}`, p))) throw notFound('Batch not found');
+  const rows = await query(
+    `SELECT u.UserId, u.Name,
+            (SELECT AVG(sp.AggregateScorePct) FROM dbo.StudentProgress sp JOIN dbo.Topics t ON t.TopicId = sp.TopicId
+              WHERE sp.StudentId = u.UserId AND t.Status = N'Published' AND t.SubjectId IN (SELECT fa.SubjectId ${scope})) AS AvgScorePct,
+            (SELECT COUNT(*) FROM dbo.Submissions s JOIN dbo.Activities a ON a.ActivityId = s.ActivityId JOIN dbo.Topics t ON t.TopicId = a.TopicId
+              WHERE s.StudentId = u.UserId AND t.SubjectId IN (SELECT fa.SubjectId ${scope})) AS SubmissionCount
+       FROM dbo.Users u JOIN dbo.Roles r ON r.RoleId = u.RoleId
+      WHERE u.BatchId = @b AND r.RoleName = @role AND u.Status = N'Active'
+      ORDER BY u.Name`,
+    p,
+  );
+  res.json(rows.map((r) => ({
+    studentId: r.UserId, name: r.Name, submissionCount: r.SubmissionCount,
+    avgScorePct: r.AvgScorePct == null ? null : Math.round(r.AvgScorePct * 100) / 100,
   })));
 });
 

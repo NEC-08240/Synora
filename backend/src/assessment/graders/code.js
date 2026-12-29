@@ -1,6 +1,8 @@
 import { HttpError, badRequest, serviceUnavailable } from '../../http.js';
 
 const MAX_SOURCE_CHARS = 64 * 1024;
+// One looping submission must not hold a grading slot for test cases x run timeout.
+const RUN_BUDGET_MS = 20000;
 
 /** Spec 6.1: CRLF -> LF, trailing whitespace per line, trailing blank lines dropped. */
 export function normalizeOutput(text) {
@@ -21,7 +23,13 @@ export async function grade(activity, payload, { runCode = async (r) => (await i
 
   const results = [];
   let timedOut = false;
+  let spentMs = 0;
   for (const tc of cases) {
+    if (spentMs >= RUN_BUDGET_MS) {
+      timedOut = true;
+      results.push({ testCaseId: tc.TestCaseId, passed: false, actualOutput: '', executionTimeMs: 0 });
+      continue;
+    }
     let run;
     try {
       run = await runCode({ language: activity.language, source, stdin: tc.InputData ?? '' });
@@ -38,6 +46,7 @@ export async function grade(activity, payload, { runCode = async (r) => (await i
       };
     }
     if (run.timedOut) timedOut = true;
+    spentMs += run.durationMs ?? 0;
     const passed = run.exitCode === 0 && !run.timedOut && normalizeOutput(run.stdout) === normalizeOutput(tc.ExpectedOutput);
     results.push({ testCaseId: tc.TestCaseId, passed, actualOutput: run.stdout ?? '', executionTimeMs: run.durationMs ?? 0 });
   }

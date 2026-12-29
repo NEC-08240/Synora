@@ -1,5 +1,7 @@
 import { Play, SquareTerminal } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { editorContext } from '../tutorContext.js';
+import { useDraft } from '../activityHooks.js';
 import { api } from '../api.js';
 import { btn } from './Shell.jsx';
 import { OUTPUT_LIMIT_NOTICE, runErrorMessage } from '../practiceMessages.js';
@@ -15,12 +17,12 @@ const LABELS = { c: 'C', cpp: 'C++', sql: 'SQL' };
 const languageForSubject = (title = '') => (/c\+\+/i.test(title) ? 'cpp' : /sql/i.test(title) ? 'sql' : 'c');
 
 /** Workspace centre pane: editor, run button, output. Execution happens server-side (see practice-execution.md). */
-export default function PracticePanel({ task = null, lesson = null }) {
+export default function PracticePanel({ task = null, lesson = null, onContext = null }) {
   // task (graded activity view): { activity, onSubmit(source, language) }. Starter code seeds the editor; SQL tasks are SQL only.
   // lesson (workspace view): { subjectTitle, starter: { language, code } | null }. Language defaults to the subject; the starter seeds the editor.
   const taskSql = task?.activity.activityType === 'SQL';
   const lessonLanguage = lesson ? (lesson.starter?.language ?? languageForSubject(lesson.subjectTitle)) : null;
-  const startLanguage = task ? (taskSql ? 'sql' : 'c') : (lessonLanguage ?? 'c');
+  const startLanguage = task ? (taskSql ? 'sql' : (task.activity.language ?? 'c')) : (lessonLanguage ?? 'c');
   const [language, setLanguage] = useState(startLanguage);
   const [sources, setSources] = useState(() => {
     const starter = task ? task.activity.starterCode : lesson?.starter?.code;
@@ -33,6 +35,11 @@ export default function PracticePanel({ task = null, lesson = null }) {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
+  // The tutor reads this when a question is sent, so a ref is enough (no re-render per keystroke).
+  useEffect(() => {
+    onContext?.(editorContext({ language, source: sources[language], result, error }));
+  });
+
   useEffect(() => {
     let ignore = false;
     api('GET', '/execute/status')
@@ -40,6 +47,8 @@ export default function PracticePanel({ task = null, lesson = null }) {
       .catch(() => { if (!ignore) setStatus({ code: false, sql: false }); });
     return () => { ignore = true; };
   }, []);
+
+  const draft = useDraft(task?.activity.activityId, (content) => setSources((s) => ({ ...s, [startLanguage]: content })));
 
   const isSql = language === 'sql';
   // Run stays disabled until the runner status is known, so a click cannot race the status check.
@@ -52,7 +61,7 @@ export default function PracticePanel({ task = null, lesson = null }) {
     try {
       const source = sources[language];
       setResult(isSql
-        ? await api('POST', '/execute/sql', { sql: source })
+        ? await api('POST', '/execute/sql', { sql: source, setupScript: task ? task.activity.sqlSpec?.setupScript : lesson.starter?.setup })
         : await api('POST', '/execute/code', { language, source, stdin }));
     } catch (e) {
       setError(runErrorMessage(e));
@@ -73,16 +82,24 @@ export default function PracticePanel({ task = null, lesson = null }) {
         <select
           id="practice-language"
           value={language}
+          disabled={busy}
           onChange={(e) => { setLanguage(e.target.value); setResult(null); setError(''); }}
           className="rounded-md border border-code-muted/50 bg-code-bg px-2 py-1 text-sm text-code-text"
         >
-          {Object.keys(LABELS).filter((k) => !task || (taskSql ? k === 'sql' : k !== 'sql')).map((k) => <option key={k} value={k}>{LABELS[k]}</option>)}
+          {Object.keys(LABELS).filter((k) => !task || k === startLanguage).map((k) => <option key={k} value={k}>{LABELS[k]}</option>)}
         </select>
-        <button onClick={run} disabled={busy || !available} className="ml-auto inline-flex h-8 items-center gap-1.5 rounded-md bg-code-accent px-3 text-sm font-semibold text-[#062B27] hover:brightness-110 disabled:opacity-50">
+        <span role="status" className="ml-auto text-xs text-code-muted">{draft.note}</span>
+        <button onClick={run} disabled={busy || !available} className="inline-flex h-8 items-center gap-1.5 rounded-md bg-code-accent px-3 text-sm font-semibold text-[#062B27] hover:brightness-110 disabled:opacity-50">
           <Play aria-hidden="true" className="size-3.5" />{busy ? 'Running…' : 'Run'}
         </button>
-        {task && <button onClick={submit} disabled={submitting} className={`${btn} h-8`}>{submitting ? 'Submitting…' : 'Submit'}</button>}
+        {task?.onSubmit && <button onClick={submit} disabled={submitting} className={`${btn} h-8`}>{submitting ? 'Submitting…' : 'Submit'}</button>}
       </div>
+      {taskSql && task.activity.sqlSpec?.setupScript && (
+        <details open className="border-b border-code-muted/30 bg-code-bg-2 px-3 py-2 text-xs text-code-text">
+          <summary className="cursor-pointer text-code-muted">Tables for this task</summary>
+          <pre tabIndex={0} className="mt-1 max-h-32 overflow-auto whitespace-pre-wrap font-mono">{task.activity.sqlSpec.setupScript}</pre>
+        </details>
+      )}
       {status && !available && (
         <p role="status" className="border-b border-border px-3 py-2 text-xs text-warning">
           The {LABELS[language]} runner is not configured on this server.
@@ -92,7 +109,7 @@ export default function PracticePanel({ task = null, lesson = null }) {
         aria-label={`${LABELS[language]} editor`}
         spellCheck={false}
         value={sources[language]}
-        onChange={(e) => setSources({ ...sources, [language]: e.target.value })}
+        onChange={(e) => { setSources({ ...sources, [language]: e.target.value }); draft.edit(e.target.value); }}
         className="min-h-0 flex-1 resize-none bg-code-bg p-4 font-mono text-sm leading-6 text-code-text outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-code-accent"
       />
       {!isSql && (
@@ -106,7 +123,7 @@ export default function PracticePanel({ task = null, lesson = null }) {
       )}
       <div className="h-2/5 overflow-auto border-t border-code-muted/30 bg-code-bg p-3 font-mono text-xs text-code-text" aria-live="polite">
         {error && <p role="alert" className="alert">{error}</p>}
-        {!error && !result && <p className="text-code-muted">Press Run to compile and run the code above. Output appears here.</p>}
+        {!error && !result && <p className="text-code-muted">Press Run to {isSql ? 'run the query' : 'compile and run the code'} above. Output appears here.</p>}
         {result && (isSql ? <SqlResult r={result} /> : <CodeResult r={result} />)}
       </div>
     </section>
@@ -133,12 +150,12 @@ function SqlResult({ r }) {
     <>
       <table className="border-collapse">
         <thead>
-          <tr>{r.columns.map((c) => <th key={c} className="border border-code-muted/40 px-2 py-1 text-left text-code-accent">{c}</th>)}</tr>
+          <tr>{r.columns.map((c) => <th key={c} className="border border-code-muted/40 px-2 py-1 text-left text-code-accent!">{c}</th>)}</tr>
         </thead>
         <tbody>
           {r.rows.map((row, i) => (
             // Result rows have no identity and never reorder, so the index is a safe key.
-            <tr key={i}>{r.columns.map((c) => <td key={c} className="border border-border px-2 py-1">{String(row[c] ?? 'NULL')}</td>)}</tr>
+            <tr key={i}>{r.columns.map((c) => <td key={c} className="border border-code-muted/40 px-2 py-1">{String(row[c] ?? 'NULL')}</td>)}</tr>
           ))}
         </tbody>
       </table>

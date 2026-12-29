@@ -16,7 +16,7 @@ Synora enforces these limits on the server:
 - Administrators cannot author activities. The API returns "Only faculty can author activities."
 - Administrators cannot grade submissions. The API returns "Only faculty can grade submissions."
 
-The subject links on the Manage page open the authoring screens, but saving changes there fails for an administrator. Use a faculty account for authoring.
+The subject links on the Manage page open the topic, lesson and activity screens as read-only. Use a faculty account for authoring.
 
 ## 1. Sign in
 
@@ -28,7 +28,7 @@ You land on the **Manage** page. It links to **Users**, **Batches**, **Assignmen
 
 ## 2. Manage users
 
-Open **Users** from the Manage page.
+Open **Users** from the Manage page. Use **Search users** to find someone by name, email or role.
 
 ### Add a user
 
@@ -46,11 +46,13 @@ Each user has a status: **Active**, **Suspended** or **Archived**. Only an activ
 
 Use the button in the **Action** column of the user row (for example **Deactivate**) to change it. Suspended and Archived users cannot sign in.
 
+**Edit user** changes a name, batch, password or role. The role can change only while the account has no coursework, allocations or authored content, and you cannot change your own role or deactivate your own account. Deactivating and other destructive actions ask you to confirm first.
+
 ## 3. Manage batches
 
 Open **Batches** from the Manage page.
 
-1. Under **Create batch**, enter the batch name and the academic year (up to 20 characters).
+1. Under **Create batch**, enter the batch name and the academic year (like 2026 or 2026-27).
 2. Select **Create batch**.
 3. Use the button in the **Action** column of a batch row (for example **Archive**) to change its status.
 

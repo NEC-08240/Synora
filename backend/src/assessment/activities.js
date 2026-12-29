@@ -5,8 +5,9 @@ import { badRequest, conflict, notFound, serviceUnavailable } from '../http.js';
 import { idParam, validate } from '../validate.js';
 import { config } from '../config.js';
 import { findForbiddenStatement, isSqlSandboxAvailable, runSql } from '../practice/sql.js';
-import { assertCanAuthorActivity, assertCanReadActivity, loadActivity } from './access.js';
+import { assertCanAuthorActivity, assertFacultyAuthor, assertCanReadActivity, assertCanReviewActivity, loadActivity } from './access.js';
 import { activityFaculty, activityStudent } from './project.js';
+import { codingLanguage } from './grader.js';
 
 /*
  * Authoring (M3-1, endpoints 1-8). Declares ONLY method+path pairs (no router.use): this router is mounted ahead of
@@ -90,6 +91,7 @@ async function withEditLock(activityId, fn) {
 }
 
 async function loadForAuthoring(req) {
+  assertFacultyAuthor(req.user);
   const activity = await loadActivity(idParam(req.params.id));
   await assertCanAuthorActivity(req.user, activity.SubjectId);
   return activity;
@@ -99,11 +101,12 @@ async function loadForAuthoring(req) {
 
 activitiesRouter.get('/topics/:topicId/activities', async (req, res) => {
   const topic = await loadTopic(idParam(req.params.topicId, 'topicId'));
-  await assertCanReadActivity(req.user, { Status: 'Published', TopicStatus: topic.Status, SubjectId: topic.SubjectId });
+  await assertCanReadActivity(req.user, { Status: 'Published', TopicStatus: topic.Status, SubjectId: topic.SubjectId }, 'Topic');
   const student = isStudent(req.user);
   const rows = await query(
-    `SELECT * FROM dbo.Activities WHERE TopicId = @topicId ${student ? "AND Status = N'Published'" : ''} ORDER BY ActivityId`,
-    { topicId: topic.TopicId },
+    `SELECT * FROM dbo.Activities a WHERE TopicId = @topicId ${student ? `AND (Status = N'Published' OR (Status = N'Archived'
+       AND EXISTS (SELECT 1 FROM dbo.Submissions s WHERE s.ActivityId = a.ActivityId AND s.StudentId = @me)))` : ''} ORDER BY ActivityId`,
+    { topicId: topic.TopicId, me: req.user.UserId },
   );
   const project = student ? activityStudent : activityFaculty;
   const activities = rows.map((r) => {
@@ -114,8 +117,9 @@ activitiesRouter.get('/topics/:topicId/activities', async (req, res) => {
 });
 
 activitiesRouter.post('/topics/:topicId/activities', async (req, res) => {
+  assertFacultyAuthor(req.user);
   const topic = await loadTopic(idParam(req.params.topicId, 'topicId'));
-  await assertCanAuthorActivity(req.user, topic.SubjectId);
+  await assertCanAuthorActivity(req.user, topic.SubjectId, 'Topic');
   const b = validate(req.body, {
     activityType: { type: 'enum', values: TYPES, required: true },
     title: { type: 'string', required: true, max: 150 },
@@ -149,9 +153,13 @@ activitiesRouter.post('/topics/:topicId/activities', async (req, res) => {
 
 activitiesRouter.get('/activities/:id', async (req, res) => {
   const activity = await loadActivity(idParam(req.params.id));
-  await assertCanReadActivity(req.user, activity);
+  await assertCanReviewActivity(req.user, activity);
   const details = await loadDetails(activity);
-  res.json({ activity: isStudent(req.user) ? activityStudent(activity, details) : activityFaculty(activity, details) });
+  const view = isStudent(req.user) ? activityStudent(activity, details) : activityFaculty(activity, details);
+  if (activity.ActivityType === 'Coding') view.language = await codingLanguage(activity.SubjectId);
+  // Practice can be set in the SQL subject too, where there is no coding language.
+  if (activity.ActivityType === 'Practice') view.language = (await codingLanguage(activity.SubjectId)) ?? 'sql';
+  res.json({ activity: view });
 });
 
 const PATCH_COLUMNS = { title: 'Title', instructions: 'Instructions', maxScore: 'MaxScore', starterCode: 'StarterCode', hints: 'Hints', timeLimitMs: 'TimeLimitMs' };
@@ -183,7 +191,7 @@ activitiesRouter.patch('/activities/:id', async (req, res) => {
 
 /* ------------------------------ 5. status ------------------------------ */
 
-const TRANSITIONS = { Draft: ['Published', 'Archived'], Published: ['Archived'], Archived: [] };
+const TRANSITIONS = { Draft: ['Published', 'Archived'], Published: ['Draft', 'Archived'], Archived: [] };
 
 async function assertPublishable(activity) {
   const fail = (msg) => { throw badRequest(`Cannot publish: ${msg}`); };
@@ -196,24 +204,41 @@ async function assertPublishable(activity) {
     }
     case 'Coding': {
       if (!details.testCases.length) fail('add at least one test case');
-      const subject = await queryOne('SELECT Title FROM dbo.Subjects WHERE SubjectId = @id', { id: activity.SubjectId });
-      if (!/^c(\+\+)?(\s|$)/i.test(subject?.Title ?? '')) fail('Coding activities are only supported for C and C++ subjects');
+      if (!(await codingLanguage(activity.SubjectId))) fail('Coding activities are only supported for C and C++ subjects');
       break;
     }
     case 'SQL': {
       if (!details.sqlSpec) fail('set the SQL spec');
       if (!isSqlSandboxAvailable()) throw serviceUnavailable('SQL sandbox unavailable; cannot validate the setup script');
       const out = await runSql({ sql: 'SELECT 1 AS ok', setupScript: details.sqlSpec.SetupScript });
-      if (out.error) fail('the setup script does not run in the sandbox');
+      if (out.error) fail(`the setup script does not run in the sandbox: ${out.error}`);
       break;
     }
     default:
   }
 }
 
+/** Back to Draft only while no student has touched it. The status is written first so the row is locked before the check. */
+async function unpublish(activityId) {
+  const tx = new sql.Transaction(await getPool());
+  await tx.begin();
+  try {
+    const moved = await txQuery(tx, "UPDATE dbo.Activities SET Status = 'Draft' OUTPUT INSERTED.ActivityId WHERE ActivityId = @id AND Status = 'Published'", { id: activityId });
+    if (!moved[0]) throw conflict('Activity status changed concurrently');
+    const used = await txQuery(tx, `SELECT TOP 1 1 AS x FROM (
+      SELECT ActivityId FROM dbo.Submissions WHERE ActivityId = @id
+      UNION ALL SELECT ActivityId FROM dbo.PracticeDrafts WHERE ActivityId = @id) AS u`, { id: activityId });
+    if (used[0]) throw conflict('Students have already started this activity, so it cannot go back to draft');
+    await tx.commit();
+  } catch (err) {
+    await tx.rollback().catch(() => {});
+    throw err;
+  }
+}
+
 activitiesRouter.post('/activities/:id/status', async (req, res) => {
   const activity = await loadForAuthoring(req);
-  const { status } = validate(req.body, { status: { type: 'enum', values: ['Published', 'Archived'], required: true } });
+  const { status } = validate(req.body, { status: { type: 'enum', values: ['Draft', 'Published', 'Archived'], required: true } });
   if (!TRANSITIONS[activity.Status].includes(status)) throw conflict(`Cannot change status from ${activity.Status} to ${status}`);
   if (status === 'Published') {
     // checks and flip share one edit-lock transaction, so content cannot change between "valid" and "published"
@@ -221,6 +246,10 @@ activitiesRouter.post('/activities/:id/status', async (req, res) => {
       await assertPublishable(await loadActivity(activity.ActivityId));
       await txQuery(tx, "UPDATE dbo.Activities SET Status = N'Published' WHERE ActivityId = @id", { id: activity.ActivityId });
     });
+    return res.json({ activity: await authoringView(activity.ActivityId) });
+  }
+  if (status === 'Draft') {
+    await unpublish(activity.ActivityId);
     return res.json({ activity: await authoringView(activity.ActivityId) });
   }
   const updated = await queryOne(

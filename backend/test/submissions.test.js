@@ -82,7 +82,7 @@ test('draft: rejects Quiz, oversize, non-string, non-students, unpublished and u
     assert.equal((await api('GET', `${base(coding.activityId)}/draft`, { cookie })).status, 403);
     assert.equal((await api('PUT', `${base(coding.activityId)}/draft`, { cookie, body: { content: 'x' } })).status, 403);
   }
-  assert.equal((await api('GET', `${base(draftAct.activityId)}/draft`, { cookie: student })).status, 403);
+  assert.equal((await api('GET', `${base(draftAct.activityId)}/draft`, { cookie: student })).status, 404);
   assert.equal((await api('GET', `${base(2_000_000_000)}/draft`, { cookie: student })).status, 404);
   assert.equal((await api('GET', `${base('abc')}/draft`, { cookie: student })).status, 400);
 });
@@ -186,7 +186,7 @@ test('assignment: stored Submitted with NULL score, no grader; practice and non-
   assert.equal((await api('POST', `${base(p.activityId)}/submissions`, { cookie: student, body: { content: 'x' } })).status, 400);
   for (const cookie of [faculty, admin]) assert.equal((await api('POST', url, { cookie, body: { content: 'x' } })).status, 403);
   const hidden = await createActivityFixture({ type: 'Assignment', status: 'Draft' });
-  assert.equal((await api('POST', `${base(hidden.activityId)}/submissions`, { cookie: student, body: { content: 'x' } })).status, 403);
+  assert.equal((await api('POST', `${base(hidden.activityId)}/submissions`, { cookie: student, body: { content: 'x' } })).status, 404);
   assert.equal((await api('POST', `${base(2_000_000_000)}/submissions`, { cookie: student, body: { content: 'x' } })).status, 404);
 });
 
@@ -239,7 +239,7 @@ test('events: TabSwitch only, 1 per 5s per student+activity (excess silently 204
   assert.equal((await api('POST', url, { cookie: student, body: {} })).status, 400);
   assert.equal((await api('POST', url, { cookie: faculty, body: { eventType: 'TabSwitch' } })).status, 403);
   const draft = await createActivityFixture({ type: 'Coding', status: 'Draft' });
-  assert.equal((await api('POST', `${base(draft.activityId)}/events`, { cookie: student, body: { eventType: 'TabSwitch' } })).status, 403);
+  assert.equal((await api('POST', `${base(draft.activityId)}/events`, { cookie: student, body: { eventType: 'TabSwitch' } })).status, 404);
   const other = await createActivityFixture({ type: 'Coding' });
   assert.equal((await api('POST', `${base(other.activityId)}/events`, { cookie: student, body: { eventType: 'TabSwitch' } })).status, 201, 'limit is per activity');
 });
@@ -280,4 +280,18 @@ test('sentinel: hidden values never appear in any student response, error body o
   assert.ok(!bodies.join('\n').includes(SENTINEL), 'hidden value in a response body');
   assert.ok(!seen.join('\n').includes(SENTINEL), 'hidden value in console output');
   assert.ok(!/isCorrect|explanation|expectedOutput|expectedResult|inputData|actualOutput/i.test(bodies.join('\n')));
+});
+
+test('an archived activity stays readable to a student who submitted to it, and takes no new attempt (FR3.3)', async () => {
+  const f = await createActivityFixture({ type: 'Assignment' });
+  const student = await login('student');
+  const submit = () => api('POST', `${base(f.activityId)}/submissions`, { cookie: student, body: { content: 'my answer' } });
+  assert.equal((await submit()).status, 201);
+  await query(`UPDATE dbo.Activities SET Status = N'Archived' WHERE ActivityId = @id`, { id: f.activityId });
+  assert.equal((await api('GET', base(f.activityId), { cookie: student })).status, 200);
+  const mine = await api('GET', `${base(f.activityId)}/submissions/mine`, { cookie: student });
+  assert.equal(mine.body[0].submittedContent, 'my answer');
+  const list = await api('GET', `/api/v1/topics/${f.topicId}/activities`, { cookie: student });
+  assert.ok(list.body.activities.some((a) => a.activityId === f.activityId));
+  assert.equal((await submit()).status, 404);
 });

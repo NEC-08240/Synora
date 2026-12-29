@@ -19,6 +19,7 @@ export const loadMyProgress = () => api('GET', '/progress/me');
 export const loadMyRecommendations = () => api('GET', '/recommendations/me');
 export const loadBatches = async () => (await api('GET', '/batches')).batches;
 export const loadBatchTopics = (batchId) => api('GET', `/analytics/batches/${encodeURIComponent(batchId)}/topics`);
+export const loadBatchStudents = (batchId) => api('GET', `/analytics/batches/${encodeURIComponent(batchId)}/students`);
 export const loadBatchAlerts = (batchId) => api('GET', `/analytics/batches/${encodeURIComponent(batchId)}/alerts`);
 
 const FACULTY_RULE_LABELS = { LOW_SCORE: 'Low score', INACTIVE: 'Inactive', FOCUS_LOSS: 'Tab switching' };

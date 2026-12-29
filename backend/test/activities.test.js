@@ -48,6 +48,16 @@ test('create validates and defaults, admin and student get 403, bad ids 400/404'
   assert.equal((await api('GET', '/api/v1/activities/99999999', { cookie: faculty })).status, 404);
 });
 
+test('a published Practice reaches the student with an editor language', async () => {
+  const { topicId } = await draftFixture();
+  const c = await create(topicId, base({ activityType: 'Practice', isGraded: false, maxScore: undefined }));
+  const id = c.body.activity.activityId;
+  assert.equal((await api('POST', `/api/v1/activities/${id}/status`, { cookie: faculty, body: { status: 'Published' } })).status, 200);
+  const r = await api('GET', `/api/v1/activities/${id}`, { cookie: student });
+  assert.equal(r.status, 200);
+  assert.ok(['c', 'cpp', 'sql'].includes(r.body.activity.language));
+});
+
 test('coding timeLimitMs defaults; PATCH edits, null clears hints, status ignored', async () => {
   const { topicId } = await draftFixture();
   const c = await create(topicId, base({ activityType: 'Coding', hints: 'h' }));
@@ -60,6 +70,15 @@ test('coding timeLimitMs defaults; PATCH edits, null clears hints, status ignore
   assert.equal(p.body.activity.status, 'Draft');
   assert.equal((await api('PATCH', `/api/v1/activities/${id}`, { cookie: admin, body: { title: 'x' } })).status, 403);
   assert.equal((await api('PATCH', `/api/v1/activities/${id}`, { cookie: faculty, body: {} })).status, 400);
+});
+
+test('a coding activity reports the language of its subject', async () => {
+  for (const [subject, language] of [['C Programming', 'c'], ['C++ Programming', 'cpp']]) {
+    const { activityId } = await createActivityFixture({ type: 'Coding', subject });
+    for (const cookie of [student, faculty]) {
+      assert.equal((await api('GET', `/api/v1/activities/${activityId}`, { cookie })).body.activity.language, language);
+    }
+  }
 });
 
 test('quiz questions: validation, replace, maxScore sum, wrong type', async () => {
@@ -86,7 +105,7 @@ test('quiz questions: validation, replace, maxScore sum, wrong type', async () =
   assert.equal(tc.status, 400);
 });
 
-test('publish, edit lock, no reverse transitions, student projection and sentinel', async () => {
+test('publish, edit lock, back to draft only while untouched, student projection and sentinel', async () => {
   const { topicId } = await draftFixture();
   const id = (await create(topicId, base())).body.activity.activityId;
   await api('PUT', `/api/v1/activities/${id}/questions`, { cookie: faculty, body: { questions: quiz() } });
@@ -95,7 +114,8 @@ test('publish, edit lock, no reverse transitions, student projection and sentine
   assert.equal((await pub('Bogus')).status, 400);
   assert.equal((await pub('Published')).status, 200);
   assert.equal((await pub('Published')).status, 409);
-  assert.equal((await pub('Draft')).status, 400);
+  assert.equal((await pub('Draft')).status, 200);
+  assert.equal((await pub('Published')).status, 200);
   assert.equal((await api('PATCH', `/api/v1/activities/${id}`, { cookie: faculty, body: { title: 'z' } })).status, 409);
   assert.equal((await api('PUT', `/api/v1/activities/${id}/questions`, { cookie: faculty, body: { questions: quiz() } })).status, 409);
 
@@ -111,15 +131,21 @@ test('publish, edit lock, no reverse transitions, student projection and sentine
   const fac = await api('GET', `/api/v1/activities/${id}`, { cookie: admin });
   assert.equal(fac.status, 200);
   assert.ok(JSON.stringify(fac.body).includes(SENTINEL));
+  const { UserId } = (await query(`SELECT UserId FROM dbo.Users WHERE Email = N'student@synora.local'`))[0];
+  await query(`INSERT dbo.PracticeDrafts (StudentId, ActivityId, Content) VALUES (@u, @id, N'x')`, { u: UserId, id });
+  assert.equal((await pub('Draft')).status, 409);
+  await query('DELETE dbo.PracticeDrafts WHERE ActivityId = @id', { id });
+  await query(`INSERT dbo.Submissions (ActivityId, StudentId, AttemptNo, Status, SubmittedContent) VALUES (@id, @u, 1, N'Submitted', N'x')`, { id, u: UserId });
+  assert.equal((await pub('Draft')).status, 409);
+  assert.equal((await api('GET', `/api/v1/activities/${id}`, { cookie: student })).status, 200);
   assert.equal((await pub('Archived')).status, 200);
-  assert.equal((await api('GET', `/api/v1/activities/${id}`, { cookie: student })).status, 403);
   assert.equal((await pub('Published')).status, 409);
 });
 
 test('draft activities are hidden from students; lock once submissions exist', async () => {
   const { topicId } = await draftFixture();
   const id = (await create(topicId, base({ activityType: 'Assignment' }))).body.activity.activityId;
-  assert.equal((await api('GET', `/api/v1/activities/${id}`, { cookie: student })).status, 403);
+  assert.equal((await api('GET', `/api/v1/activities/${id}`, { cookie: student })).status, 404);
   const list = await api('GET', `/api/v1/topics/${topicId}/activities`, { cookie: student });
   assert.equal(list.body.activities.length, 0);
   const fl = await api('GET', `/api/v1/topics/${topicId}/activities`, { cookie: faculty });
