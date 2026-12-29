@@ -269,6 +269,18 @@ async function runQueued(job) {
   }
 }
 
+/** Gives every result column its own key: `SELECT COUNT(*), AVG(x)` and `s.name, d.name` would otherwise merge. */
+export function uniqueNames(names) {
+  const seen = new Set();
+  return names.map((name, i) => {
+    const base = name || `(column ${i + 1})`;
+    let unique = base;
+    for (let n = 2; seen.has(unique); n += 1) unique = `${base} (${n})`;
+    seen.add(unique);
+    return unique;
+  });
+}
+
 /**
  * Runs one batch in stream mode so rows are never buffered past maxRows. Resolves on 'done' only:
  * in stream mode mssql emits 'error' and then 'done', and the batch promise never rejects.
@@ -279,15 +291,16 @@ function streamBatch(request, text, { keepRows }) {
   let recordsetIndex = -1;
   let stopped = false;
   request.stream = true;
+  request.arrayRowMode = true;
   return new Promise((resolve, reject) => {
     request.on('recordset', (columns) => {
       recordsetIndex += 1;
-      if (recordsetIndex === 0) out.columns = Object.keys(columns);
+      if (recordsetIndex === 0) out.columns = uniqueNames(columns.map((c) => c.name));
     });
     request.on('row', (row) => {
       if (!keepRows || recordsetIndex !== 0 || stopped) return;
       if (out.rows.length < maxRows) {
-        out.rows.push(row);
+        out.rows.push(Object.fromEntries(out.columns.map((name, i) => [name, row[i]])));
         return;
       }
       // The row past maxRows proves truncation: cancel so the server stops producing rows.
