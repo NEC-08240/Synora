@@ -1,6 +1,6 @@
 # Synopsis V2: status and changes to report
 
-Status on 28 December 2026. Use it to update the final report; do not silently edit the submitted synopsis.
+Status on 29 December 2026. Use it to update the final report; do not silently edit the submitted synopsis.
 
 ## Functional requirements
 
@@ -10,7 +10,7 @@ Status on 28 December 2026. Use it to update the final report; do not silently e
 |---|---|---|---|
 | 1.1 | Lessons with text, multimedia, code | Working | Images, tables and YouTube videos show in lessons |
 | 1.2 | Keep the active subject, topic, lesson | Working | Resume follows the student's account |
-| 1.3 | AI help by text and voice | Working | Voice tested with a synthetic spoken question, not a real microphone |
+| 1.3 | AI help by text and voice | Working | Typed questions include the editor code, spoken ones do not. Voice tested with a synthetic spoken question, not a real microphone |
 | 1.4 | Real-time AI over WebSocket | Working | |
 | 1.5 | Session controls, timeout, status | Working | Idle timeout not timed by hand |
 | 2.1–2.3 | C/C++ and SQL workspaces, controlled execution | Working | |
@@ -22,10 +22,12 @@ Status on 28 December 2026. Use it to update the final report; do not silently e
 | 3.4–3.6 | Deterministic C/C++ and SQL grading, manual grading | Working | |
 | 4.1 | Allocation; faculty author topics and lessons | Working | Faculty who share a subject across batches can all author it |
 | 4.2 | Manage activities and assessments | Working | A published activity can go back to draft until a student starts it; after that it is locked |
-| 4.3–4.4 | Review, grade, monitor students and batches | Working | |
+| 4.3–4.4 | Review, grade, monitor students and batches | Working | Faculty can preview lessons and the tutor; no per-student drill-down screen |
 | 4.5 | Manage users, roles, allocation | Working | Role can change only while the account has no coursework, allocations or content |
 | 4.6–4.7 | Role-based access, archival | Working | |
 | 5.1–5.5 | Activity records, topic scores, weak topics, recommendations, faculty analytics | Working | |
+
+Also from the role descriptions: the administrator has a platform usage and health page with printable user and batch reports, and can create and rename subjects (archiving a subject is not built).
 
 ## Changes to state in the report
 
