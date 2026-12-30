@@ -16,6 +16,7 @@ export const loadSubmissions = (activityId, filter = 'all') =>
   api('GET', `/activities/${encodeURIComponent(activityId)}/submissions${filter === 'all' ? '' : `?status=${encodeURIComponent(filter)}`}`);
 
 export const loadSubmission = (id) => api('GET', `/submissions/${encodeURIComponent(id)}`);
+export const loadResults = (id) => api('GET', `/submissions/${encodeURIComponent(id)}/results`);
 
 export const saveGrade = (id, score, feedback) => api('PATCH', `/submissions/${encodeURIComponent(id)}/grade`, { score, feedback });
 
