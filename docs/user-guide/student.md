@@ -45,6 +45,7 @@ Select **Back to the hub** to leave the workspace.
 
 - **C and C++.** Type your program and select **Run**. Use **Program input (stdin)** to give input. The output shows below the editor. You may see "Compilation failed" or "Time limit exceeded".
 - **SQL.** Write a query and select **Run**. The result appears as a table. Each run uses a sandbox database, so your query cannot change the real data.
+- **Runs are counted.** Your faculty can see how many times you ran code. The code and its output are not stored by this count.
 - **Run is disabled** when the runner is not set up on the server. Ask your instructor or administrator.
 
 ### AI tutor
