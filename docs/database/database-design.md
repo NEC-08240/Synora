@@ -301,9 +301,9 @@ Constraint: `UNIQUE(SubmissionId, TestCaseId)`.
 |---|---|---|---|
 | EventId | BIGINT | PK | Event identifier. |
 | StudentId | INT | FK → Users, NOT NULL | Student concerned. |
-| EventType | NVARCHAR(30) | NOT NULL, CHECK in ('LessonViewed','ActivitySubmitted','AIQuery','TabSwitch') | Event kind. |
+| EventType | NVARCHAR(30) | NOT NULL, CHECK in ('LessonViewed','ActivitySubmitted','AIQuery','TabSwitch','PracticeRun') | Event kind. |
 | LessonId | INT | FK → Lessons, NULL | Set for LessonViewed; optional context for AIQuery. |
-| ActivityId | INT | FK → Activities, NULL | Set for ActivitySubmitted and TabSwitch. |
+| ActivityId | INT | FK → Activities, NULL | Set for ActivitySubmitted and TabSwitch; a PracticeRun sets this or LessonId. |
 | OccurredAt | DATETIME2 | NOT NULL | Event time. |
 
 Constraints:

@@ -10,7 +10,7 @@
    constraints and indexes. Use a throwaway name (e.g. SynoraScratch) to
    experiment; never point experiments at SynoraV1 or any *_Sandbox database.
    Re-runnable: every object is created only if it does not already exist, and
-   nothing is dropped. It never drops or alters existing data.
+   nothing is dropped. It never drops or alters existing data (one check constraint is widened in place).
 
    Constraint naming: PK_<Table>, UQ_<Table>_<Cols>, FK_<Child>_<Parent|Role>,
    CK_<Table>_<Rule>, DF_<Table>_<Col>, IX_<Table>_<Cols>, UX_<Table>_<Rule>.
