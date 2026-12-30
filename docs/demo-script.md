@@ -16,6 +16,9 @@ A walkthrough for the project defence. It uses the three seeded demo roles.
 
 - All three accounts use the password you set as `SEED_PASSWORD` when you seeded. Do not write it on screen or in slides.
 - Check the AI tutor and the C/C++ runner before you start. The practice **Run** button and the tutor show a message when they are off. Say so if they are off.
+- Create one Draft activity as faculty, so the Publish step has something to publish.
+- Close Firefox, WhatsApp and other heavy apps before starting Synora (this laptop has 8 GB and the database times out when memory is short).
+- Wait a few minutes after starting, then do one C run and one SQL run before presenting.
 - Open three browser windows, or use one window per role with separate profiles. Each role signs in separately.
 
 ## Timeline
@@ -31,7 +34,7 @@ A walkthrough for the project defence. It uses the three seeded demo roles.
 | 6:00–6:30 | Second window, then Faculty | Sign in as `faculty@synora.local`. Open **Manage**. | Faculty see only their assigned subjects. |
 | 6:30–7:30 | Faculty | Show a topic's **Lessons** screen, then open a Draft activity. Show the questions and the **Publish** action. | Publishing runs a server check. A failed check shows the reason. |
 | 7:30–8:15 | Faculty | Open **Grading queue**. Grade a written submission with a score and feedback. | Manual grading is for assignments. Other types are graded by the system. |
-| 8:15–8:45 | Faculty | Open **Analytics** and pick a batch. | Topic averages and submission counts for the batch. |
+| 8:15–8:45 | Faculty | Open **Analytics** and pick a batch. | Topic averages, submission counts and practice runs per student. |
 | 8:45–9:30 | Third window, then Administrator | Sign in as `admin@synora.local`. Open **Users**, **Batches** and **Assignments**. | Administrators manage accounts, batches and assignments. |
 | 9:30–10:00 | Administrator | Show that the admin cannot author or grade. | Role limits are enforced on the server. Hiding a button is not the control. |
 
@@ -44,4 +47,4 @@ A walkthrough for the project defence. It uses the three seeded demo roles.
 ## Questions to expect
 
 - **Is it secure?** Role checks run on the server. SQL runs in a sandbox database. Hidden test cases stay hidden from students.
-- **What is not built yet?** Per-student progress screens. The tutor needs internet and a Google preview model, and it runs on one laptop.
+- **What is not built yet?** A detailed per-student screen (faculty see one row per student). Code typed on a lesson page is saved only in that browser, and spoken tutor questions do not include the editor code. The tutor needs internet and a Google preview model.

@@ -16,6 +16,10 @@ One entry point for the three role guides, mapped to the screens in `docs/ui-des
 
 - The tutor answers typed questions in text, and the **Mic** button lets you talk to it. Typed questions include the code in your editor and the last run error. Questions and voice are sent to Google Gemini.
 
+## Practice runs
+
+Each time a student runs code or SQL on a lesson or activity, Synora counts one practice run. Faculty see the count under **Student results**; the administrator sees a total on the platform page. The code is not stored by this count.
+
 ## Screenshots
 
 Taken at 1280px with the demo accounts on the laptop setup, 27 December 2026 (users screens 28 December). The quiz-result image is older.

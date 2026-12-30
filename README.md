@@ -33,7 +33,7 @@ Learn → Interact → Practice → Assess → Analyse → Recommend
 
 ## Module Status
 
-Status as of 2026-12-25. Weekly progress is in [docs/process/weekly-log.md](docs/process/weekly-log.md).
+Status as of 2026-12-30. Weekly progress is in [docs/process/weekly-log.md](docs/process/weekly-log.md).
 
 | # | Module | Status | Evidence |
 |---|---|---|---|
@@ -43,7 +43,7 @@ Status as of 2026-12-25. Weekly progress is in [docs/process/weekly-log.md](docs
 | 4 | Faculty & Course Management | Done | `backend/src/routes/`, `frontend/src/pages/Authoring.jsx`, `frontend/src/pages/LessonAuthoring.jsx` |
 | 5 | Learning Analytics & Rule-Based Recommendations | Done | `backend/src/analytics/`, `frontend/src/pages/Analytics.jsx`, `frontend/src/pages/Progress.jsx` |
 
-Still to do: end-to-end rehearsal, load check, usability test.
+Still to do: a reliable end-to-end rehearsal (the 30 December runs on the laptop failed on database timeouts), a usability test, and updating the AWS server. Load check results: [docs/technical/load-check.md](docs/technical/load-check.md). Manual test sheet: [docs/testing/test-checklist.md](docs/testing/test-checklist.md).
 
 ## Technology Stack
 
@@ -123,7 +123,7 @@ User guides (student, faculty, administrator) and the 10-minute defence demo scr
 
 Setting up a new laptop: follow [docs/technical/laptop-setup.md](docs/technical/laptop-setup.md) (`scripts/setup-laptop.ps1` does the database, `.env`, demo data and runner). The manual steps:
 
-The app is served from one address by the backend, so no separate web server or cloud host is needed.
+The app is served from one address by the backend, so no separate web server is needed. AWS is the main host and this laptop setup is the fallback. The AWS server does not run the current version yet.
 
 1. Set up the database and `backend/.env` as above. Add `http://localhost:4000` and, for public access, the public address to `CORS_ORIGINS`; set `COOKIE_SECURE=true` and `TRUST_PROXY=1`.
 2. For C/C++, install Docker Engine inside WSL2 (Ubuntu) and create a Piston container named `piston`, bound to `127.0.0.1:2000` only (`docs/technical/practice-execution.md`).
@@ -134,5 +134,5 @@ Both links depend on the same laptop. Localhost works without internet, except t
 
 ## Architecture and decisions
 
-- Architecture (components, request and websocket flows, RBAC, deployment shape, planned telemetry and rules engine): [docs/technical/architecture.md](docs/technical/architecture.md)
+- Architecture (components, request and websocket flows, RBAC, deployment shape, telemetry and rules engine): [docs/technical/architecture.md](docs/technical/architecture.md)
 - Architecture Decision Records: [docs/adr/](docs/adr/README.md)

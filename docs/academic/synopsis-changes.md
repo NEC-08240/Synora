@@ -1,6 +1,6 @@
 # Synopsis V2: status and changes to report
 
-Final audit on 30 December 2026, against `main` at `981d395`. Use it to update the final report; do not silently edit the submitted synopsis.
+Final audit on 30 December 2026, against `main` at `981d395`. Practice-run recording was added afterwards (`ea5bfd7`). On `ea5bfd7` the end-to-end run passed login, quiz, C and C++, then failed SQL grading on a database timeout; the rerun failed at login. Use it to update the final report; do not silently edit the submitted synopsis.
 
 ## Functional requirements
 

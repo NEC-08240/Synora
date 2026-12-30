@@ -117,7 +117,7 @@ If the batch is not found, the page shows "Batch not found".
 
 Select **Back to Manage** to return.
 
-**Student results**, under a batch, lists how each student in it is doing.
+**Student results**, under a batch, lists how each student in it is doing. **Practice runs** counts how often each student ran code in your subjects; the code itself is not stored.
 
 ## 6. Limits
 

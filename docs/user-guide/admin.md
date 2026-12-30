@@ -18,6 +18,11 @@ Synora enforces these limits on the server:
 
 The subject links on the Manage page open the topic, lesson and activity screens as read-only. Use a faculty account for authoring.
 
+## Platform usage and subjects
+
+- **Platform usage and health** (the **Platform** link) shows counts of users, batches and recent activity, including practice runs, and whether the database, code runner and tutor are available. **Print report** prints it.
+- **Subjects** are managed on the **Manage** page. Choose **New subject** to add one, or pick a subject to rename, **Archive** or **Restore** it. Archiving hides it from students and stops submissions; records are kept. The practice editor language follows the title (C, C++, DBMS/SQL). After adding a subject, assign a faculty member under **Assignments**.
+
 ## 1. Sign in
 
 1. Open the login page.
