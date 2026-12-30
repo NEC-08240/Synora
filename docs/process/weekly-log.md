@@ -25,11 +25,19 @@ Fill it from the repository state (merged PRs, closed issues), not from memory.
 
 ## Week of 2026-12-07
 
-- See merged pull requests for this week.
+- No entry recorded.
 
 ## Week of 2026-12-21
 
-- Done: Features, fixes and documents merged in PRs #171-#247 between 25 and 30 December: role change, shared-subject authoring, practice and hint features, audit fixes, subject management, laptop setup, practice-run recording (FR5.1).
+- Done: PRs #171-#211 merged from 25 to 27 December (features, fixes and documents).
+- In progress: Audit fixes and testing.
+- Blocked: none recorded.
+- Decisions: none recorded.
+- Next week: Finish audit fixes.
+
+## Week of 2026-12-28
+
+- Done: PRs #212-#249 merged from 28 to 30 December, including subject management, laptop setup and practice-run recording (FR5.1).
 - In progress: Testing on the laptop and updating the AWS server.
 - Blocked: End-to-end runs on 30 December failed on database timeouts on the 8 GB laptop.
 - Decisions: AWS is the main host; the laptop is the fallback.
