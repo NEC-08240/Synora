@@ -86,6 +86,14 @@ async function loadLesson(lessonId) {
   return lesson;
 }
 
+async function assertCanReadLesson(user, lessonId) {
+  const lesson = await loadLesson(lessonId);
+  await assertCanReadSubject(user, lesson.SubjectId, 'Lesson');
+  if (isStudent(user) && (lesson.Status !== 'Published' || lesson.TopicStatus !== 'Published')) throw notFound('Lesson not found');
+  if (isStudent(user)) await assertSubjectActive(lesson.SubjectId);
+  return lesson;
+}
+
 /* --------------------------------- subjects --------------------------------- */
 
 contentRouter.get('/subjects', async (req, res) => {
@@ -243,10 +251,7 @@ contentRouter.get('/lessons/last', requireRole(ROLE.STUDENT), async (req, res) =
 
 contentRouter.get('/lessons/:id', async (req, res) => {
   const lessonId = idParam(req.params.id, 'lesson id');
-  const lesson = await loadLesson(lessonId);
-  await assertCanReadSubject(req.user, lesson.SubjectId, 'Lesson');
-  if (isStudent(req.user) && (lesson.Status !== 'Published' || lesson.TopicStatus !== 'Published')) throw notFound('Lesson not found');
-  if (isStudent(req.user)) await assertSubjectActive(lesson.SubjectId);
+  const lesson = await assertCanReadLesson(req.user, lessonId);
   const resources = await query(`SELECT * FROM dbo.LessonResources WHERE LessonId = @id ORDER BY OrderIndex`, { id: lessonId });
   if (isStudent(req.user)) {
     await query(`INSERT INTO dbo.LearningActivity (StudentId, EventType, LessonId) VALUES (@sid, N'LessonViewed', @lid)`, {
@@ -391,4 +396,4 @@ contentRouter.delete('/lessons/:id/resources/:resourceId', requireRole(ROLE.FACU
 });
 
 // Shared with the assessment module so it applies the same scope rules (it adds its own Admin handling).
-export { isStudent, assertCanReadSubject, assertCanAuthorSubject };
+export { isStudent, assertCanReadSubject, assertCanReadLesson, assertCanAuthorSubject };

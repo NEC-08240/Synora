@@ -77,6 +77,7 @@ export default function Analytics() {
                   <TableHead scope="col" className="text-right">Average score</TableHead>
                   <TableHead scope="col" className="w-48"><span className="sr-only">Average (bar)</span></TableHead>
                   <TableHead scope="col" className="text-right">Submissions</TableHead>
+                  <TableHead scope="col" className="text-right">Practice runs</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -86,6 +87,7 @@ export default function Analytics() {
                     <TableCell className="text-right tabular-nums">{pctText(s.avgScorePct)}</TableCell>
                     <TableCell className="min-w-24"><Bar value={s.avgScorePct} label={`${s.name}: ${pctText(s.avgScorePct)}`} /></TableCell>
                     <TableCell className="text-right tabular-nums">{s.submissionCount}</TableCell>
+                    <TableCell className="text-right tabular-nums">{s.practiceRuns}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>

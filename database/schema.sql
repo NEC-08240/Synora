@@ -337,7 +337,7 @@ CREATE TABLE dbo.LearningActivity (
     ActivityId INT          NULL,
     OccurredAt DATETIME2    NOT NULL CONSTRAINT DF_LearningActivity_OccurredAt DEFAULT SYSUTCDATETIME(),
     CONSTRAINT PK_LearningActivity PRIMARY KEY (EventId),
-    CONSTRAINT CK_LearningActivity_EventType CHECK (EventType IN (N'LessonViewed', N'ActivitySubmitted', N'AIQuery', N'TabSwitch')),
+    CONSTRAINT CK_LearningActivity_EventType CHECK (EventType IN (N'LessonViewed', N'ActivitySubmitted', N'AIQuery', N'TabSwitch', N'PracticeRun')),
     CONSTRAINT CK_LearningActivity_RequiredContext CHECK (
         (EventType <> N'LessonViewed' OR LessonId IS NOT NULL)
         AND (EventType NOT IN (N'ActivitySubmitted', N'TabSwitch') OR ActivityId IS NOT NULL)),
@@ -345,6 +345,20 @@ CREATE TABLE dbo.LearningActivity (
     CONSTRAINT FK_LearningActivity_Lessons FOREIGN KEY (LessonId) REFERENCES dbo.Lessons (LessonId),
     CONSTRAINT FK_LearningActivity_Activities FOREIGN KEY (ActivityId) REFERENCES dbo.Activities (ActivityId)
 );
+GO
+
+-- Databases created before PracticeRun existed: replace the event type check in place. Safe to re-run.
+IF NOT EXISTS (SELECT 1 FROM sys.check_constraints
+               WHERE name = N'CK_LearningActivity_EventType' AND definition LIKE N'%PracticeRun%')
+BEGIN
+    SET XACT_ABORT ON;
+    BEGIN TRANSACTION;
+    IF OBJECT_ID(N'dbo.CK_LearningActivity_EventType', N'C') IS NOT NULL
+        ALTER TABLE dbo.LearningActivity DROP CONSTRAINT CK_LearningActivity_EventType;
+    ALTER TABLE dbo.LearningActivity WITH CHECK ADD CONSTRAINT CK_LearningActivity_EventType
+        CHECK (EventType IN (N'LessonViewed', N'ActivitySubmitted', N'AIQuery', N'TabSwitch', N'PracticeRun'));
+    COMMIT TRANSACTION;
+END
 GO
 
 IF OBJECT_ID(N'dbo.StudentProgress', N'U') IS NULL

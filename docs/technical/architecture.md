@@ -83,11 +83,12 @@ Generic description; no hosts, addresses or credentials are recorded here.
 
 ### Current (in code)
 
-Table `dbo.LearningActivity` (`database/schema.sql`) holds event rows with no content. Allowed `EventType` values: `LessonViewed`, `ActivitySubmitted`, `AIQuery`, `TabSwitch`.
+Table `dbo.LearningActivity` (`database/schema.sql`) holds event rows with no content. Allowed `EventType` values: `LessonViewed`, `ActivitySubmitted`, `AIQuery`, `TabSwitch`, `PracticeRun`.
 
 | Event | Written by | Status |
 |---|---|---|
 | `LessonViewed` | `GET /lessons/:id` for students (`routes/content.js`) | Built on backend |
+| `PracticeRun` | `POST /execute/code` and `/execute/sql` for students, when the request names a lesson or activity they can read; no code or output stored (`practice/record.js`) | Built |
 | `AIQuery` | each forwarded user turn (`ai/relay.js`) | Built on backend |
 | `ActivitySubmitted` | Submission write (`assessment/submissions.js`) | Built on backend |
 | `TabSwitch` | `POST /activities/:id/events`, one row per 60 s window per student and activity (`submissions.js`) | Backend endpoint built. No frontend caller found in `frontend/src` |

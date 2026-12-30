@@ -83,14 +83,18 @@ analyticsRouter.get('/analytics/batches/:id/students', requireRole(ROLE.FACULTY,
             (SELECT AVG(sp.AggregateScorePct) FROM dbo.StudentProgress sp JOIN dbo.Topics t ON t.TopicId = sp.TopicId
               WHERE sp.StudentId = u.UserId AND t.Status = N'Published' AND t.SubjectId IN (SELECT fa.SubjectId ${scope})) AS AvgScorePct,
             (SELECT COUNT(*) FROM dbo.Submissions s JOIN dbo.Activities a ON a.ActivityId = s.ActivityId JOIN dbo.Topics t ON t.TopicId = a.TopicId
-              WHERE s.StudentId = u.UserId AND t.SubjectId IN (SELECT fa.SubjectId ${scope})) AS SubmissionCount
+              WHERE s.StudentId = u.UserId AND t.SubjectId IN (SELECT fa.SubjectId ${scope})) AS SubmissionCount,
+            (SELECT COUNT(*) FROM dbo.LearningActivity la
+               LEFT JOIN dbo.Lessons l ON l.LessonId = la.LessonId LEFT JOIN dbo.Activities a ON a.ActivityId = la.ActivityId
+               JOIN dbo.Topics t ON t.TopicId = COALESCE(l.TopicId, a.TopicId)
+              WHERE la.StudentId = u.UserId AND la.EventType = N'PracticeRun' AND t.SubjectId IN (SELECT fa.SubjectId ${scope})) AS PracticeRuns
        FROM dbo.Users u JOIN dbo.Roles r ON r.RoleId = u.RoleId
       WHERE u.BatchId = @b AND r.RoleName = @role AND u.Status = N'Active'
       ORDER BY u.Name`,
     p,
   );
   res.json(rows.map((r) => ({
-    studentId: r.UserId, name: r.Name, submissionCount: r.SubmissionCount,
+    studentId: r.UserId, name: r.Name, submissionCount: r.SubmissionCount, practiceRuns: r.PracticeRuns,
     avgScorePct: r.AvgScorePct == null ? null : Math.round(r.AvgScorePct * 100) / 100,
   })));
 });
@@ -132,7 +136,7 @@ analyticsRouter.get('/analytics/platform', requireRole(ROLE.ADMIN), async (req, 
     batches,
     last7Days: {
       lessonViews: week.LessonViewed ?? 0, submissions: week.ActivitySubmitted ?? 0,
-      tutorQuestions: week.AIQuery ?? 0, tabSwitches: week.TabSwitch ?? 0,
+      tutorQuestions: week.AIQuery ?? 0, tabSwitches: week.TabSwitch ?? 0, practiceRuns: week.PracticeRun ?? 0,
     },
     // The database answered the queries above, so it is up. The tutor is only checked for a configured key (a real call costs quota).
     health: { database: true, codeRunner: runnerUp, tutorConfigured: Boolean(config.ai.apiKey) },

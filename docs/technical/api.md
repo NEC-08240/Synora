@@ -276,13 +276,14 @@ Mounted under `requireAuth` + `requireRole('Student','Faculty')` + `executeLimit
 
 ### POST /api/v1/execute/code
 - Roles: Student, Faculty.
+- Optional `lessonId` or `activityId` (positive integer, one only): a student run is recorded as a `PracticeRun` event (FR5.1). An id the student cannot read records nothing.
 - Body: `language` enum `c|cpp` required. `source` string required max 65536. `stdin` string max 16384.
 - Response 200: result of `runCode` (`stdout`, `stderr`, `exitCode`, `timedOut`, compile result). Exact shape UNVERIFIED (`practice/code.js` read only partially).
 - Forwards to an external Piston-compatible runner. Nothing is executed in this process.
 
 ### POST /api/v1/execute/sql
 - Roles: Student, Faculty.
-- Body: `sql` string required max 16384. `setupScript` string max 65536.
+- Body: `sql` string required max 16384. `setupScript` string max 65536. Optional `lessonId` or `activityId`, as above.
 - Response 200: result of `runSql`. Exact shape UNVERIFIED (`practice/sql.js` read only partially).
 
 ## AI tutor (`backend/src/ai/sessions.js`)

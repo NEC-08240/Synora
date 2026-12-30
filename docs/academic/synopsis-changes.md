@@ -4,7 +4,7 @@ Final audit on 30 December 2026, against `main` at `981d395`. Use it to update t
 
 ## Functional requirements
 
-**28 of the 29 functional requirements are Working and 1 is Partial (FR5.1).**
+**All 29 functional requirements are Working.** FR5.1 practice-run recording was added after the audit; runs made before it are not recorded, and it is not yet deployed to AWS.
 
 "Working" means it was run in a browser or by the end-to-end script and test suite on the development laptop. On `981d395` only the end-to-end flows (9/9) and the courses, lesson editor, draft, submit-error and lesson-authoring checks were re-run; other rows rest on earlier runs.
 
@@ -27,7 +27,7 @@ Final audit on 30 December 2026, against `main` at `981d395`. Use it to update t
 | 4.3–4.4 | Review, grade, monitor students and batches | Working | Faculty can preview lessons and the tutor; no per-student drill-down screen |
 | 4.5 | Manage users, roles, allocation | Working | Role can change only while the account has no coursework, allocations or content |
 | 4.6–4.7 | Role-based access, archival | Working | Subjects, topics, activities and accounts are archived, not deleted; a faculty allocation with student work is reassigned, not removed |
-| 5.1 | Record learning and assessment activity | **Partial** | Practice and code runs are not recorded (§5.5 lists "practical attempts") |
+| 5.1 | Record learning and assessment activity | Working | Lesson views, submissions, tutor questions, tab switches and student practice runs; no code is stored with a run. AWS pending |
 | 5.2–5.5 | Topic scores, weak topics, recommendations, faculty analytics | Working | Batch figures and a row per student; no drill-down screen |
 
 Also from the role descriptions: the administrator has a platform usage and health page with printable user and batch reports, and can create, rename, archive and restore subjects.

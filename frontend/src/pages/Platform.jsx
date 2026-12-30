@@ -42,6 +42,7 @@ export default function Platform() {
             ['s', 'Submissions', data.last7Days.submissions],
             ['q', 'Tutor questions', data.last7Days.tutorQuestions],
             ['t', 'Tab switches', data.last7Days.tabSwitches],
+            ['p', 'Practice runs', data.last7Days.practiceRuns],
           ]} />
           <Report id="h-users" title="Users" head={['Role', 'Active', 'Total']} rows={data.users.map((u) => [u.role, u.role, u.active, u.total])} />
           <Report id="h-batches" title="Batches" head={['Batch', 'Year', 'Status', 'Active students', 'Submissions']}
