@@ -59,7 +59,7 @@ function QuizTake({ activityId }) {
   return (
     <Shell title="Quiz">
       <p className="mb-4"><Link to={activity ? `/learn/topics/${activity.topicId}/activities` : '/learn'} className="text-sm text-primary hover:underline">Back to assessments</Link></p>
-      {error && <p role="alert" className="alert">{error}</p>}
+      {error && !CODE_TYPES.includes(activity?.activityType) && <p role="alert" className="alert">{error}</p>}
       {!activity && !error && <p role="status" className="text-muted-foreground">Loading quiz…</p>}
       {tracked && <p className="mb-4 text-xs text-muted-foreground">Leaving this tab is noted for your faculty. It does not change your score.</p>}
       {closed && (
@@ -80,6 +80,7 @@ function QuizTake({ activityId }) {
           <h1 id="h-task" className="text-3xl font-semibold">{activity.title}</h1>
           {activity.instructions && <p className="mb-4 whitespace-pre-wrap text-muted-foreground">{activity.instructions}</p>}
           <Hint text={activity.hints} />
+          {error && <p role="alert" className="alert">{error}</p>}
           <div className="h-[32rem] overflow-hidden rounded border border-border">
             <PracticePanel task={{ activity, onSubmit: async (source) => {
               setError('');

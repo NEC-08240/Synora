@@ -37,10 +37,9 @@ export default function PracticePanel({ task = null, lesson = null, onContext = 
   const lessonLanguage = lesson ? (lesson.starter?.language ?? languageForSubject(lesson.subjectTitle)) : null;
   const startLanguage = task ? (taskSql ? 'sql' : (task.activity.language ?? 'c')) : (lessonLanguage ?? 'c');
   const [language, setLanguage] = useState(startLanguage);
-  const [sources, setSources] = useState(() => {
-    const starter = task ? task.activity.starterCode : lesson?.starter?.code;
-    return { ...STARTERS, ...(starter ? { [startLanguage]: starter } : {}), ...readSaved(saveKey) };
-  });
+  const starter = task ? task.activity.starterCode : lesson?.starter?.code;
+  const initial = starter ? { ...STARTERS, [startLanguage]: starter } : STARTERS;
+  const [sources, setSources] = useState(() => ({ ...initial, ...readSaved(saveKey) }));
   const [submitting, setSubmitting] = useState(false);
   const [stdin, setStdin] = useState('');
   const [status, setStatus] = useState(null); // { code, sql } runner availability
@@ -102,6 +101,18 @@ export default function PracticePanel({ task = null, lesson = null, onContext = 
           {Object.keys(LABELS).filter((k) => !task || k === startLanguage).map((k) => <option key={k} value={k}>{LABELS[k]}</option>)}
         </select>
         <span role="status" className="ml-auto text-xs text-code-muted">{draft.note}</span>
+        {saveKey && sources[language] !== initial[language] && (
+          <button
+            onClick={() => {
+              if (!window.confirm('Replace your code with the starting code?')) return;
+              setSources({ ...sources, [language]: initial[language] });
+              writeSaved(saveKey, language, '');
+            }}
+            className="h-8 rounded-md border border-code-muted/50 px-3 text-sm text-code-text hover:bg-code-bg"
+          >
+            Reset code
+          </button>
+        )}
         <button onClick={run} disabled={busy || !available} className="inline-flex h-8 items-center gap-1.5 rounded-md bg-code-accent px-3 text-sm font-semibold text-[#062B27] hover:brightness-110 disabled:opacity-50">
           <Play aria-hidden="true" className="size-3.5" />{busy ? 'Running…' : 'Run'}
         </button>
