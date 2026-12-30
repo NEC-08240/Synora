@@ -11,7 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useAuth } from '../auth.jsx';
 import { loadActivity } from '../assessment.js';
-import { STATUS_FILTERS, loadQueue, loadSubmission, loadSubmissions, saveGrade, validateGrade, quizAnswerText } from '../grading.js';
+import { STATUS_FILTERS, loadQueue, loadResults, loadSubmission, loadSubmissions, saveGrade, validateGrade, quizAnswerText } from '../grading.js';
 
 const when = (t) => (t ? new Date(t).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) : '-');
 const CRUMBS = [['/manage', 'Overview']];
@@ -121,6 +121,8 @@ function GradeForm({ row, onSaved }) {
   const scoreRef = useRef(null);
   const isQuiz = row.activityType === 'Quiz';
   const quiz = useLoad(() => (isQuiz ? loadActivity(row.activityId) : Promise.resolve(null)), `quiz/${row.submissionId}`);
+  const isCode = row.activityType === 'Coding' || row.activityType === 'SQL';
+  const tests = useLoad(() => (isCode ? loadResults(row.submissionId) : Promise.resolve([])), `results/${row.submissionId}`);
   const content = isQuiz ? quizAnswerText(row.submittedContent, quiz.data?.questions) : row.submittedContent;
 
   const submit = async (e) => {
@@ -149,6 +151,21 @@ function GradeForm({ row, onSaved }) {
           {row.tabSwitches > 0 && <div className="flex gap-1"><dt className="text-muted-foreground">Tab switches on this activity</dt><dd className="tabular-nums">{row.tabSwitches}</dd></div>}
         </dl>
         <pre tabIndex={0} aria-label="Submitted content" className="max-h-[32rem] min-h-48 overflow-auto whitespace-pre-wrap bg-code-bg p-4 font-mono text-[0.8125rem] leading-relaxed text-code-text">{content || 'No content submitted.'}</pre>
+        {tests.error && <p role="alert" className="alert m-4">Test results could not be loaded.</p>}
+        {tests.data?.length > 0 && (
+          <Table label="Test results">
+            <TableHeader><TableRow><TableHead>Test</TableHead><TableHead>Result</TableHead><TableHead>Output</TableHead></TableRow></TableHeader>
+            <TableBody>
+              {tests.data.map((t, i) => (
+                <TableRow key={t.testCaseId}>
+                  <TableCell>{i + 1}</TableCell>
+                  <TableCell>{t.passed ? 'Passed' : 'Failed'}</TableCell>
+                  <TableCell><pre className="max-h-32 overflow-auto whitespace-pre-wrap font-mono text-xs">{t.actualOutput}</pre></TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        )}
       </Panel>
       <Panel id="h-grade" title="Grade" className="lg:sticky lg:top-20">
         <div className="p-5">

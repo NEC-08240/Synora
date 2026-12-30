@@ -46,14 +46,14 @@ analyticsRouter.get('/analytics/batches/:id/topics', requireRole(ROLE.FACULTY, R
   const batchId = idParam(req.params.id);
   const facultyId = req.user.RoleName === ROLE.FACULTY ? req.user.UserId : null;
   const scope = `FROM dbo.FacultyAssignments fa WHERE fa.BatchId = @b AND (@f IS NULL OR fa.FacultyId = @f)`;
-  const p = { b: batchId, f: facultyId };
+  const p = { b: batchId, f: facultyId, role: ROLE.STUDENT };
   if (!(await queryOne(`SELECT 1 AS ok ${scope}`, p))) throw notFound('Batch not found');
   const rows = await query(
     `SELECT t.TopicId, t.Title, t.SubjectId, sub.Title AS SubjectTitle,
-            (SELECT AVG(sp.AggregateScorePct) FROM dbo.StudentProgress sp JOIN dbo.Users u ON u.UserId = sp.StudentId
-              WHERE sp.TopicId = t.TopicId AND u.BatchId = @b) AS AvgScorePct,
-            (SELECT COUNT(*) FROM dbo.Submissions s JOIN dbo.Users u ON u.UserId = s.StudentId JOIN dbo.Activities a ON a.ActivityId = s.ActivityId
-              WHERE a.TopicId = t.TopicId AND u.BatchId = @b) AS SubmissionCount
+            (SELECT AVG(sp.AggregateScorePct) FROM dbo.StudentProgress sp JOIN dbo.Users u ON u.UserId = sp.StudentId JOIN dbo.Roles r ON r.RoleId = u.RoleId
+              WHERE sp.TopicId = t.TopicId AND u.BatchId = @b AND r.RoleName = @role AND u.Status = N'Active') AS AvgScorePct,
+            (SELECT COUNT(*) FROM dbo.Submissions s JOIN dbo.Users u ON u.UserId = s.StudentId JOIN dbo.Activities a ON a.ActivityId = s.ActivityId JOIN dbo.Roles r ON r.RoleId = u.RoleId
+              WHERE a.TopicId = t.TopicId AND u.BatchId = @b AND r.RoleName = @role AND u.Status = N'Active') AS SubmissionCount
        FROM dbo.Topics t JOIN dbo.Subjects sub ON sub.SubjectId = t.SubjectId
       WHERE t.Status = N'Published' AND t.SubjectId IN (SELECT fa.SubjectId ${scope})
       ORDER BY t.SubjectId, t.OrderIndex`,

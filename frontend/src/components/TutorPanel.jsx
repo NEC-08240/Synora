@@ -4,6 +4,7 @@ import { api } from '../api.js';
 import { stateAfterErrorFrame, tutorSendAction } from '../uiState.js';
 import { REPLY_RATE, base64ToFloat32, bytesToBase64, markLastDone as doneLast, messagesAfterFrame, micErrorMessage, orbState, scheduleAt, stopsPlayback, toPcm16, voiceStatus } from '../voice.js';
 import Orb from './Orb.jsx';
+import { Button } from '@/components/ui/button';
 import { btn, input } from './Shell.jsx';
 
 const CONNECT_TIMEOUT_MS = 15000;
@@ -279,6 +280,11 @@ export default function TutorPanel({ lessonId, lessonTitle, focusOnMount = false
   const startOnFocus = () => {
     if (state === 'idle') connect();
   };
+  function endSession() {
+    fail(''); // full teardown, without the error notice
+    setState('closed');
+  }
+
   const retryLabel = { closed: 'Reconnect tutor', error: 'Retry tutor' }[state];
   const sendDisabled = tutorSendAction(state, draft.trim()) === 'none';
   const status = voiceStatus({ micOn, playing, state });
@@ -292,6 +298,9 @@ export default function TutorPanel({ lessonId, lessonTitle, focusOnMount = false
           {lessonTitle && <p className="truncate text-xs text-muted-foreground">Talking about: <span className="font-medium text-text">{lessonTitle}</span></p>}
         </div>
         <span role="status" className="text-xs font-medium text-muted-foreground">{status}</span>
+        {['connecting', 'ready', 'replying'].includes(state) && (
+          <Button type="button" variant="outline" size="sm" onClick={endSession}>End session</Button>
+        )}
       </div>
       <div className="min-h-0 flex-1 space-y-3 overflow-auto p-4 text-sm" aria-live="polite">
         {messages.length === 0 && <p className="text-muted-foreground">Ask a question about this lesson. The tutor connects when you send your first message.</p>}

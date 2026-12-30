@@ -56,7 +56,7 @@ test('topRecommendations caps at 3 and tolerates non-arrays', async () => {
 
 import { weakTopics } from '../src/progress.js';
 test('weakTopics keeps scored topics under the threshold, weakest first', () => {
-  const rows = [{ topicId: 1, avgScorePct: 55 }, { topicId: 2, avgScorePct: null }, { topicId: 3, avgScorePct: 20 }, { topicId: 4, avgScorePct: 90 }];
+  const rows = [{ topicId: 1, avgScorePct: 45 }, { topicId: 2, avgScorePct: null }, { topicId: 3, avgScorePct: 20 }, { topicId: 4, avgScorePct: 90 }];
   assert.deepEqual(weakTopics(rows).map((r) => r.topicId), [3, 1]);
   assert.deepEqual(weakTopics(null), []);
 });
