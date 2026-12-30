@@ -28,6 +28,7 @@ analyticsRouter.get('/recommendations/me', requireRole(ROLE.STUDENT), async (req
   const rows = await query(
     `SELECT TOP 20 r.RecommendationId, r.TopicId, t.Title, r.ActivityId, r.RuleCode, r.Reason, r.CreatedAt
        FROM dbo.Recommendations r JOIN dbo.Topics t ON t.TopicId = r.TopicId
+       JOIN dbo.Subjects s ON s.SubjectId = t.SubjectId AND s.Status = N'Active'
       WHERE r.StudentId = @s
         -- A low-score advice stops showing once the topic score has recovered; the row is kept as history.
         AND NOT (r.RuleCode = N'LOW_SCORE' AND EXISTS (SELECT 1 FROM dbo.StudentProgress sp

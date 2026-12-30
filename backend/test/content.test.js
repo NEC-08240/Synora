@@ -224,6 +224,7 @@ test('archived subjects, coding-language renames and allocations protect student
     await api('PATCH', `/api/v1/subjects/${subjectId}`, { cookie: admin, body: { status: 'Archived' } });
     assert.equal((await draft()).status, 404);
     assert.equal((await submit()).status, 409);
+    assert.equal((await api('GET', `/api/v1/activities/${activityId}`, { cookie: student })).status, 404);
     assert.equal((await api('DELETE', `/api/v1/assignments/${id}`, { cookie: admin })).status, 409); // the saved draft
     await api('PATCH', `/api/v1/subjects/${subjectId}`, { cookie: admin, body: { status: 'Active' } });
 

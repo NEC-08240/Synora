@@ -44,4 +44,4 @@ A walkthrough for the project defence. It uses the three seeded demo roles.
 ## Questions to expect
 
 - **Is it secure?** Role checks run on the server. SQL runs in a sandbox database. Hidden test cases stay hidden from students.
-- **What is not built yet?** Subject archiving and per-student progress screens. The tutor needs internet and a Google preview model, and it runs on one laptop.
+- **What is not built yet?** Per-student progress screens. The tutor needs internet and a Google preview model, and it runs on one laptop.
