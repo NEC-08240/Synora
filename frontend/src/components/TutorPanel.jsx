@@ -191,7 +191,8 @@ export default function TutorPanel({ lessonId, lessonTitle, focusOnMount = false
         }
         onFrame(frame);
       };
-      ws.onclose = () => {
+      ws.onclose = (e) => {
+        if (e.reason === 'idle') setNotice('The tutor closed after a while without activity. Reconnect to continue.');
         stopTimer();
         ready.current = false;
         stopMic();

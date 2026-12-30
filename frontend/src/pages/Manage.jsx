@@ -13,18 +13,24 @@ const subtle = 'text-sm text-muted-foreground';
 
 /** Batches this user can see plus each one's topic analytics. Faculty analytics 404s for batches they are not assigned to, so those are dropped. */
 async function loadOverview(isAdmin) {
-  const batches = (await loadBatches()).filter((b) => b.status !== 'Archived').slice(0, MAX_BATCHES);
+  const active = (await loadBatches()).filter((b) => b.status !== 'Archived');
+  const batches = active.slice(0, MAX_BATCHES);
   const [settled, alertsSettled] = await Promise.all([
     Promise.allSettled(batches.map((b) => loadBatchTopics(b.batchId))),
     Promise.allSettled(batches.map((b) => loadBatchAlerts(b.batchId))),
   ]);
-  return batches
+  // 403/404 mean "not yours"; anything else is a real failure and must not read as an empty list.
+  const failed = [...settled, ...alertsSettled].find((r) => r.status === 'rejected' && r.reason?.status !== 403 && r.reason?.status !== 404);
+  if (failed) throw failed.reason;
+  const rows = batches
     .map((batch, i) => ({
       batch,
       topics: settled[i].status === 'fulfilled' ? settled[i].value : null,
       alerts: alertsSettled[i].status === 'fulfilled' ? alertsSettled[i].value : [],
     }))
     .filter((r) => isAdmin || r.topics);
+  rows.hidden = active.length - batches.length;
+  return rows;
 }
 
 const RULE_TONE = { LOW_SCORE: 'bg-destructive-soft text-destructive', INACTIVE: 'bg-mari-soft text-mari-ink' };
@@ -59,8 +65,10 @@ function Card({ id, title, children, action }) {
   );
 }
 
-// Admin can read the queue but only faculty can grade, so the wording differs.
+// Admin can read the queue but only faculty can grade, so the wording differs.
+
 function ToGrade({ queue, action }) {
+  if (queue === false) return <p role="alert" className="alert">Could not load the grading queue. Reload the page to try again.</p>;
   if (!queue) return <Skeleton rows={1} className="h-24" />;
   if (queue.length === 0) return <p role="status" className="text-muted-foreground">Nothing waiting. All caught up.</p>;
   return (
@@ -79,6 +87,8 @@ function ToGrade({ queue, action }) {
 }
 
 function Attention({ rows }) {
+  const [showAll, setShowAll] = useState(false);
+  if (rows === false) return <p role="alert" className="alert">Could not load your batches. Reload the page to try again.</p>;
   if (!rows) return <Skeleton rows={1} className="h-24" />;
   const flagged = flaggedStudents(rows.map(({ batch, alerts }) => ({ batchName: batch.name, alerts })));
   const weak = weakTopics(rows.flatMap(({ batch, topics }) => (topics ?? []).map((t) => ({ ...t, batchName: batch.name }))));
@@ -86,7 +96,7 @@ function Attention({ rows }) {
     <>
       {flagged.length > 0 && (
         <ul className="divide-y divide-border">
-          {flagged.slice(0, 5).map((a) => (
+          {(showAll ? flagged : flagged.slice(0, 5)).map((a) => (
             <li key={`${a.studentId}-${a.rule}-${a.batchName}`} className="py-2 text-sm">
               <span className="flex flex-wrap items-center justify-between gap-2">
                 <span><span className="font-medium">{a.studentName}</span><span className="text-muted-foreground"> · {a.batchName}</span></span>
@@ -95,6 +105,11 @@ function Attention({ rows }) {
             </li>
           ))}
         </ul>
+      )}
+      {flagged.length > 5 && (
+        <button type="button" className="mt-2 text-sm underline" aria-expanded={showAll} onClick={() => setShowAll(!showAll)}>
+          {showAll ? 'Show fewer' : `Show all ${flagged.length} alerts`}
+        </button>
       )}
       {flagged.length === 0 && weak.length === 0 && <p role="status" className="text-muted-foreground">No student or topic needs attention yet.</p>}
       {flagged.length === 0 && weak.length > 0 && (
@@ -114,9 +129,11 @@ function Attention({ rows }) {
 }
 
 function Batches({ rows }) {
+  if (rows === false) return <p role="alert" className="alert">Could not load your batches. Reload the page to try again.</p>;
   if (!rows) return <Skeleton rows={1} className="h-24" />;
   if (rows.length === 0) return <p role="status" className="text-muted-foreground">No batches assigned to you yet.</p>;
   return (
+    <>
     <ul className="divide-y divide-border">
       {rows.map(({ batch, topics }) => {
         const scored = (topics ?? []).filter((t) => typeof t.avgScorePct === 'number');
@@ -130,6 +147,8 @@ function Batches({ rows }) {
         );
       })}
     </ul>
+    {rows.hidden > 0 && <p className={`mt-2 ${subtle}`}>Showing the first {rows.length} batches; {rows.hidden} more are not shown here.</p>}
+    </>
   );
 }
 
@@ -199,8 +218,8 @@ export default function Manage() {
     api('GET', '/subjects')
       .then((d) => { if (!ignore) setSubjects(d.subjects); })
       .catch((e) => { if (!ignore) setError(e.message); });
-    loadQueue().then((d) => { if (!ignore) setQueue(Array.isArray(d) ? d : []); }).catch(() => { if (!ignore) setQueue([]); });
-    loadOverview(isAdmin).then((r) => { if (!ignore) setRows(r); }).catch(() => { if (!ignore) setRows([]); });
+    loadQueue().then((d) => { if (!ignore) setQueue(Array.isArray(d) ? d : []); }).catch(() => { if (!ignore) setQueue(false); });
+    loadOverview(isAdmin).then((r) => { if (!ignore) setRows(r); }).catch(() => { if (!ignore) setRows(false); });
     return () => { ignore = true; };
   }, [isAdmin]);
   return (
@@ -210,7 +229,7 @@ export default function Manage() {
       </PageHeader>
       <Stats items={[
         [isAdmin ? 'Awaiting grading' : 'To grade', queue?.length, true],
-        ['Students flagged', rows && flaggedStudents(rows.map(({ batch, alerts }) => ({ batchName: batch.name, alerts }))).length],
+        ['Students flagged', rows && new Set(rows.flatMap((r) => r.alerts.map((a) => a.studentId))).size],
         ['Batches', rows?.length],
         ['Subjects', subjects?.length],
       ]} />

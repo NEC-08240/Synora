@@ -27,37 +27,20 @@ export function badgeFor(subject) {
 export const gradedTopicIds = (progress) =>
   new Set((progress ?? []).filter((r) => typeof r.aggregateScorePct === 'number').map((r) => String(r.topicId)));
 
-/** Course-map stop state per topic: graded = done, the first ungraded = now, the rest = next. */
+/** Course-map stop state per topic: scored with nothing left to submit = done, the first other = now, the rest = next. */
 export const trailStops = (topics, progress) => {
-  const done = gradedTopicIds(progress);
+  const scored = gradedTopicIds(progress);
   let nowSet = false;
   return (topics ?? []).map((t) => {
-    if (done.has(String(t.topicId))) return { ...t, stop: 'done' };
+    if (scored.has(String(t.topicId)) && !t.openActivities) return { ...t, stop: 'done' };
     if (!nowSet) { nowSet = true; return { ...t, stop: 'now' }; }
     return { ...t, stop: 'next' };
   });
 };
 
-/**
- * The first n ungraded topics, across all subjects, that have something to submit. Loads one topic at a time and
- * stops at n, to stay under the rate limit. A failed activity request keeps the topic; a failed subject is skipped.
- */
-export const upcomingTopics = async (subjects, progress, loadTopics, loadActivities, n = 3) => {
-  const found = [];
-  for (const subject of subjects) {
-    const topics = await loadTopics(subject.subjectId).catch(() => []);
-    for (const t of pendingAssessments(topics, progress, Infinity)) {
-      const open = await loadActivities(t.topicId).then(
-        (a) => a.some((x) => x.status !== 'Archived' && x.activityType !== 'Practice'), () => true);
-      if (open) found.push({ ...t, subjectTitle: subject.title });
-      if (found.length === n) return found;
-    }
-  }
-  return found;
-};
-
-/** Assessments still to take: ungraded topics in course order, at most n. */
-export const pendingAssessments = (topics, progress, n = 3) => {
-  const done = gradedTopicIds(progress);
-  return (topics ?? []).filter((t) => !done.has(String(t.topicId))).slice(0, n);
+/** The first n topics, across all subjects, with graded work not yet submitted. Rejects if a request fails. */
+export const upcomingTopics = async (subjects, loadTopics, n = 3) => {
+  const perSubject = await Promise.all(subjects.map(async (s) =>
+    (await loadTopics(s.subjectId)).map((t) => ({ ...t, subjectTitle: s.title }))));
+  return perSubject.flat().filter((t) => t.openActivities > 0).slice(0, n);
 };

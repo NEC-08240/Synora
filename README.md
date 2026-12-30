@@ -43,7 +43,7 @@ Status as of 2026-12-25. Weekly progress is in [docs/process/weekly-log.md](docs
 | 4 | Faculty & Course Management | Done | `backend/src/routes/`, `frontend/src/pages/Authoring.jsx`, `frontend/src/pages/LessonAuthoring.jsx` |
 | 5 | Learning Analytics & Rule-Based Recommendations | Done | `backend/src/analytics/`, `frontend/src/pages/Analytics.jsx`, `frontend/src/pages/Progress.jsx` |
 
-Still to do: end-to-end rehearsal, load check, usability test. Future work: hints, guided exercises and debugging tasks.
+Still to do: end-to-end rehearsal, load check, usability test.
 
 ## Technology Stack
 

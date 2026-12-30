@@ -10,12 +10,12 @@ import { loadMyProgress, pctText, subjectProgress } from '../progress.js';
 /** Badge tints per course card (decorative; the title carries the meaning). Text colours keep AA on their tint. */
 const TONES = ['bg-primary-soft text-primary-ink', 'bg-mari-soft text-mari-ink', 'bg-muted text-foreground'];
 
-/** Progress rows for the signed-in student; null while loading, [] if the request fails (cards then read "Not started"). */
+/** Progress rows for the signed-in student; null while loading, false if the request fails. */
 function useMyProgress() {
   const [progress, setProgress] = useState(null);
   useEffect(() => {
     let ignore = false;
-    loadMyProgress().then((d) => { if (!ignore) setProgress(d); }).catch(() => { if (!ignore) setProgress([]); });
+    loadMyProgress().then((d) => { if (!ignore) setProgress(d); }).catch(() => { if (!ignore) setProgress(false); });
     return () => { ignore = true; };
   }, []);
   return progress;
@@ -63,7 +63,7 @@ function CourseCard({ subject, tone, progress }) {
       </span>
       <span>
         <span className="mb-1.5 flex justify-between text-xs text-muted-foreground">
-          <span>{graded ? `${graded} of ${subject.topicCount} topics graded` : 'Not started'}</span>
+          <span>{progress === false ? 'Progress unavailable' : graded ? `${graded} of ${subject.topicCount} topics graded` : 'Not started'}</span>
           {pct !== null && <span className="font-medium tabular-nums text-text">{pctText(pct)}</span>}
         </span>
         <Bar value={pct ?? 0} label={`${subject.title}: ${pct === null ? 'no graded topics yet' : pctText(pct)}`} />
@@ -93,6 +93,7 @@ export function CourseDetail() {
     <Shell title={title}>
       <PageHeader title={title} back={['/learn/courses', 'All courses']}>{subject?.description}</PageHeader>
       {error && <p role="alert" className="alert">{error}</p>}
+      {progress === false && <p role="alert" className="alert">Your progress could not be loaded. Reload the page to try again.</p>}
       {!topics && !error && <Skeleton rows={1} className="h-64" />}
       {topics?.length === 0 && <p className="text-muted-foreground">No topics in this course yet. Check back soon.</p>}
       {topics?.length > 0 && (

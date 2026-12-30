@@ -6,7 +6,7 @@ const path = (activityId, tail) => `/activities/${encodeURIComponent(activityId)
 
 export const loadDraft = async (activityId) => (await api('GET', path(activityId, 'draft'))).content;
 /** The API rejects a blank draft, so a cleared editor keeps the last saved text. */
-export const saveDraft = async (activityId, content) => (content.trim() ? api('PUT', path(activityId, 'draft'), { content }) : null);
+export const saveDraft = async (activityId, content, options) => (content.trim() ? api('PUT', path(activityId, 'draft'), { content }, options) : null);
 // At most one event per 5 s (#72), so flicking between tabs cannot flood the log.
 let lastSwitch = -Infinity;
 export function recordTabSwitch(activityId, now = Date.now()) {
@@ -25,12 +25,12 @@ export function useDraft(activityId, restore) {
   const timer = useRef(null);
   const typed = useRef(false);
 
-  const flush = () => {
+  const flush = (options) => {
     clearTimeout(timer.current);
     const content = pending.current;
     pending.current = null;
     if (content === null) return;
-    saveDraft(activityId, content)
+    saveDraft(activityId, content, options)
       .then((saved) => { if (saved) setNote('Draft saved'); })
       .catch(() => setNote('Draft not saved'));
   };
@@ -41,7 +41,10 @@ export function useDraft(activityId, restore) {
     loadDraft(activityId)
       .then((content) => { if (!ignore && content && !typed.current) restore(content); })
       .catch(() => {}); // faculty previews and unsupported types have no draft
-    return () => { ignore = true; flush(); };
+    // A reload or tab close never unmounts; keepalive lets the last save outlive the page.
+    const leave = () => flush({ keepalive: true });
+    window.addEventListener('pagehide', leave);
+    return () => { ignore = true; window.removeEventListener('pagehide', leave); flush(); };
   }, [activityId]);
 
   const edit = (content) => {

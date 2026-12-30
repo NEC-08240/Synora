@@ -25,16 +25,21 @@ analyticsRouter.get('/progress/me', requireRole(ROLE.STUDENT), async (req, res) 
 // Refreshes first so time-based rules (INACTIVE) can fire without a submission; the rules dedupe, so repeat reads add nothing.
 analyticsRouter.get('/recommendations/me', requireRole(ROLE.STUDENT), async (req, res) => {
   await refreshStudent(req.user.UserId);
+  // One row per rule and topic (the newest); rules re-insert after the dedupe window while a condition still holds.
   const rows = await query(
     `SELECT TOP 20 r.RecommendationId, r.TopicId, t.Title, r.ActivityId, r.RuleCode, r.Reason, r.CreatedAt
-       FROM dbo.Recommendations r JOIN dbo.Topics t ON t.TopicId = r.TopicId
+       FROM (SELECT *, ROW_NUMBER() OVER (PARTITION BY RuleCode, TopicId ORDER BY CreatedAt DESC, RecommendationId DESC) AS rn
+               FROM dbo.Recommendations WHERE StudentId = @s) r JOIN dbo.Topics t ON t.TopicId = r.TopicId
        JOIN dbo.Subjects s ON s.SubjectId = t.SubjectId AND s.Status = N'Active'
-      WHERE r.StudentId = @s
+      WHERE r.rn = 1
+        AND NOT (r.RuleCode = N'INACTIVE' AND EXISTS (SELECT 1 FROM dbo.LearningActivity la
+                  WHERE la.StudentId = r.StudentId AND la.OccurredAt > r.CreatedAt))
+        AND NOT (r.RuleCode = N'FOCUS_LOSS' AND r.CreatedAt < DATEADD(DAY, -@d, SYSUTCDATETIME()))
         -- A low-score advice stops showing once the topic score has recovered; the row is kept as history.
         AND NOT (r.RuleCode = N'LOW_SCORE' AND EXISTS (SELECT 1 FROM dbo.StudentProgress sp
                   WHERE sp.StudentId = r.StudentId AND sp.TopicId = r.TopicId AND sp.AggregateScorePct >= @low))
       ORDER BY r.CreatedAt DESC, r.RecommendationId DESC`,
-    { s: req.user.UserId, low: config.analytics.lowScorePct },
+    { s: req.user.UserId, low: config.analytics.lowScorePct, d: config.analytics.dedupeDays },
   );
   res.json(rows.map((r) => ({
     recommendationId: r.RecommendationId, topicId: r.TopicId, topicTitle: r.Title, activityId: r.ActivityId,

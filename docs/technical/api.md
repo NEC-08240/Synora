@@ -116,7 +116,7 @@ Mounted under `requireAuth` with `/api/v1`. Per-route role rules are below. Scop
 
 ### GET /api/v1/subjects/:id/topics
 - Roles: any authenticated, subject-scope check.
-- Response 200: `{ "topics": [ {...} ] }`, each with `lessonCount`, ordered by OrderIndex.
+- Response 200: `{ "topics": [ {...} ] }`, each with `lessonCount`, ordered by OrderIndex. Students also get `openActivities`: published graded activities in the topic they have not submitted.
 
 ### POST /api/v1/subjects/:id/topics
 - Roles: Fac (admin does not author). Authoring scope check (`assertCanAuthorSubject`).
@@ -309,6 +309,7 @@ Mounted at `/api/v1` next to the assessment router. Rule semantics: [ADR 0006](.
 - Roles: Student only. Own rows only.
 - Side effect: re-evaluates the rules for the caller first (so inactivity can fire); repeat reads do not duplicate (same rule and topic within 7 days is skipped).
 - Response 200: newest first, at most 20: `[ { "recommendationId", "topicId", "topicTitle", "activityId" (null except FOCUS_LOSS), "ruleCode" ("LOW_SCORE"|"INACTIVE"|"FOCUS_LOSS"), "reason", "createdAt" } ]`. `[]` when none.
+- Only the newest row per rule and topic. LOW_SCORE is hidden once the topic score recovers, INACTIVE once there is newer activity, FOCUS_LOSS after `ANALYTICS_DEDUPE_DAYS` (7). TabSwitch events are counted over the same window.
 
 ### GET /api/v1/analytics/platform
 - Roles: Administrator only.

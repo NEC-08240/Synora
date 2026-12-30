@@ -19,7 +19,7 @@ export function setUnauthorizedHandler(handler) {
 // Page loads give up after this so a stalled server shows an error, not "Loading…" for ever. Writes and code runs wait.
 const READ_TIMEOUT_MS = 20000;
 
-export async function api(method, path, body) {
+export async function api(method, path, body, { keepalive = false } = {}) {
   let res;
   let text;
   try {
@@ -28,6 +28,7 @@ export async function api(method, path, body) {
       headers: body ? { 'Content-Type': 'application/json' } : undefined,
       body: body ? JSON.stringify(body) : undefined,
       credentials: 'same-origin',
+      keepalive,
       signal: method === 'GET' ? AbortSignal.timeout(READ_TIMEOUT_MS) : undefined,
     });
     text = await res.text();

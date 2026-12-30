@@ -17,7 +17,20 @@ const LABELS = { c: 'C', cpp: 'C++', sql: 'SQL' };
 const languageForSubject = (title = '') => (/c\+\+/i.test(title) ? 'cpp' : /sql/i.test(title) ? 'sql' : 'c');
 
 /** Workspace centre pane: editor, run button, output. Execution happens server-side (see practice-execution.md). */
-export default function PracticePanel({ task = null, lesson = null, onContext = null }) {
+// Lesson practice code has no activity to hold a server draft, so it is kept in this browser, per user and lesson.
+const readSaved = (key) => {
+  try { return (key && JSON.parse(localStorage.getItem(key))) || {}; } catch { return {}; }
+};
+const writeSaved = (key, language, code) => {
+  if (!key) return;
+  try {
+    const saved = { ...readSaved(key), [language]: code };
+    if (!code) delete saved[language];
+    localStorage.setItem(key, JSON.stringify(saved));
+  } catch { /* storage blocked or full: the code stays on screen only */ }
+};
+
+export default function PracticePanel({ task = null, lesson = null, onContext = null, saveKey = null }) {
   // task (graded activity view): { activity, onSubmit(source, language) }. Starter code seeds the editor; SQL tasks are SQL only.
   // lesson (workspace view): { subjectTitle, starter: { language, code } | null }. Language defaults to the subject; the starter seeds the editor.
   const taskSql = task?.activity.activityType === 'SQL';
@@ -26,7 +39,7 @@ export default function PracticePanel({ task = null, lesson = null, onContext = 
   const [language, setLanguage] = useState(startLanguage);
   const [sources, setSources] = useState(() => {
     const starter = task ? task.activity.starterCode : lesson?.starter?.code;
-    return starter ? { ...STARTERS, [startLanguage]: starter } : STARTERS;
+    return { ...STARTERS, ...(starter ? { [startLanguage]: starter } : {}), ...readSaved(saveKey) };
   });
   const [submitting, setSubmitting] = useState(false);
   const [stdin, setStdin] = useState('');
@@ -109,7 +122,7 @@ export default function PracticePanel({ task = null, lesson = null, onContext = 
         aria-label={`${LABELS[language]} editor`}
         spellCheck={false}
         value={sources[language]}
-        onChange={(e) => { setSources({ ...sources, [language]: e.target.value }); draft.edit(e.target.value); }}
+        onChange={(e) => { setSources({ ...sources, [language]: e.target.value }); draft.edit(e.target.value); writeSaved(saveKey, language, e.target.value); }}
         className="min-h-0 flex-1 resize-none bg-code-bg p-4 font-mono text-sm leading-6 text-code-text outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-code-accent"
       />
       {!isSql && (
