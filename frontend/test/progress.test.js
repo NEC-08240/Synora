@@ -76,3 +76,7 @@ test('subjectProgress counts graded topics and averages them per subject', () =>
   assert.deepEqual(subjectProgress(rows, 1), { graded: 2, pct: 70 });
   assert.deepEqual(subjectProgress(null, 1), { graded: 0, pct: null });
 });
+
+test('a failed progress load (false) does not crash the course pages', () => {
+  assert.deepEqual(subjectProgress(false, 1), { graded: 0, pct: null });
+});

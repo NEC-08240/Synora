@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import Shell, { input } from '../components/Shell.jsx';
 import { ListState, Panel, StaffHeader, StatusBadge, useLoad } from '../components/staff.jsx';
@@ -16,6 +16,12 @@ export default function TopicLessons() {
   const faculty = useAuth().user?.role === 'Faculty';
   const { data, error, reload } = useLoad(() => loadLessons(topicId), topicId);
   const [editing, setEditing] = useState(null); // lessonId, 'new' or null
+  const unsaved = useRef(false);
+  const open = (id) => {
+    if (id === editing || (unsaved.current && !window.confirm('Close without saving your changes?'))) return;
+    unsaved.current = false;
+    setEditing(id);
+  };
 
   return (
     <Shell title="Lessons">
@@ -24,7 +30,7 @@ export default function TopicLessons() {
         crumbs={CRUMBS}
         actions={<>
           <Link className="text-sm text-primary underline" to={`/manage/topics/${topicId}/activities`}>Activities</Link>
-          {faculty && data && <Button onClick={() => setEditing('new')}>New lesson</Button>}
+          {faculty && data && <Button onClick={() => open('new')}>New lesson</Button>}
         </>}
       >
         {faculty ? 'Write lessons for this topic. Students see only published ones.' : 'Read-only: faculty write lessons.'}
@@ -39,7 +45,7 @@ export default function TopicLessons() {
                 <span className="flex items-center gap-3">
                   <StatusBadge status={l.status} />
                   <Link className="text-sm text-primary underline" to={`/manage/lessons/${l.lessonId}/preview`} aria-label={`Preview ${l.title}`}>Preview</Link>
-                  {faculty && <Button variant="outline" size="sm" onClick={() => setEditing(l.lessonId)} aria-label={`Edit ${l.title}`}>Edit</Button>}
+                  {faculty && <Button variant="outline" size="sm" onClick={() => open(l.lessonId)} aria-label={`Edit ${l.title}`}>Edit</Button>}
                 </span>
               </li>
             ))}
@@ -52,21 +58,23 @@ export default function TopicLessons() {
           topicId={topicId}
           lessonId={editing === 'new' ? null : editing}
           order={nextOrder(data)}
+          unsaved={unsaved}
           onSaved={(lesson) => { setEditing(lesson.lessonId); reload(); }}
-          onClose={() => setEditing(null)}
+          onClose={() => { unsaved.current = false; setEditing(null); }}
         />
       )}
     </Shell>
   );
 }
 
-function LessonForm({ topicId, lessonId, order, onSaved, onClose }) {
+function LessonForm({ topicId, lessonId, order, unsaved, onSaved, onClose }) {
   const [form, setForm] = useState(lessonId ? null : { title: '', objectives: '', contentBody: '', status: 'Draft' });
   const [resources, setResources] = useState([]);
   const [editRes, setEditRes] = useState(null); // resource being edited
   const [message, setMessage] = useState({ text: '', error: '' });
   const [busy, setBusy] = useState(false);
   const [dirty, setDirty] = useState(false);
+  useEffect(() => { unsaved.current = dirty; }, [dirty, unsaved]);
   const close = () => { if (!dirty || window.confirm('Close without saving your changes?')) onClose(); };
 
   useEffect(() => {

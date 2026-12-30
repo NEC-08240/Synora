@@ -33,7 +33,7 @@ export const trailStops = (topics, progress) => {
   let nowSet = false;
   return (topics ?? []).map((t) => {
     if (scored.has(String(t.topicId)) && !t.openActivities) return { ...t, stop: 'done' };
-    if (!nowSet) { nowSet = true; return { ...t, stop: 'now' }; }
+    if (!nowSet && t.openActivities !== 0) { nowSet = true; return { ...t, stop: 'now' }; }
     return { ...t, stop: 'next' };
   });
 };
