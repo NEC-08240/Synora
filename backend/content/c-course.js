@@ -12,6 +12,7 @@ export const C_COURSE = [
     { title: 'Hello, World and the compile cycle',
       objectives: ['Write, compile and run a minimal C program', 'Explain what the compiler and linker do'],
       theory: ['C source (`.c`) is turned into an executable by the compiler; you then run the executable.', 'With gcc: `gcc hello.c -o hello` then `./hello`.', 'Execution starts in `main`. `#include <stdio.h>` makes `printf` available.', 'Every statement ends with `;`. `\\n` ends a line.'],
+      media: ['![Compile cycle: hello.c goes through the compiler and linker to become an executable](/lesson-images/compile-cycle.svg)', '![freeCodeCamp: C Programming Tutorial for Beginners](https://www.youtube.com/watch?v=KJgsSFOSQv0)'],
       examples: [
         { title: 'Hello, World', code: INC + r`int main(void) {
     printf("Hello, World!\n");
@@ -544,7 +545,7 @@ const output = (text) => '```text\n' + text.replace(/\n$/, '') + '\n```';
 
 /** Render one lesson to the Markdown stored in Lessons.ContentBody. */
 export function renderLessonBody(lesson) {
-  const parts = [`# ${lesson.title}`, '## Objectives', lesson.objectives.map((o) => `- ${o}`).join('\n'), '## Theory', lesson.theory.map((t) => `- ${t}`).join('\n'), '## Worked examples'];
+  const parts = [`# ${lesson.title}`, '## Objectives', lesson.objectives.map((o) => `- ${o}`).join('\n'), '## Theory', lesson.theory.map((t) => `- ${t}`).join('\n'), ...(lesson.media ?? []), '## Worked examples'];
   lesson.examples.forEach((ex, i) => {
     parts.push(`### Example ${i + 1}: ${ex.title}`, fence(ex.code));
     if (ex.stdin !== undefined) parts.push('Input:', output(ex.stdin));
