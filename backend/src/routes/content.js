@@ -6,6 +6,7 @@ import { requireRole } from '../auth/middleware.js';
 import { assertAssignedToSubject } from '../auth/access.js';
 import { ROLE } from '../auth/roles.js';
 import { starterFromBody } from '../lessonStarter.js';
+import { languageOfTitle } from '../assessment/grader.js';
 
 /**
  * Course content: Subjects -> Topics -> Lessons (+ LessonResources).
@@ -56,6 +57,12 @@ async function assertCanReadSubject(user, subjectId, what = 'Subject') {
     { subjectId, batchId: user.BatchId ?? -1 },
   );
   if (!row) throw notFound(`${what} not found`);
+}
+
+/** Archived subjects are closed to student lessons; their grades and submitted work stay readable elsewhere. */
+async function assertSubjectActive(subjectId) {
+  const row = await queryOne(`SELECT 1 AS ok FROM dbo.Subjects WHERE SubjectId = @subjectId AND Status = N'Active'`, { subjectId });
+  if (!row) throw notFound('Lesson not found');
 }
 
 /** Authoring is shared: any faculty assigned to the subject may edit it, even when another teaches a different batch. */
@@ -129,12 +136,26 @@ contentRouter.post('/subjects', requireRole(ROLE.ADMIN), async (req, res) => {
 
 contentRouter.patch('/subjects/:id', requireRole(ROLE.ADMIN), async (req, res) => {
   const subjectId = idParam(req.params.id, 'subject id');
-  const body = validate(req.body, SUBJECT_FIELDS);
-  if (!body.title && !body.description) throw badRequest('Nothing to update');
+  // Subjects are archived, never deleted (FR4.7).
+  const body = validate(req.body, { ...SUBJECT_FIELDS, status: { type: 'enum', values: ['Active', 'Archived'] } });
+  if (!body.title && !body.description && !body.status) throw badRequest('Nothing to update');
+  if (body.title) {
+    // Code grading takes its language from the title, so a rename must not change it under existing Coding activities.
+    const current = await queryOne(
+      `SELECT s.Title, (SELECT COUNT(*) FROM dbo.Activities a JOIN dbo.Topics t ON t.TopicId = a.TopicId
+                         WHERE t.SubjectId = s.SubjectId AND a.ActivityType = N'Coding') AS Coding
+         FROM dbo.Subjects s WHERE s.SubjectId = @subjectId`,
+      { subjectId },
+    );
+    if (current?.Coding && languageOfTitle(current.Title) && languageOfTitle(current.Title) !== languageOfTitle(body.title)) {
+      throw conflict('This subject has coding activities: keep "C" or "C++" at the start of its title');
+    }
+  }
   const subject = await writeSubject(
-    `UPDATE dbo.Subjects SET Title = COALESCE(@title, Title), Description = COALESCE(@description, Description)
+    `UPDATE dbo.Subjects SET Title = COALESCE(@title, Title), Description = COALESCE(@description, Description),
+            Status = COALESCE(@status, Status)
      ${SUBJECT_OUTPUT} WHERE SubjectId = @subjectId`,
-    { subjectId, title: body.title ?? null, description: body.description ?? null },
+    { subjectId, title: body.title ?? null, description: body.description ?? null, status: body.status ?? null },
   );
   if (!subject) throw notFound('Subject not found');
   res.json({ subject });
@@ -205,6 +226,7 @@ contentRouter.get('/lessons/last', requireRole(ROLE.STUDENT), async (req, res) =
     `SELECT TOP 1 a.LessonId FROM dbo.LearningActivity a
        JOIN dbo.Lessons l ON l.LessonId = a.LessonId AND l.Status = N'Published'
        JOIN dbo.Topics t ON t.TopicId = l.TopicId AND t.Status = N'Published'
+       JOIN dbo.Subjects s ON s.SubjectId = t.SubjectId AND s.Status = N'Active'
       WHERE a.StudentId = @sid AND a.EventType = N'LessonViewed'
         AND EXISTS (SELECT 1 FROM dbo.FacultyAssignments f WHERE f.SubjectId = t.SubjectId AND f.BatchId = @batchId)
       ORDER BY a.OccurredAt DESC, a.EventId DESC`,
@@ -218,6 +240,7 @@ contentRouter.get('/lessons/:id', async (req, res) => {
   const lesson = await loadLesson(lessonId);
   await assertCanReadSubject(req.user, lesson.SubjectId, 'Lesson');
   if (isStudent(req.user) && (lesson.Status !== 'Published' || lesson.TopicStatus !== 'Published')) throw notFound('Lesson not found');
+  if (isStudent(req.user)) await assertSubjectActive(lesson.SubjectId);
   const resources = await query(`SELECT * FROM dbo.LessonResources WHERE LessonId = @id ORDER BY OrderIndex`, { id: lessonId });
   if (isStudent(req.user)) {
     await query(`INSERT INTO dbo.LearningActivity (StudentId, EventType, LessonId) VALUES (@sid, N'LessonViewed', @lid)`, {
@@ -235,6 +258,7 @@ contentRouter.post('/lessons/:id/events', requireRole(ROLE.STUDENT), async (req,
   const lesson = await loadLesson(lessonId);
   await assertCanReadSubject(req.user, lesson.SubjectId, 'Lesson');
   if (lesson.Status !== 'Published' || lesson.TopicStatus !== 'Published') throw notFound('Lesson not found');
+  await assertSubjectActive(lesson.SubjectId);
   const params = { sid: req.user.UserId, lid: lessonId };
   const recent = await queryOne(
     `SELECT 1 AS hit FROM dbo.LearningActivity WHERE StudentId = @sid AND LessonId = @lid AND EventType = N'LessonViewed' AND OccurredAt > DATEADD(SECOND, -60, SYSUTCDATETIME())`,

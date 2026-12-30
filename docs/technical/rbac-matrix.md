@@ -24,6 +24,7 @@ Student (in an allocated batch), Faculty (assigned), Other (faculty with no assi
 | POST /lessons/:id/events, POST /activities/:id/events (student only; 400 = passed the guard, empty body) | 400 | 403 | 403 | 403 | 401 |
 | GET /users | 403 | 403 | 403 | 200 | 401 |
 | POST /assignments | 403 | 403 | 403 | 400 | 401 |
+| PATCH /assignments/:id | 403 | 403 | 403 | 400 | 401 |
 
 ## Gaps against the issue
 

@@ -9,7 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { errorText } from '../authoring.js';
-import { ROLES, createAssignment, createBatch, createUser, deleteAssignment, loadAssignments, loadBatches, loadUsers, setBatchStatus, setUserStatus, toUserEdit, updateUser, toUserBody, validateBatch, validateUser, matchUsers } from '../admin.js';
+import { ROLES, createAssignment, createBatch, createUser, deleteAssignment, updateAssignment, loadAssignments, loadBatches, loadUsers, setBatchStatus, setUserStatus, toUserEdit, updateUser, toUserBody, validateBatch, validateUser, matchUsers } from '../admin.js';
 import { api } from '../api.js';
 
 const CRUMBS = [['/manage', 'Overview']];
@@ -311,6 +311,13 @@ export function AdminAssignments() {
     });
     if (ok) setOpen(false);
   }
+  const changeFaculty = (a, facultyId) => run('Saving…', async () => {
+    const name = faculty.find((u) => u.userId === facultyId)?.name;
+    if (!window.confirm(`Give ${a.subjectTitle} for ${a.batchName} to ${name}?`)) return;
+    await updateAssignment(a.assignmentId, { facultyId });
+    setData([await loadAssignments(), batches, subjects, users]);
+    return 'Faculty changed.';
+  });
   const remove = (a) => run('Removing…', async () => {
     if (!window.confirm(`Remove ${a.facultyName} from ${a.subjectTitle} for ${a.batchName}?`)) return;
     await deleteAssignment(a.assignmentId);
@@ -340,7 +347,12 @@ export function AdminAssignments() {
           <TableBody>
             {assignments.map((a) => (
               <TableRow key={a.assignmentId}>
-                <TableCell as="th" scope="row" className="font-medium whitespace-nowrap">{a.batchName}</TableCell><TableCell>{a.subjectTitle}</TableCell><TableCell>{a.facultyName}</TableCell>
+                <TableCell as="th" scope="row" className="font-medium whitespace-nowrap">{a.batchName}</TableCell><TableCell>{a.subjectTitle}</TableCell><TableCell>
+                  <select aria-label={`Faculty for ${a.subjectTitle}, ${a.batchName}`} value={a.facultyId} onChange={(e) => changeFaculty(a, Number(e.target.value))} className="h-9 rounded-md border border-border bg-card px-2">
+                    {!faculty.some((u) => u.userId === a.facultyId) && <option value={a.facultyId}>{a.facultyName}</option>}
+                    {faculty.map((u) => <option key={u.userId} value={u.userId}>{u.name}</option>)}
+                  </select>
+                </TableCell>
                 <TableCell className="text-right"><Button variant="outline" size="sm" onClick={() => remove(a)} aria-label={`Remove ${a.facultyName} from ${a.subjectTitle} for ${a.batchName}`}>Remove</Button></TableCell>
               </TableRow>
             ))}
