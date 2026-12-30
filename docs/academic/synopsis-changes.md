@@ -1,10 +1,12 @@
 # Synopsis V2: status and changes to report
 
-Status on 29 December 2026. Use it to update the final report; do not silently edit the submitted synopsis.
+Final audit on 30 December 2026, against `main` at `981d395`. Use it to update the final report; do not silently edit the submitted synopsis.
 
 ## Functional requirements
 
-"Working" means it was run in a browser or by the end-to-end script and test suite on the development laptop.
+**28 of the 29 functional requirements are Working and 1 is Partial (FR5.1).**
+
+"Working" means it was run in a browser or by the end-to-end script and test suite on the development laptop. On `981d395` only the end-to-end flows (9/9) and the courses, lesson editor, draft, submit-error and lesson-authoring checks were re-run; other rows rest on earlier runs.
 
 | FR | Requirement (short) | Status | What is missing or limited |
 |---|---|---|---|
@@ -25,17 +27,30 @@ Status on 29 December 2026. Use it to update the final report; do not silently e
 | 4.3–4.4 | Review, grade, monitor students and batches | Working | Faculty can preview lessons and the tutor; no per-student drill-down screen |
 | 4.5 | Manage users, roles, allocation | Working | Role can change only while the account has no coursework, allocations or content |
 | 4.6–4.7 | Role-based access, archival | Working | Subjects, topics, activities and accounts are archived, not deleted; a faculty allocation with student work is reassigned, not removed |
-| 5.1–5.5 | Activity records, topic scores, weak topics, recommendations, faculty analytics | Working | |
+| 5.1 | Record learning and assessment activity | **Partial** | Practice and code runs are not recorded (§5.5 lists "practical attempts") |
+| 5.2–5.5 | Topic scores, weak topics, recommendations, faculty analytics | Working | Batch figures and a row per student; no drill-down screen |
 
 Also from the role descriptions: the administrator has a platform usage and health page with printable user and batch reports, and can create, rename, archive and restore subjects.
+
+## Other sections
+
+| Section | Requirement | Status | Note |
+|---|---|---|---|
+| 2.2 | Non-functional | Working, with a limit | Role checks, password hashing, secure cookies and run limits are in place. Under low memory on the laptop, database connections timed out and requests failed |
+| 2.4 | Role access table | Working | Faculty preview of a lesson includes the code and tutor panels |
+| 3.9 | Database: 20 tables, validation script with 157 checks | Working | Fresh database: 157 of 157 pass. On a database that already has data, the script's test fixture fails on a duplicate key |
+| 3.9 | Practice drafts stored on the server | **Partial** | Activity drafts are; code typed on a lesson page is kept only in that browser |
+| 5.1–5.5 | Feature descriptions | As the requirements above | |
+| 6.6 | Unit, API/RBAC, integration, WebSocket, execution and functional testing | Automated tests exist | No Postman records |
+| 6.6 | Usability testing | **No evidence yet** | No results or questionnaire in the repository |
+| 6.10 | Cloud deployment | **Not verified** | The public AWS site timed out on 30 December and `981d395` is not deployed there |
 
 ## Changes to state in the report
 
 | Section | Synopsis says | What was done |
 |---|---|---|
-| 4.1, 7.3 | Test and production servers of the AWS t3.medium class | One laptop (Windows, SQL Server, code runner in Docker inside WSL2); public access through Tailscale Funnel |
-| 6.10 (and any deployment diagram) | Cloud deployment | The API serves the built web app; `scripts/start-local.ps1` starts everything |
-| 8.4 | Projected hosting cost | No hosting cost |
+| 4.1, 7.3 | Test and production servers of the AWS t3.medium class | The project notes record t3.small servers. AWS is primary while the free trial lasts (to early March 2027); one laptop with Tailscale Funnel is the fallback |
+| 8.4 | Projected hosting cost | Free trial until early March 2027; keeping AWS after that costs money |
 | 8.5, 5.7 | Progress as of November 2026 | Replace with the table above |
 | 5.1 | Voice planned for a later increment | Built |
 | 5.2 | Guided exercises, hints, code-debugging tasks | Built in a small form: debugging tasks (broken starter code, graded by test cases), one ungraded guided exercise each for C, C++ and SQL, and faculty-written hints shown on the activity page |
@@ -43,6 +58,6 @@ Also from the role descriptions: the administrator has a platform usage and heal
 ## Limitations to add
 
 - The AI tutor needs internet access and a Google Gemini preview model.
-- One machine hosts everything; if it fails, both the local and public addresses fail.
+- Each setup is a single machine; the AWS and laptop databases are separate and do not sync.
 - Tab-switch records are a signal for faculty, not proof of cheating.
-- The public link, a restart of the laptop and a real microphone still need to be tried before the presentation.
+- The AWS site, the laptop public link, a restart of the laptop and a real microphone still need to be tried before the presentation.
