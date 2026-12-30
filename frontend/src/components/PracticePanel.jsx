@@ -72,9 +72,11 @@ export default function PracticePanel({ task = null, lesson = null, onContext = 
     setResult(null);
     try {
       const source = sources[language];
+      // Which task or lesson this run belongs to, for the activity record.
+      const context = task ? { activityId: task.activity.activityId } : { lessonId: lesson.lessonId };
       setResult(isSql
-        ? await api('POST', '/execute/sql', { sql: source, setupScript: task ? task.activity.sqlSpec?.setupScript : lesson.starter?.setup })
-        : await api('POST', '/execute/code', { language, source, stdin }));
+        ? await api('POST', '/execute/sql', { sql: source, setupScript: task ? task.activity.sqlSpec?.setupScript : lesson.starter?.setup, ...context })
+        : await api('POST', '/execute/code', { language, source, stdin, ...context }));
     } catch (e) {
       setError(runErrorMessage(e));
     } finally {
