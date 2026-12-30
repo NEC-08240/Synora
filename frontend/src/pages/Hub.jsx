@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { loadCourse, loadSubjects, upcomingTopics } from '../courses.js';
-import { loadActivities } from '../assessment.js';
 import Shell, { card } from '../components/Shell.jsx';
 import Bar from '../components/Bar.jsx';
 import { ArrowRight, ClipboardCheck, Mic, Play } from 'lucide-react';
@@ -42,7 +41,7 @@ export default function Hub() {
       <div className="mt-4 grid items-start gap-4 lg:grid-cols-3">
         <ContinueCard lastId={last} subject={subjects?.[0]} lesson={course.lesson} />
         <Recommendations />
-        <UpcomingAssessments subjects={subjects} progress={progress} progressFailed={progressFailed} />
+        <UpcomingAssessments subjects={subjects} />
       </div>
     </Shell>
   );
@@ -103,23 +102,27 @@ function Recommendations() {
 }
 
 /** Ungraded topics across the student's subjects, in order. The API has no due dates, so "upcoming" means not yet taken. */
-function UpcomingAssessments({ subjects, progress, progressFailed }) {
+function UpcomingAssessments({ subjects }) {
   const [pending, setPending] = useState(null);
-  const waiting = !subjects || (!progress && !progressFailed);
+  const [failed, setFailed] = useState(false);
+
   useEffect(() => {
-    if (waiting) return;
+    if (!subjects) return undefined;
     let live = true;
     const topicsOf = (id) => api('GET', `/subjects/${encodeURIComponent(id)}/topics`).then((d) => d.topics);
-    upcomingTopics(subjects, progress, topicsOf, loadActivities).then((found) => live && setPending(found));
+    upcomingTopics(subjects, topicsOf)
+      .then((found) => live && setPending(found))
+      .catch(() => live && setFailed(true));
     return () => { live = false; };
-  }, [waiting, subjects, progress]);
+  }, [subjects]);
   return (
     <section aria-labelledby="h-upcoming" className={card}>
       <div className={cardHead}>
         <h2 id="h-upcoming" className="text-lg">Upcoming assessments</h2>
         <Link to="/learn/assessments" className={seeAll}>See all<ArrowRight aria-hidden="true" className="size-4" /></Link>
       </div>
-      {!pending && <div className="skeleton h-16" />}
+      {failed && <p role="alert" className="alert">Assessments could not be loaded. Reload the page to try again.</p>}
+      {!pending && !failed && <div className="skeleton h-16" />}
       {pending?.length === 0 && <p className="text-sm text-muted-foreground">All caught up.</p>}
       <ul className="space-y-2">
         {pending?.map((t) => (

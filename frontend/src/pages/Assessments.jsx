@@ -13,7 +13,7 @@ export default function Assessments() {
   const [scores, setScores] = useState({});
   useEffect(() => {
     let ignore = false;
-    loadMyProgress().then((rows) => { if (!ignore) setScores(Object.fromEntries((rows ?? []).map((r) => [String(r.topicId), r.aggregateScorePct]))); }).catch(() => {});
+    loadMyProgress().then((rows) => { if (!ignore) setScores(Object.fromEntries((rows ?? []).map((r) => [String(r.topicId), r.aggregateScorePct]))); }).catch(() => setScores(null));
     loadSubjects()
       .then((subjects) => Promise.all(subjects.map(async (s) => ({ ...s, topics: (await api('GET', `/subjects/${encodeURIComponent(s.subjectId)}/topics`)).topics }))))
       .then((c) => { if (!ignore) setCourses(c); })
@@ -37,7 +37,7 @@ export default function Assessments() {
                 <li key={t.topicId}>
                   <Link to={`/learn/topics/${t.topicId}/activities`} className="flex items-center gap-4 px-5 py-3 hover:bg-muted">
                     <span className="min-w-0 flex-1 font-medium">{t.title}</span>
-                    <span className="text-sm tabular-nums text-muted-foreground">{pctText(scores[String(t.topicId)], 'Not graded')}</span>
+                    <span className="text-sm tabular-nums text-muted-foreground">{scores ? pctText(scores[String(t.topicId)], 'Not graded') : 'Score unavailable'}</span>
                     <ArrowRight aria-hidden="true" className="size-4 text-primary" />
                   </Link>
                 </li>

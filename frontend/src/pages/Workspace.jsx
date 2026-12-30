@@ -150,7 +150,7 @@ function WorkspaceLesson({ lessonId }) {
         </section>
         {panes.length > 1 && <>
           <div id="pane-Practice" role="tabpanel" aria-labelledby="pane-tab-Practice" className={`${paneClass(pane, 'Practice')} bg-card lg:overflow-hidden lg:rounded-[var(--radius-card)] lg:border lg:border-border lg:shadow-[var(--shadow-card)]`}>
-            <PracticePanel lesson={lesson} onContext={(text) => { editorRef.current = text; }} />
+            <PracticePanel saveKey={`synora.code.${user.userId}.${lesson.lessonId}`} lesson={lesson} onContext={(text) => { editorRef.current = text; }} />
           </div>
           <div id="pane-Tutor" role="tabpanel" aria-labelledby="pane-tab-Tutor" className={`${paneClass(pane, 'Tutor')} bg-card lg:overflow-hidden lg:rounded-[var(--radius-card)] lg:border lg:border-border lg:shadow-[var(--shadow-card)]`}>
             <TutorPanel key={lessonId} lessonId={Number(lessonId)} lessonTitle={lesson.title} focusOnMount={openTutor} contextRef={editorRef} />

@@ -28,8 +28,8 @@ export async function refreshStudent(studentId, now = new Date()) {
          FROM dbo.LearningActivity la
          JOIN dbo.Activities a ON a.ActivityId = la.ActivityId
          JOIN dbo.Topics t ON t.TopicId = a.TopicId
-        WHERE la.StudentId = @s AND la.EventType = N'TabSwitch'
-        GROUP BY la.ActivityId, a.TopicId, t.Title`, p),
+        WHERE la.StudentId = @s AND la.EventType = N'TabSwitch' AND la.OccurredAt >= DATEADD(DAY, -@d, SYSUTCDATETIME())
+        GROUP BY la.ActivityId, a.TopicId, t.Title`, { ...p, d: config.analytics.dedupeDays }),
     query(
       `SELECT RuleCode, TopicId, CreatedAt FROM dbo.Recommendations
         WHERE StudentId = @s AND CreatedAt >= DATEADD(DAY, -@d, SYSUTCDATETIME())`,
@@ -114,8 +114,8 @@ export async function batchAlerts(batchId, facultyId = null, now = new Date()) {
       `SELECT la.StudentId, la.ActivityId, a.TopicId, t.Title, COUNT(*) AS Cnt
          FROM dbo.LearningActivity la JOIN dbo.Users u ON u.UserId = la.StudentId
          JOIN dbo.Activities a ON a.ActivityId = la.ActivityId JOIN dbo.Topics t ON t.TopicId = a.TopicId
-        WHERE u.BatchId = @b AND la.EventType = N'TabSwitch' AND ${mySubjects}
-        GROUP BY la.StudentId, la.ActivityId, a.TopicId, t.Title`, p),
+        WHERE u.BatchId = @b AND la.EventType = N'TabSwitch' AND la.OccurredAt >= DATEADD(DAY, -@d, SYSUTCDATETIME()) AND ${mySubjects}
+        GROUP BY la.StudentId, la.ActivityId, a.TopicId, t.Title`, { ...p, d: config.analytics.dedupeDays }),
   ]);
   const mine = (rows, id) => rows.filter((r) => r.StudentId === id);
   const out = [];

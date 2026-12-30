@@ -25,6 +25,7 @@ const topicDto = (t) => ({
   orderIndex: t.OrderIndex,
   status: t.Status,
   lessonCount: t.LessonCount,
+  openActivities: t.OpenActivities,
 });
 const lessonDto = (l) => ({
   lessonId: l.LessonId,
@@ -164,10 +165,15 @@ contentRouter.patch('/subjects/:id', requireRole(ROLE.ADMIN), async (req, res) =
 contentRouter.get('/subjects/:id/topics', async (req, res) => {
   const subjectId = idParam(req.params.id, 'subject id');
   await assertCanReadSubject(req.user, subjectId);
+  // Published graded work this student has not submitted yet; staff do not get the field.
+  const openCount = isStudent(req.user)
+    ? `, (SELECT COUNT(*) FROM dbo.Activities a WHERE a.TopicId = t.TopicId AND a.Status = N'Published' AND a.IsGraded = 1
+         AND NOT EXISTS (SELECT 1 FROM dbo.Submissions x WHERE x.ActivityId = a.ActivityId AND x.StudentId = @userId)) AS OpenActivities`
+    : '';
   const rows = await query(
-    `SELECT t.*, (SELECT COUNT(*) FROM dbo.Lessons l WHERE l.TopicId = t.TopicId ${statusFilter(req.user, 'l')}) AS LessonCount
+    `SELECT t.*, (SELECT COUNT(*) FROM dbo.Lessons l WHERE l.TopicId = t.TopicId ${statusFilter(req.user, 'l')}) AS LessonCount${openCount}
        FROM dbo.Topics t WHERE t.SubjectId = @subjectId ${statusFilter(req.user, 't')} ORDER BY t.OrderIndex`,
-    { subjectId },
+    { subjectId, userId: req.user.UserId },
   );
   res.json({ topics: rows.map(topicDto) });
 });

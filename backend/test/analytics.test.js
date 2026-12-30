@@ -171,3 +171,17 @@ test('platform report: admin gets counts and health, faculty 403', async () => {
   assert.deepEqual(res.body.health, { database: true, codeRunner: false, tutorConfigured: false });
   assert.equal((await api('GET', '/api/v1/analytics/platform', { cookie: faculty })).status, 403);
 });
+
+test('topics count only the activities a student has not submitted; old tab-switch advice is hidden', async () => {
+  const { subjectId } = await queryOne('SELECT SubjectId AS subjectId FROM dbo.Topics WHERE TopicId=@t', { t: fx.topicId });
+  const open = async () => (await api('GET', `/api/v1/subjects/${subjectId}/topics`, { cookie: student }))
+    .body.topics.find((t) => t.topicId === fx.topicId).openActivities;
+  await query('DELETE FROM dbo.Submissions WHERE StudentId=@s AND ActivityId=@a', { s: stu.UserId, a: fx.activity2 });
+  assert.equal(await open(), 1);
+  await addSubmission(fx.activity2, 0);
+  assert.equal(await open(), 0);
+  await query(`UPDATE dbo.Recommendations SET CreatedAt = DATEADD(DAY, -30, SYSUTCDATETIME()) WHERE StudentId=@s AND RuleCode=N'FOCUS_LOSS'`, { s: stu.UserId });
+  await query(`UPDATE dbo.LearningActivity SET OccurredAt = DATEADD(DAY, -30, SYSUTCDATETIME()) WHERE StudentId=@s AND EventType=N'TabSwitch'`, { s: stu.UserId });
+  const res = await api('GET', '/api/v1/recommendations/me', { cookie: student });
+  assert.ok(!res.body.some((r) => r.ruleCode === 'FOCUS_LOSS' && r.activityId === fx.activity2));
+});
