@@ -45,3 +45,8 @@ test('upcomingTopics covers every subject, lists only topics with open work, and
 test('upcomingTopics rejects when a request fails, so it is not shown as all caught up', async () => {
   await assert.rejects(upcomingTopics([{ subjectId: 1, title: 'C' }], async () => { throw new Error('down'); }));
 });
+
+test('a topic with nothing left to submit is never "now"', () => {
+  const stops = trailStops([{ topicId: 1, openActivities: 0 }, { topicId: 2, openActivities: 1 }], []);
+  assert.deepEqual(stops.map((t) => t.stop), ['next', 'now']);
+});
