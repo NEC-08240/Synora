@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { query, queryOne } from '../db.js';
-import { badRequest, notFound } from '../http.js';
+import { badRequest, conflict, notFound } from '../http.js';
 import { idParam, validate } from '../validate.js';
 import { requireRole } from '../auth/middleware.js';
 
@@ -36,18 +36,22 @@ assignmentsRouter.get('/', requireRole('Administrator', 'Faculty'), async (req, 
   res.json({ assignments: rows.map(toDto) });
 });
 
+async function assertActiveFaculty(id) {
+  const faculty = await queryOne(
+    `SELECT u.UserId FROM dbo.Users u JOIN dbo.Roles r ON r.RoleId = u.RoleId
+      WHERE u.UserId = @id AND r.RoleName = N'Faculty' AND u.Status = N'Active'`,
+    { id },
+  );
+  if (!faculty) throw badRequest('Validation failed', { facultyId: 'must be an active Faculty user' });
+}
+
 assignmentsRouter.post('/', requireRole('Administrator'), async (req, res) => {
   const body = validate(req.body, {
     batchId: { type: 'int', required: true, min: 1 },
     subjectId: { type: 'int', required: true, min: 1 },
     facultyId: { type: 'int', required: true, min: 1 },
   });
-  const faculty = await queryOne(
-    `SELECT u.UserId FROM dbo.Users u JOIN dbo.Roles r ON r.RoleId = u.RoleId
-      WHERE u.UserId = @id AND r.RoleName = N'Faculty' AND u.Status = N'Active'`,
-    { id: body.facultyId },
-  );
-  if (!faculty) throw badRequest('Validation failed', { facultyId: 'must be an active Faculty user' });
+  await assertActiveFaculty(body.facultyId);
   const inserted = await queryOne(
     `INSERT INTO dbo.FacultyAssignments (BatchId, SubjectId, FacultyId, AssignedBy) OUTPUT INSERTED.AssignmentId
      VALUES (@batchId, @subjectId, @facultyId, @by)`,
@@ -57,9 +61,33 @@ assignmentsRouter.post('/', requireRole('Administrator'), async (req, res) => {
   res.status(201).json({ assignment: toDto(row) });
 });
 
+assignmentsRouter.patch('/:id', requireRole('Administrator'), async (req, res) => {
+  const id = idParam(req.params.id);
+  const { facultyId } = validate(req.body, { facultyId: { type: 'int', required: true, min: 1 } });
+  await assertActiveFaculty(facultyId);
+  const rows = await query(
+    `UPDATE dbo.FacultyAssignments SET FacultyId = @facultyId, AssignedBy = @by, AssignedAt = SYSUTCDATETIME()
+     OUTPUT INSERTED.AssignmentId WHERE AssignmentId = @id`,
+    { id, facultyId, by: req.user.UserId },
+  );
+  if (!rows.length) throw notFound('Assignment not found');
+  res.json({ assignment: toDto(await queryOne(`${SELECT} WHERE fa.AssignmentId = @id`, { id })) });
+});
+
 assignmentsRouter.delete('/:id', requireRole('Administrator'), async (req, res) => {
   const id = idParam(req.params.id);
-  const rows = await query(`DELETE dbo.FacultyAssignments OUTPUT DELETED.AssignmentId WHERE AssignmentId = @id`, { id });
-  if (!rows.length) throw notFound('Assignment not found');
+  // Students reach their past work through the allocation, so one with submissions is reassigned, not removed (FR4.7).
+  const rows = await query(
+    `DELETE fa OUTPUT DELETED.AssignmentId FROM dbo.FacultyAssignments fa
+      WHERE fa.AssignmentId = @id AND NOT EXISTS (
+        SELECT 1 FROM dbo.Submissions s JOIN dbo.Users u ON u.UserId = s.StudentId
+          JOIN dbo.Activities a ON a.ActivityId = s.ActivityId JOIN dbo.Topics t ON t.TopicId = a.TopicId
+         WHERE u.BatchId = fa.BatchId AND t.SubjectId = fa.SubjectId)`,
+    { id },
+  );
+  if (!rows.length) {
+    if (!(await queryOne('SELECT 1 AS x FROM dbo.FacultyAssignments WHERE AssignmentId = @id', { id }))) throw notFound('Assignment not found');
+    throw conflict('This batch already has submissions in the subject. Change the faculty member instead, or archive the subject.');
+  }
   res.status(204).end();
 });

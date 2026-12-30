@@ -42,7 +42,11 @@ function release() {
 /** Code language of a Subject ('c', 'cpp' or null), taken from its title (D3). */
 export async function codingLanguage(subjectId) {
   const subject = await queryOne('SELECT Title FROM dbo.Subjects WHERE SubjectId = @id', { id: subjectId });
-  const m = /^c(\+\+)?(\s|$)/i.exec(subject?.Title ?? '');
+  return languageOfTitle(subject?.Title);
+}
+
+export function languageOfTitle(title) {
+  const m = /^c(\+\+)?(\s|$)/i.exec(title ?? '');
   return m ? (m[1] ? 'cpp' : 'c') : null;
 }
 

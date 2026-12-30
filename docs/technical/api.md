@@ -86,7 +86,12 @@ All routes: `requireAuth` then `usersRouter.use(requireRole(Administrator))`. Ro
 - Response 201: `{ "assignment": {...} }`.
 - Errors: 400 `Validation failed` with `{ facultyId: "must be an active Faculty user" }` when the target is not an active Faculty user.
 
+### PATCH /api/v1/assignments/:id
+- Roles: Admin. Body: `facultyId` int, required, an active faculty user. Changes who teaches an allocation.
+- Response 200: `{ "assignment": {...} }`. Errors: 400, 404.
+
 ### DELETE /api/v1/assignments/:id
+- 409 if students of that batch have submissions in the subject; use PATCH to change the faculty, or archive the subject.
 - Roles: Admin.
 - Response 204.
 - Errors: 404 `Assignment not found`.
@@ -105,7 +110,9 @@ Mounted under `requireAuth` with `/api/v1`. Per-route role rules are below. Scop
 - 201: `{ subject: { subjectId, title, description, status } }`. 409 if the title exists.
 
 ### PATCH /api/v1/subjects/:id
-- Roles: Administrator only. Same fields, both optional, at least one. 404 `Subject not found`, 409 on a duplicate title.
+- Roles: Administrator only.
+- Body (at least one): `title`, `description`, `status` enum `Active|Archived`. Archived subjects leave student lists and take no new drafts or attempts; past grades stay readable.
+- 200: `{ subject }`. 404 unknown id. 409 if the title exists, or if a rename would change the code language under existing Coding activities.
 
 ### GET /api/v1/subjects/:id/topics
 - Roles: any authenticated, subject-scope check.
@@ -334,7 +341,7 @@ Mounted at `/api/v1` next to the assessment router. Rule semantics: [ADR 0006](.
 | `backend/src/auth/routes.js` (authRouter) | `/api/v1/auth` | login, logout, me |
 | `backend/src/routes/users.js` (usersRouter) | `/api/v1/users` | GET, POST /, PATCH /:id |
 | `backend/src/routes/batches.js` (batchesRouter) | `/api/v1/batches` | GET, POST, PATCH /:id |
-| `backend/src/routes/assignments.js` (assignmentsRouter) | `/api/v1/assignments` | GET, POST, DELETE /:id |
+| `backend/src/routes/assignments.js` (assignmentsRouter) | `/api/v1/assignments` | GET, POST, PATCH /:id, DELETE /:id |
 | `backend/src/routes/content.js` (contentRouter) | `/api/v1` | subjects, topics, lessons, resources |
 | `backend/src/assessment/index.js` (assessmentRouter) | `/api/v1` | composes the three files below |
 | `backend/src/assessment/activities.js` (activitiesRouter) | via assessmentRouter | 8 routes |

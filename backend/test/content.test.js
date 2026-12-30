@@ -1,6 +1,6 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { api, login, startServer, stopServer, unique } from './helpers.js';
+import { api, login, startServer, stopServer, unique, demoUser, createActivityFixture, cleanupFixtures } from './helpers.js';
 import { queryOne } from '../src/db.js';
 
 let admin;
@@ -198,5 +198,48 @@ test('admin creates and renames a subject; a duplicate title is 409', async () =
     assert.equal(renamed.body.subject.title, `${title} II`);
   } finally {
     await queryOne('DELETE FROM dbo.Subjects WHERE SubjectId = @id', { id: made.body.subject.subjectId });
+  }
+});
+
+test('archived subjects, coding-language renames and allocations protect student records', async () => {
+  const title = `C ${unique()}`;
+  const made = await api('POST', '/api/v1/subjects', { cookie: admin, body: { title } });
+  const subjectId = made.body.subject.subjectId;
+  const { BatchId: batchId } = await demoUser('student');
+  const { UserId: facultyId } = await demoUser('faculty');
+  const email = `fx-${unique()}@synora.local`;
+  const other = await api('POST', '/api/v1/users', { cookie: admin, body: { name: 'fx', email, password: `Fx9${unique()}aA`, role: 'Faculty' } });
+  const otherId = other.body.user.userId;
+  const allocated = await api('POST', '/api/v1/assignments', { cookie: admin, body: { batchId, subjectId, facultyId } });
+  const id = allocated.body.assignment.assignmentId;
+  try {
+    await createActivityFixture({ type: 'Coding', subject: title });
+    const { activityId } = await createActivityFixture({ type: 'Assignment', subject: title });
+    const rename = await api('PATCH', `/api/v1/subjects/${subjectId}`, { cookie: admin, body: { title: `Java ${unique()}` } });
+    assert.equal(rename.status, 409);
+
+    const draft = () => api('PUT', `/api/v1/activities/${activityId}/draft`, { cookie: student, body: { content: 'x' } });
+    const submit = () => api('POST', `/api/v1/activities/${activityId}/submissions`, { cookie: student, body: { content: 'x' } });
+    assert.equal((await draft()).status, 200);
+    await api('PATCH', `/api/v1/subjects/${subjectId}`, { cookie: admin, body: { status: 'Archived' } });
+    assert.equal((await draft()).status, 404);
+    assert.equal((await submit()).status, 409);
+    await api('PATCH', `/api/v1/subjects/${subjectId}`, { cookie: admin, body: { status: 'Active' } });
+
+    const moved = await api('PATCH', `/api/v1/assignments/${id}`, { cookie: admin, body: { facultyId: otherId } });
+    assert.equal(moved.body.assignment.facultyId, otherId);
+
+    await queryOne(
+      `INSERT dbo.Submissions (ActivityId, StudentId, AttemptNo, SubmittedContent, Status) OUTPUT INSERTED.SubmissionId
+       SELECT @activityId, UserId, 1, N'x', N'Submitted' FROM dbo.Users WHERE BatchId = @batchId AND UserId =
+         (SELECT MIN(UserId) FROM dbo.Users WHERE BatchId = @batchId)`,
+      { activityId, batchId },
+    );
+    assert.equal((await api('DELETE', `/api/v1/assignments/${id}`, { cookie: admin })).status, 409);
+  } finally {
+    await cleanupFixtures();
+    await queryOne('DELETE dbo.FacultyAssignments WHERE SubjectId = @subjectId', { subjectId });
+    await queryOne('DELETE dbo.Subjects WHERE SubjectId = @subjectId', { subjectId });
+    await queryOne('DELETE dbo.Users WHERE Email = @email', { email });
   }
 });

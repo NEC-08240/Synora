@@ -78,6 +78,7 @@ const MATRIX = [
   // admin-only
   ['GET', () => '/users', [403, 403, 403, 200, 401]],
   ['POST', () => '/assignments', [403, 403, 403, 400, 401]],
+  ['PATCH', () => '/assignments/99999999', [403, 403, 403, 400, 401]],
   // analytics (Module 5)
   ['GET', () => '/progress/me', [200, 403, 403, 403, 401]],
   ['GET', () => '/recommendations/me', [200, 403, 403, 403, 401]],

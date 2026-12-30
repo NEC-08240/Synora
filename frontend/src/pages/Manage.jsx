@@ -133,11 +133,23 @@ function Batches({ rows }) {
   );
 }
 
-/** Admin: add a subject, or pick one to rename. */
+/** Admin: add a subject, or pick one to rename, archive or restore. */
 function SubjectForm({ subjects, onSaved }) {
   const [id, setId] = useState('');
   const [title, setTitle] = useState('');
   const [msg, setMsg] = useState({ status: '', error: '' });
+  const picked = subjects?.find((s) => String(s.subjectId) === id);
+  async function toggleArchive() {
+    const status = picked.status === 'Active' ? 'Archived' : 'Active';
+    if (status === 'Archived' && !window.confirm(`Archive ${picked.title}? Students stop seeing it and cannot submit. Records are kept.`)) return;
+    try {
+      await api('PATCH', `/subjects/${id}`, { status });
+      onSaved((await api('GET', '/subjects')).subjects);
+      setMsg({ status: status === 'Archived' ? 'Subject archived.' : 'Subject restored.', error: '' });
+    } catch (err) {
+      setMsg({ status: '', error: err.message });
+    }
+  }
   async function submit(e) {
     e.preventDefault();
     if (!title.trim()) { setMsg({ status: '', error: 'Enter a subject title.' }); return; }
@@ -156,13 +168,14 @@ function SubjectForm({ subjects, onSaved }) {
       <label className="grid gap-1 text-sm">Action
         <select value={id} onChange={(e) => { setId(e.target.value); setTitle(subjects?.find((s) => String(s.subjectId) === e.target.value)?.title ?? ''); }} className="h-9 rounded-md border border-border bg-card px-2">
           <option value="">New subject</option>
-          {subjects?.map((s) => <option key={s.subjectId} value={s.subjectId}>Rename {s.title}</option>)}
+          {subjects?.map((s) => <option key={s.subjectId} value={s.subjectId}>Edit {s.title}</option>)}
         </select>
       </label>
       <label className="grid gap-1 text-sm">Title
         <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={150} className="h-9 rounded-md border border-border bg-card px-2" />
       </label>
       <button type="submit" className={btn}>{id ? 'Rename' : 'Add subject'}</button>
+      {picked && <button type="button" onClick={toggleArchive} className={btn}>{picked.status === 'Active' ? 'Archive' : 'Restore'}</button>}
       {id && <p className={subtle}>The practice editor language follows the title (C, C++, DBMS/SQL).</p>}
       <p role="status" aria-live="polite" className={msg.status ? 'w-full text-sm' : 'sr-only'}>{msg.status}</p>
       {msg.error && <p role="alert" className="alert w-full">{msg.error}</p>}

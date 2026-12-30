@@ -24,10 +24,10 @@ Status on 29 December 2026. Use it to update the final report; do not silently e
 | 4.2 | Manage activities and assessments | Working | A published activity can go back to draft until a student starts it; after that it is locked |
 | 4.3–4.4 | Review, grade, monitor students and batches | Working | Faculty can preview lessons and the tutor; no per-student drill-down screen |
 | 4.5 | Manage users, roles, allocation | Working | Role can change only while the account has no coursework, allocations or content |
-| 4.6–4.7 | Role-based access, archival | Working | |
+| 4.6–4.7 | Role-based access, archival | Working | Subjects, topics, activities and accounts are archived, not deleted; a faculty allocation with student work is reassigned, not removed |
 | 5.1–5.5 | Activity records, topic scores, weak topics, recommendations, faculty analytics | Working | |
 
-Also from the role descriptions: the administrator has a platform usage and health page with printable user and batch reports, and can create and rename subjects (archiving a subject is not built).
+Also from the role descriptions: the administrator has a platform usage and health page with printable user and batch reports, and can create, rename, archive and restore subjects.
 
 ## Changes to state in the report
 

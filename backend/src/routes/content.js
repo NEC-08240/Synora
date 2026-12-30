@@ -6,6 +6,7 @@ import { requireRole } from '../auth/middleware.js';
 import { assertAssignedToSubject } from '../auth/access.js';
 import { ROLE } from '../auth/roles.js';
 import { starterFromBody } from '../lessonStarter.js';
+import { languageOfTitle } from '../assessment/grader.js';
 
 /**
  * Course content: Subjects -> Topics -> Lessons (+ LessonResources).
@@ -129,12 +130,26 @@ contentRouter.post('/subjects', requireRole(ROLE.ADMIN), async (req, res) => {
 
 contentRouter.patch('/subjects/:id', requireRole(ROLE.ADMIN), async (req, res) => {
   const subjectId = idParam(req.params.id, 'subject id');
-  const body = validate(req.body, SUBJECT_FIELDS);
-  if (!body.title && !body.description) throw badRequest('Nothing to update');
+  // Subjects are archived, never deleted (FR4.7).
+  const body = validate(req.body, { ...SUBJECT_FIELDS, status: { type: 'enum', values: ['Active', 'Archived'] } });
+  if (!body.title && !body.description && !body.status) throw badRequest('Nothing to update');
+  if (body.title) {
+    // Code grading takes its language from the title, so a rename must not change it under existing Coding activities.
+    const current = await queryOne(
+      `SELECT s.Title, (SELECT COUNT(*) FROM dbo.Activities a JOIN dbo.Topics t ON t.TopicId = a.TopicId
+                         WHERE t.SubjectId = s.SubjectId AND a.ActivityType = N'Coding') AS Coding
+         FROM dbo.Subjects s WHERE s.SubjectId = @subjectId`,
+      { subjectId },
+    );
+    if (current?.Coding && languageOfTitle(current.Title) !== languageOfTitle(body.title)) {
+      throw conflict('This subject has coding activities: keep "C" or "C++" at the start of its title');
+    }
+  }
   const subject = await writeSubject(
-    `UPDATE dbo.Subjects SET Title = COALESCE(@title, Title), Description = COALESCE(@description, Description)
+    `UPDATE dbo.Subjects SET Title = COALESCE(@title, Title), Description = COALESCE(@description, Description),
+            Status = COALESCE(@status, Status)
      ${SUBJECT_OUTPUT} WHERE SubjectId = @subjectId`,
-    { subjectId, title: body.title ?? null, description: body.description ?? null },
+    { subjectId, title: body.title ?? null, description: body.description ?? null, status: body.status ?? null },
   );
   if (!subject) throw notFound('Subject not found');
   res.json({ subject });

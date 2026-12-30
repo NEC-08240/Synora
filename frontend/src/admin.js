@@ -13,6 +13,7 @@ export const setBatchStatus = (id, status) => api('PATCH', `/batches/${encodeURI
 
 export const loadAssignments = () => api('GET', '/assignments').then((d) => d.assignments);
 export const createAssignment = (body) => api('POST', '/assignments', body).then((d) => d.assignment);
+export const updateAssignment = (id, body) => api('PATCH', `/assignments/${encodeURIComponent(id)}`, body);
 export const deleteAssignment = (id) => api('DELETE', `/assignments/${encodeURIComponent(id)}`);
 
 /** Returns { field: message }; empty object when valid. */
