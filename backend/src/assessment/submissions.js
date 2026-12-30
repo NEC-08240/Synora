@@ -37,7 +37,7 @@ async function studentActivity(req) {
 const studentRow = (row) => submissionStudent(row.total > 0 ? row : { ...row, total: undefined });
 
 // An archived subject keeps its records readable but takes no new drafts or attempts.
-const SUBJECT_OPEN = `EXISTS (SELECT 1 FROM dbo.Topics t JOIN dbo.Subjects sub ON sub.SubjectId = t.SubjectId
+const SUBJECT_OPEN = `EXISTS (SELECT 1 FROM dbo.Topics t JOIN dbo.Subjects sub WITH (HOLDLOCK) ON sub.SubjectId = t.SubjectId
                                 WHERE t.TopicId = Activities.TopicId AND sub.Status = N'Active')`;
 
 submissionsRouter.get('/activities/:id/draft', async (req, res) => {
@@ -148,8 +148,10 @@ async function writeAttemptOnce(req, activity, content, graded, answers) {
     lock.output('rc', sql.Int);
     const lockRc = (await lock.query("EXEC @rc = sp_getapplock @Resource = @res, @LockMode = 'Exclusive', @LockOwner = 'Transaction', @LockTimeout = @t")).output.rc;
     if (lockRc < 0) throw conflict('Another attempt is in progress, please retry');
-    // HOLDLOCK: the activity cannot go back to draft or be archived while this attempt is being written
-    const open = await run(`SELECT 1 AS x FROM dbo.Activities WITH (HOLDLOCK) WHERE ActivityId = @a AND Status = 'Published' AND ${SUBJECT_OPEN}`, params);
+    // HOLDLOCK: nothing may withdraw the activity, subject or batch allocation while this attempt is being written
+    const open = await run(`SELECT 1 AS x FROM dbo.Activities WITH (HOLDLOCK) WHERE ActivityId = @a AND Status = 'Published' AND ${SUBJECT_OPEN}
+      AND EXISTS (SELECT 1 FROM dbo.Topics t JOIN dbo.FacultyAssignments fa WITH (HOLDLOCK) ON fa.SubjectId = t.SubjectId
+                    JOIN dbo.Users u ON u.BatchId = fa.BatchId WHERE t.TopicId = Activities.TopicId AND u.UserId = @s)`, params);
     if (!open.recordset[0]) throw conflict('This activity is no longer open for submissions');
     const max = (await run('SELECT MAX(AttemptNo) AS m FROM dbo.Submissions WITH (UPDLOCK, HOLDLOCK) WHERE StudentId = @s AND ActivityId = @a', params)).recordset[0].m;
     const status = graded ? 'Graded' : 'Submitted';
@@ -227,6 +229,7 @@ submissionsRouter.post('/activities/:id/events', async (req, res) => {
     params,
   );
   if (recent) return res.status(204).end();
-  await query("INSERT dbo.LearningActivity (StudentId, EventType, ActivityId) VALUES (@s, N'TabSwitch', @a)", { s: params.s, a: params.a });
+  await query(`INSERT dbo.LearningActivity (StudentId, EventType, ActivityId) SELECT @s, N'TabSwitch', ActivityId
+                 FROM dbo.Activities WHERE ActivityId = @a AND ${SUBJECT_OPEN}`, { s: params.s, a: params.a });
   res.status(201).json({ recorded: true });
 });

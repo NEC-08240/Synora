@@ -82,12 +82,16 @@ assignmentsRouter.delete('/:id', requireRole('Administrator'), async (req, res) 
       WHERE fa.AssignmentId = @id AND NOT EXISTS (
         SELECT 1 FROM dbo.Submissions s JOIN dbo.Users u ON u.UserId = s.StudentId
           JOIN dbo.Activities a ON a.ActivityId = s.ActivityId JOIN dbo.Topics t ON t.TopicId = a.TopicId
+         WHERE u.BatchId = fa.BatchId AND t.SubjectId = fa.SubjectId)
+      AND NOT EXISTS (
+        SELECT 1 FROM dbo.PracticeDrafts d JOIN dbo.Users u ON u.UserId = d.StudentId
+          JOIN dbo.Activities a ON a.ActivityId = d.ActivityId JOIN dbo.Topics t ON t.TopicId = a.TopicId
          WHERE u.BatchId = fa.BatchId AND t.SubjectId = fa.SubjectId)`,
     { id },
   );
   if (!rows.length) {
     if (!(await queryOne('SELECT 1 AS x FROM dbo.FacultyAssignments WHERE AssignmentId = @id', { id }))) throw notFound('Assignment not found');
-    throw conflict('This batch already has submissions in the subject. Change the faculty member instead, or archive the subject.');
+    throw conflict('This batch already has work in the subject. Change the faculty member instead, or archive the subject.');
   }
   res.status(204).end();
 });

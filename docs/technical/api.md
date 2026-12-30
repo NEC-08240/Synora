@@ -91,7 +91,7 @@ All routes: `requireAuth` then `usersRouter.use(requireRole(Administrator))`. Ro
 - Response 200: `{ "assignment": {...} }`. Errors: 400, 404.
 
 ### DELETE /api/v1/assignments/:id
-- 409 if students of that batch have submissions in the subject; use PATCH to change the faculty, or archive the subject.
+- 409 if students of that batch have submissions or saved drafts in the subject; use PATCH to change the faculty, or archive the subject.
 - Roles: Admin.
 - Response 204.
 - Errors: 404 `Assignment not found`.

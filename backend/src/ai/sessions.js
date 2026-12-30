@@ -78,7 +78,7 @@ aiRouter.post('/sessions', requireRole('Student', 'Faculty'), async (req, res, n
           WHERE l.LessonId = @lessonId
             AND EXISTS (SELECT 1 FROM dbo.FacultyAssignments fa WHERE fa.SubjectId = s.SubjectId
                          AND ${faculty ? 'fa.FacultyId = @who' : 'fa.BatchId = @who'})
-            ${faculty ? '' : "AND l.Status = N'Published' AND t.Status = N'Published'"}`,
+            ${faculty ? '' : "AND l.Status = N'Published' AND t.Status = N'Published' AND s.Status = N'Active'"}`,
         { lessonId: body.lessonId, who: faculty ? req.user.UserId : req.user.BatchId ?? -1 },
       );
       if (!lesson) return next(notFound('Lesson not found'));
