@@ -45,6 +45,8 @@ export async function grade(activity, payload, { runSql = async (r) => (await im
     console.error('sql grader sandbox failure:', err.message);
     throw serviceUnavailable('SQL sandbox unavailable');
   }
+  // The faculty's setup script failing (often a timeout) says nothing about the answer: record no attempt.
+  if (out.setupFailed) throw serviceUnavailable('SQL sandbox unavailable. Your answer was not recorded; try again.');
   const passed = !out.error && !out.truncated && resultsMatch(expected, out);
   return { score: passed ? Number(activity.MaxScore) : 0, passed: passed ? 1 : 0, total: 1, results: [{ passed }] };
 }

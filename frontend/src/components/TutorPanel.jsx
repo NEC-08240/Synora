@@ -175,6 +175,7 @@ export default function TutorPanel({ lessonId, lessonTitle, focusOnMount = false
       if (!isCurrent()) return;
       if (!session.available) {
         stopTimer();
+        stopMic();
         setNotice('The AI tutor is not switched on yet. Ask your faculty, or carry on with the lesson.');
         setState('closed');
         return;
@@ -204,6 +205,7 @@ export default function TutorPanel({ lessonId, lessonTitle, focusOnMount = false
     } catch (e) {
       if (!isCurrent()) return;
       stopTimer();
+      stopMic();
       setNotice(e.message);
       setState('closed');
     }

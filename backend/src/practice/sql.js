@@ -403,7 +403,7 @@ async function executeInTransaction(pool, run, { sql: studentSql, setupScript })
       const setup = await streamBatch(new sql.Request(pool), setupScript, { keepRows: false });
       run.aborted = setup.aborted;
       // SQL errors (syntax, missing table, timeout) are the student's feedback, not a server failure.
-      if (setup.error) return failure(setup.error.message);
+      if (setup.error) return { ...failure(setup.error.message), setupFailed: true };
     }
     const student = await streamBatch(new sql.Request(pool), studentSql, { keepRows: true });
     run.aborted = student.aborted;

@@ -27,6 +27,11 @@ test('code: runs cases in OrderIndex with stdin, language and source; score prop
   assert.equal(partial.passed, 1);
 });
 
+test('code: a crash (signal, no exit code) fails the case instead of erroring', async () => {
+  const crash = async () => ({ ...ok(''), exitCode: null, signal: 'SIGSEGV' });
+  assert.equal((await grade(activity, { source: 's' }, { runCode: crash })).score, 0);
+});
+
 test('code: nonzero exit and timeout fail only that case; timedOut is reported', async () => {
   const runCode = async ({ stdin }) => (stdin === 'a' ? { ...ok('A'), exitCode: 1 } : stdin === 'b' ? { ...ok(''), timedOut: true } : ok('C'));
   const out = await grade(activity, { source: 's' }, { runCode });

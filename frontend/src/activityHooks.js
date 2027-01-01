@@ -24,6 +24,7 @@ export function useDraft(activityId, restore) {
   const pending = useRef(null);
   const timer = useRef(null);
   const typed = useRef(false);
+  const blocked = useRef(false); // the saved draft could not be read, so do not overwrite it
 
   const flush = (options) => {
     clearTimeout(timer.current);
@@ -32,15 +33,25 @@ export function useDraft(activityId, restore) {
     if (content === null) return;
     saveDraft(activityId, content, options)
       .then((saved) => { if (saved) setNote('Draft saved'); })
-      .catch(() => setNote('Draft not saved'));
+      .catch(() => {
+        pending.current ??= content; // retried on the next flush
+        setNote('Draft not saved');
+      });
   };
 
   useEffect(() => {
     if (!activityId) return undefined;
     let ignore = false;
+    blocked.current = false;
     loadDraft(activityId)
       .then((content) => { if (!ignore && content && !typed.current) restore(content); })
-      .catch(() => {}); // faculty previews and unsupported types have no draft
+      .catch((e) => {
+        // 4xx means there is no draft to lose (faculty preview, unsupported type); a timeout or server error does not.
+        if (ignore || (e.status >= 400 && e.status < 500)) return;
+        blocked.current = true;
+        pending.current = null;
+        setNote('Your saved draft could not be loaded. Reload the page; nothing is auto-saved until then.');
+      });
     // A reload or tab close never unmounts; keepalive lets the last save outlive the page.
     const leave = () => flush({ keepalive: true });
     window.addEventListener('pagehide', leave);
@@ -48,7 +59,7 @@ export function useDraft(activityId, restore) {
   }, [activityId]);
 
   const edit = (content) => {
-    if (!activityId) return;
+    if (!activityId || blocked.current) return;
     typed.current = true;
     pending.current = content;
     setNote('');
