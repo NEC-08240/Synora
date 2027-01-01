@@ -38,7 +38,8 @@ export async function grade(activity, payload, { runCode = async (r) => (await i
       console.error('code grader runner failure:', err.message);
       throw serviceUnavailable('Code runner unavailable');
     }
-    if (run.exitCode == null && !run.timedOut && !run.compileError) throw serviceUnavailable('Code runner returned no result');
+    // A crash (e.g. SIGSEGV) has a signal and no exit code: that is a failed test, not a runner fault.
+    if (run.exitCode == null && !run.signal && !run.timedOut && !run.compileError) throw serviceUnavailable('Code runner returned no result');
     if (run.compileError) {
       return {
         score: 0, passed: 0, total: cases.length, compileError: true, timedOut: false,

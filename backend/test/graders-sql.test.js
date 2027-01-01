@@ -27,6 +27,11 @@ test('sql: mismatch, error and truncated fail with score 0', async () => {
   }
 });
 
+test('sql: a failed setup script records no score', async () => {
+  const setupFailed = async () => ({ error: 'Timeout', setupFailed: true, columns: [], rows: [] });
+  await assert.rejects(grade(activity(), { sql: 's' }, { runSql: setupFailed }), { status: 503 });
+});
+
 test('sql: order matters only when flagged', () => {
   const e = { columns: ['a'], rows: [[1], [2]], orderMatters: true };
   const rev = { columns: ['a'], rows: [{ a: 2 }, { a: 1 }] };

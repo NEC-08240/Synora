@@ -56,7 +56,7 @@ export default function PracticePanel({ task = null, lesson = null, onContext = 
     let ignore = false;
     api('GET', '/execute/status')
       .then((s) => { if (!ignore) setStatus(s); })
-      .catch(() => { if (!ignore) setStatus({ code: false, sql: false }); });
+      .catch(() => { if (!ignore) setStatus({ code: false, sql: false, unknown: true }); });
     return () => { ignore = true; };
   }, []);
 
@@ -128,7 +128,7 @@ export default function PracticePanel({ task = null, lesson = null, onContext = 
       )}
       {status && !available && (
         <p role="status" className="border-b border-border px-3 py-2 text-xs text-warning">
-          The {LABELS[language]} runner is not configured on this server.
+          {status.unknown ? 'Could not check the code runner. Reload the page to try again.' : `The ${LABELS[language]} runner is not configured on this server.`}
         </p>
       )}
       <textarea

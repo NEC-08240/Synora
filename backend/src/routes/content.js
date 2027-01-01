@@ -254,10 +254,11 @@ contentRouter.get('/lessons/:id', async (req, res) => {
   const lesson = await assertCanReadLesson(req.user, lessonId);
   const resources = await query(`SELECT * FROM dbo.LessonResources WHERE LessonId = @id ORDER BY OrderIndex`, { id: lessonId });
   if (isStudent(req.user)) {
+    // Telemetry must not stop the student reading the lesson.
     await query(`INSERT INTO dbo.LearningActivity (StudentId, EventType, LessonId) VALUES (@sid, N'LessonViewed', @lid)`, {
       sid: req.user.UserId,
       lid: lessonId,
-    });
+    }).catch((err) => console.error('LessonViewed not recorded:', err.message));
   }
   res.json({ lesson: { ...lessonDto(lesson), contentBody: lesson.ContentBody, subjectTitle: lesson.SubjectTitle, starter: starterFromBody(lesson.ContentBody), resources: resources.map(resourceDto) } });
 });

@@ -63,6 +63,7 @@ export async function runCode({ language, source, stdin = '' }, { executorUrl = 
     stdout: clip(stage.stdout ?? ''),
     stderr: outputLimitExceeded ? OUTPUT_LIMIT_MESSAGE : clip(tidyStderr(stage.stderr ?? '')),
     exitCode: stage.code ?? null,
+    signal: stage.signal ?? null,
     timedOut: !outputLimitExceeded && (stage.signal === 'SIGKILL' || stage.status === 'TO'),
     outputLimitExceeded,
     compileError,
