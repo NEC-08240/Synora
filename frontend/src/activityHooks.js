@@ -16,55 +16,82 @@ export function recordTabSwitch(activityId, now = Date.now()) {
 }
 
 /**
- * Restores the student's saved draft, then saves 1.5 s after the last edit (and on leaving the page).
- * `edit` must be called for user typing only, so a restore or starter code is never saved back.
+ * Autosave that sends nothing until the stored draft has been read, so a slow or failed load can never
+ * overwrite it. `loaded` releases what was typed meanwhile; `failed` stops saving for good.
  */
-export function useDraft(activityId, restore) {
-  const [note, setNote] = useState('');
-  const pending = useRef(null);
-  const timer = useRef(null);
-  const typed = useRef(false);
-  const blocked = useRef(false); // the saved draft could not be read, so do not overwrite it
-
+export function createAutosave(save, setNote, delayMs = DRAFT_DELAY_MS) {
+  let state = 'loading';
+  let pending = null;
+  let timer = null;
   const flush = (options) => {
-    clearTimeout(timer.current);
-    const content = pending.current;
-    pending.current = null;
-    if (content === null) return;
-    saveDraft(activityId, content, options)
+    clearTimeout(timer);
+    if (state !== 'ok' || pending === null) return;
+    const content = pending;
+    pending = null;
+    save(content, options)
       .then((saved) => { if (saved) setNote('Draft saved'); })
       .catch(() => {
-        pending.current ??= content; // retried on the next flush
+        pending ??= content; // retried on the next flush
         setNote('Draft not saved');
       });
   };
+  return {
+    flush,
+    edit(content) {
+      if (state === 'failed') return;
+      pending = content;
+      setNote('');
+      clearTimeout(timer);
+      timer = setTimeout(flush, delayMs);
+    },
+    loaded() {
+      state = 'ok';
+      flush();
+    },
+    failed() {
+      state = 'failed';
+      pending = null;
+      clearTimeout(timer);
+      setNote('Your saved draft could not be loaded. Reload the page; nothing is auto-saved until then.');
+    },
+  };
+}
+
+/**
+ * Restores the student's saved draft, then saves 1.5 s after the last edit (and on leaving the page).
+ * `edit` must be called for user typing only, so a restore or starter code is never saved back.
+ * Callers are keyed by activity.
+ */
+export function useDraft(activityId, restore) {
+  const [note, setNote] = useState('');
+  const saver = useRef(null);
+  const typed = useRef(false);
 
   useEffect(() => {
     if (!activityId) return undefined;
     let ignore = false;
-    blocked.current = false;
+    const auto = createAutosave((content, options) => saveDraft(activityId, content, options), setNote);
+    saver.current = auto;
     loadDraft(activityId)
-      .then((content) => { if (!ignore && content && !typed.current) restore(content); })
+      .then((content) => {
+        if (!ignore && content && !typed.current) restore(content);
+        auto.loaded();
+      })
       .catch((e) => {
-        // 4xx means there is no draft to lose (faculty preview, unsupported type); a timeout or server error does not.
-        if (ignore || (e.status >= 400 && e.status < 500)) return;
-        blocked.current = true;
-        pending.current = null;
-        setNote('Your saved draft could not be loaded. Reload the page; nothing is auto-saved until then.');
+        // Faculty (403) and a missing activity (404) have no draft to lose; anything else might.
+        if (e.status === 403 || e.status === 404) auto.loaded();
+        else auto.failed();
       });
     // A reload or tab close never unmounts; keepalive lets the last save outlive the page.
-    const leave = () => flush({ keepalive: true });
+    const leave = () => auto.flush({ keepalive: true });
     window.addEventListener('pagehide', leave);
-    return () => { ignore = true; window.removeEventListener('pagehide', leave); flush(); };
+    return () => { ignore = true; window.removeEventListener('pagehide', leave); auto.flush(); };
   }, [activityId]);
 
   const edit = (content) => {
-    if (!activityId || blocked.current) return;
+    if (!activityId) return;
     typed.current = true;
-    pending.current = content;
-    setNote('');
-    clearTimeout(timer.current);
-    timer.current = setTimeout(flush, DRAFT_DELAY_MS);
+    saver.current?.edit(content);
   };
 
   return { edit, note };
